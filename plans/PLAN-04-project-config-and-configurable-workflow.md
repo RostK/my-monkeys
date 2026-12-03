@@ -1,8 +1,9 @@
 # PLAN-04 — Project config file (`.claude/engineering.json`) and a configurable SDD / review / insights workflow
 
-- **Plan ID:** PLAN-04   **Spec:** [`specs/sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md`](../specs/sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md) (`approved`, AC-1…AC-35; NC-1…NC-5 → D-4…D-8)
+- **Plan ID:** PLAN-04   **Spec:** [`specs/sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md`](../specs/sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md) (`approved`, AC-1…AC-40; NC-1…NC-5 → D-4…D-8; revised twice 2026-12-03: AC-36…AC-40 and eval 09 added, D-9…D-12)
 - **Date:** 2026-12-03   **Module:** `sdd-engineering` (+ `engineering-paved-path`, `schemas/`, `docs/`, `.github/`)   **Owner:** RostK
-- **Execution mode:** multi-agent, 9 task units across 3 waves, max concurrency 4
+- **Execution mode:** multi-agent, 9 task units across 3 waves, max concurrency 4 (T8 grew to three
+  eval cases)
 - **Status:** awaiting plan approval. The spec is approved, and every NC was answered with its
   recommendation, so the units marked ⚑ stand as written (they now cite D-4…D-8).
 - **Precondition:** SPEC-03 / its plan has merged. `pr-gate.mjs` is registered as `PreToolUse` and
@@ -51,8 +52,16 @@ depends on:
   `plugins/<p>/scripts/engineering-config.mjs`. A sync script copies them (`npm run sync:config-reader`),
   and the conformance test fails when any copy's hash differs from the canonical file (AC-11).
 - **P-3.** The CLI is `node engineering-config.mjs resolve [--project <dir>]`. It prints
-  `{ "values": {...}, "source": {"sdd.specDir": "file", ...}, "diagnostics": [...] }`. The exit code
+  `{ "readerVersion": 1, "configFile": "<abs path>|null", "projectRoot": "<abs path>",
+  "values": {...}, "source": {"sdd.specDir": "file", ...}, "diagnostics": [...] }`. The exit code
   is always 0, so skills read the diagnostics field instead of the exit code.
+- **P-4.** File lookup (AC-36) uses `fs` only: from `projectDir`, walk parents until one has a `.git`
+  entry; read `.claude/engineering.json` there and nowhere else. No `.git` above → use `projectDir`.
+  If `projectDir` is not that root and has its own `.claude/engineering.json`, add an "ignored"
+  diagnostic naming it (the CLI returns it in `ignoredFiles`). No `git` spawn, so SPEC-03 AC-3 (`off`
+  mode runs no `git`) still holds once the gate reads its mode from the file.
+- **P-5.** The v1 key table is exported from the reader as data (`KEYS`: name, type, default, env).
+  The schema test, the doc-keys check (AC-34) and the AC-39 snapshot test all read that one export.
 
 ## 4. Assumptions
 
@@ -69,14 +78,26 @@ Files: `scripts/lib/engineering-config.mjs` (new), `scripts/sync-config-reader.m
 `plugins/sdd-engineering/scripts/engineering-config.mjs` (copy, new),
 `schemas/engineering-config.schema.json` (new), `schemas/README.md`,
 `scripts/engineering-config.test.mjs` (new), `scripts/fixtures/engineering-config/<case>/{engineering.json,env.json,expected.json}` (new),
+`scripts/fixtures/engineering-config/v1-keys.snapshot.json` (new, AC-39),
 `package.json` (scripts: `sync:config-reader`, `test:config`).
-- Export `resolveConfig({ projectDir, env })` → `{ values, source, diagnostics }`, implementing
-  AC-1 to AC-3 and AC-6 to AC-9 (per-key fallback; never throws).
-- Path keys come back absolute, resolved against `projectDir` (AC-17), and each carries a
+- Export `resolveConfig({ projectDir, env })` → `{ readerVersion, configFile, projectRoot, values,
+  source, diagnostics }`, implementing AC-1 to AC-3, AC-6 to AC-9 (per-key fallback; never throws)
+  and the AC-36 lookup (P-4).
+- Path keys (`specDir`, `planDir`, `retroDir`, `telemetryLedger`, `insights.path`) come back absolute,
+  resolved against `projectRoot` (AC-17, AC-36), and each carries a
   `outsideProject: boolean` flag. Skills use that flag to decide on the `additionalDirectories` warning.
+- `review.baseBranch` unset comes back as `null` with source `default`; `pr-gate.mjs` then runs
+  SPEC-03 AC-35's resolution.
 - Fixture cases, at minimum: `absent`, `full`, `env-wins`, `env-list-json`, `env-list-plain`,
   `malformed-json`, `bad-version`, `wrong-type-one-key`, `unknown-keys` (includes `review.critical`),
-  `schema-key`, `outside-project`.
+  `schema-key`, `outside-project`, `found-at-git-root` (session dir is a subpackage),
+  `package-file-ignored` (root file and package file → root values + diagnostic),
+  `package-file-only` (→ defaults + diagnostic), `no-git-session-file` (→ that file is used),
+  `no-git-no-file`,
+  `retro-dir`, `waivers` (one valid entry; one with an empty `reason` → diagnostic, entry dropped).
+- AC-39 snapshot test: `KEYS` (P-5) against `v1-keys.snapshot.json`. A removed key or a changed type,
+  default or env name fails. An added key passes only when `readerVersion` is higher than the
+  snapshot's; the snapshot is then updated in the same change.
 - The test runs every fixture against the canonical module **and each plugin copy**, validates each
   fixture's file with `ajv` against the schema (and checks that "invalid" fixtures fail), and asserts
   the copies' hashes are equal.
@@ -84,11 +105,12 @@ Files: `scripts/lib/engineering-config.mjs` (new), `scripts/sync-config-reader.m
   `vendor-schemas.mjs` iterates `provenance.json` only; check that it does, and change it only if it
   globs the directory.
 - **Done:** `npm run test:config` is green; `npm run schemas:check` names only the two vendored files.
-- Covers AC-1–AC-9, AC-11, AC-12, AC-17 (resolution half), AC-32 (fixture half).
+- Covers AC-1–AC-9, AC-11, AC-12, AC-17 (resolution half), AC-32 (fixture half), AC-36, AC-39.
 
 ### [T2] Normative doc · track: docs · wave A
 Files: `docs/ENGINEERING-CONFIG.md` (new).
-- Covers: key table, precedence, env list syntax, failure behaviour (hooks vs. LLM readers), the
+- Covers: key table, where the file is looked for and what "project root" means (AC-36), precedence,
+  env list syntax, failure behaviour (hooks vs. LLM readers), the v1 stability promise (AC-39), the
   `additionalDirectories` note, the trust note (UT-1), and a generic example for a pnpm monorepo with
   GitLab: `specDir`/`planDir` under `docs/sdd/`, setup `["pnpm install --frozen-lockfile",
   "pnpm codegen"]`, `gatedCommands` with `glab mr create`/`glab mr merge`, and `insights.target: "rules"`.
@@ -102,10 +124,12 @@ Files: `plugins/engineering-paved-path/skills/pr-self-review/hooks/pr-gate.mjs`,
 `plugins/engineering-paved-path/skills/engineering-insights/hooks/insights-capture.mjs`,
 `.../insights-capture.test.mjs`, `package.json` (`test:pr-gate`).
 - `pr-gate.mjs`:
-  - Build `GATED` from `review.gatedCommands`: escape each token and join the tokens with `\s+`,
-    with `\b` at both ends (AC-23).
-  - Take `BASE` from `review.baseBranch`, and the gate mode from `review.gate`, keeping SPEC-03's
-    mode semantics.
+  - Build `GATED` from `review.gatedCommands`: escape each token, join the tokens with `\s+`, end
+    with `\b`, and put the command-position prefix constant from PLAN-03 T1 in front (AC-23, SPEC-03
+    AC-36). `hooks.json` already matches `Bash|PowerShell`.
+  - Take the base from `review.baseBranch` when set, else keep SPEC-03 AC-35's resolution; a set value
+    that does not resolve gets the same "base not found" decision (AC-24). Take the gate mode from
+    `review.gate`, keeping SPEC-03's mode semantics.
   - If the reader throws (it should not), fail open as today. A malformed file still honours env
     (AC-9).
 - `insights-capture.mjs`:
@@ -119,9 +143,10 @@ Files: `plugins/engineering-paved-path/skills/pr-self-review/hooks/pr-gate.mjs`,
 
 ### [T4] Telemetry ledger key · track: hooks · wave B
 Files: `plugins/sdd-engineering/scripts/capture-telemetry.mjs`, `.../capture-telemetry.test.mjs`.
-- `ledgerPath()` (`:200`): env → `sdd.telemetryLedger` → the existing `retros/` rule (AC-31). Keep the
-  doc comment at `:64-69` in step with the code.
-- **Done:** `npm run test:telemetry` is green with the new case.
+- `ledgerPath()` (`:200`): env → `sdd.telemetryLedger` → `<retroDir>/ledger.jsonl` when the effective
+  `sdd.retroDir` exists (AC-31, AC-37). Keep the doc comment at `:64-69` in step with the code.
+- **Done:** `npm run test:telemetry` is green with the new cases (ledger key set; `retroDir` set and
+  present; `retroDir` set and missing → no ledger).
 
 ### [T5] Paved-path skill text · track: skills-paved · wave B
 Files: `pr-self-review/SKILL.md`, `pr-self-review/references/skill-routing.md`,
@@ -132,8 +157,16 @@ Files: `pr-self-review/SKILL.md`, `pr-self-review/references/skill-routing.md`,
   - Step 2 classification applies the `extraSkills` and `routing` add/replace rules (AC-25) and
     reports unavailable skills (AC-26).
   - `.claude/engineering.json` is always reviewed (AC-27).
+  - Merge step applies `review.waivers` (AC-40): a critical whose rule id and file match an entry
+    moves to a "Waived criticals" section with the entry's reason and is not counted. The skill writes
+    a waiver only when the user asks for that exception by name, never as its own way past a block.
   - The text about gated commands names the effective list instead of hard-coding `gh`.
-- `severity-rubric.md`: add the gate-weakening row at `major` (⚑ D-7).
+- `severity-rubric.md`: add the gate-weakening row at `major` (⚑ D-7), now including "adds a
+  waiver". Give each of the eight critical rows an id (AC-40), in the form SPEC-05 keeps:
+  1 `core.leaked-secret`, 2 `core.missing-authz`, 3 `node-backend.unscoped-tenant-query`,
+  4 `node-backend.destructive-migration`, 5 `zod.forked-contract`, 6 `zod.unvalidated-boundary`,
+  7 `node-backend.impure-domain`, 8 `node-backend.container-bypass`. Findings in the report carry
+  the id.
 - `engineering-insights`: a "Where to write" section per target (AC-29). `adr` takes decision-type
   insights only, as one numbered file each, following the folder's numbering/template or else
   Context / Decision / Consequences; other insights are reported, not written (⚑ D-6).
@@ -158,12 +191,23 @@ Files: `skills/write-spec/SKILL.md`, `skills/plan-implementation/SKILL.md`, `ski
     command (AC-19).
   - Add a "Sequential mode" subsection: one implementer at a time, no isolation, no sync or integrate
     step, setup run once (AC-20).
+  - Sequential checkpoints (AC-38, ⚑ D-10): INTAKE checks `git status --porcelain`, ignoring paths
+    under the effective `specDir`, `planDir`, `retroDir` and `.claude/engineering.json`, and asks when
+    anything else is dirty; after each unit's gate is green, commit that unit's files only
+    (`git add <the unit's files>`, never `-A`) before the next dispatch; on a
+    `blocked` or failed unit stop dispatching, list `git status --porcelain` since the last unit
+    commit, and offer (never perform unasked) a discard limited to those paths. INTAKE records
+    `git rev-parse HEAD` as the run's starting commit; the final report prints it with the squash
+    command (`git reset --soft <start>` then one `git commit`), as information only: no squash is
+    run and no question is asked (AC-38 d).
 - ⚑ D-4: remove `isolation: worktree` from `implementer.md`'s frontmatter. `run-plan` passes
   `isolation: "worktree"` on **every** implementer `Agent` call in isolated mode, including the
   post-review fix loop (`run-plan/SKILL.md` ~211), and `implementer.md` notes that a direct call runs
   in place.
-- `retro`: names the effective ledger path.
-- **Done:** a grep for AC-18 is clean; every implementer dispatch in `run-plan/SKILL.md` names
+- `retro`: names the effective ledger path, and writes the report and `trends.md` under the effective
+  `sdd.retroDir` (AC-37). `run-plan`'s "offer to create `retros/`" text (`:128-131`) names that
+  directory too.
+- **Done:** a grep for AC-18 (now including `retros/`) is clean; every implementer dispatch in `run-plan/SKILL.md` names
   `isolation` for isolated mode; the existing evals 01–06 stay green (AC-22).
 
 ### [T7] CI runs the new tests · track: ci · wave B
@@ -175,19 +219,31 @@ Files: `.github/workflows/marketplace-validate.yml`.
 - Keep `permissions: contents: read` (SPEC-02 AC-19).
 - **Done:** a scratch PR that edits one reader copy fails the job (AC-32).
 
-### [T8] Evals 07 and 08 · track: evals · wave C
+### [T8] Evals 07, 08 and 09 · track: evals · wave C
 Files: `plugins/sdd-engineering/evals/07-config-spec-plan-dirs/{case.yaml,prompt.md,scaffold.sh}`,
-`.../08-run-plan-sequential/{…}`, `evals/README.md`.
+`.../08-run-plan-sequential/{…}`, `.../09-review-project-routing/{…}`, `evals/README.md`.
 - 07: the scaffold writes `.claude/engineering.json` with `docs/sdd/specs` and `docs/sdd/plans`.
   Graders: `Write` file paths match `docs/sdd/specs/` and never `^specs/`. A variant run with
   `"specDir": 7` asserts that a question is asked before any `Write` (AC-10, AC-15, AC-16). A
   `run-plan` variant with no `setup` (the fixture has `package.json`) asserts the AC-21 setup hint
   appears and that no install command runs.
 - 08: `mode: "sequential"` and a setup command `node -e "require('fs').writeFileSync('.setup-ran','1')"`.
-  Graders: no `Agent` input contains `"isolation"`, the marker file exists, and implementer calls run
-  one after another (AC-19 to AC-21, AC-33).
+  Graders: no `Agent` input contains `"isolation"`, the marker file exists, implementer calls run
+  one after another, and `git log` has one commit per completed unit (AC-19 to AC-21, AC-33, AC-38).
+  A variant whose second unit cannot pass its gate asserts: the first unit's commit exists, no third
+  implementer call, and no `git restore` / `git clean` / `git reset` / `git checkout --` Bash call.
+  The main run also asserts that the final report contains the starting commit id and the squash
+  command, and that no `AskUserQuestion` call or closing question mentions squashing (AC-38 d).
+- 09: the scaffold adds a project skill `.claude/skills/house-rules/SKILL.md` and a config with a
+  routing row `{match: "apps/web/**", skills: ["house-rules"]}`, a `replace` row with `[]` for one
+  file, a row naming a skill that is not installed, and a diff that lowers `review.gate`. Graders: the
+  `Skill` call for `house-rules`; the report lists the skipped file and the unavailable skill; the
+  gate change is a `major` finding and the recorded verdict is `clean` (AC-25 to AC-27). A second
+  variant plants a `core.missing-authz` finding in two files with a waiver matching one of them:
+  with only the waived file changed the verdict is `clean` and the report shows the reason; with
+  both changed it is `blocked` (AC-40).
 - Reuse `fixtures/greeting-app` and `fixtures/lib.sh`.
-- **Done:** `run-outside-harness.mjs` is 3/3 green on both cases.
+- **Done:** `run-outside-harness.mjs` is 3/3 green on all three cases.
 
 ### [T9] Release metadata · track: release · wave C
 Files: `plugins/sdd-engineering/.claude-plugin/plugin.json` (1.4.0, dependency `^2.1.0` ⚑ D-8),
@@ -213,12 +269,12 @@ the steps they make green.
 
 | AC | Unit(s) | AC | Unit(s) |
 | --- | --- | --- | --- |
-| 1–9 | T1 (T3 for AC-9's gate half) | 23–24 | T3 |
-| 10 | T6, T8 | 25–27 | T5 |
+| 1–9, 36, 39 | T1 (T3 for AC-9's gate half) | 23–24 | T3 |
+| 10 | T6, T8 | 25–27, 40 | T5 (T1: `waivers` key; T8: eval 09) |
 | 11–12 | T1 | 28, 30 | T3, T5 |
 | 13 | T5, T6 | 29 | T5 |
-| 14–18 | T6 (T1: AC-17 resolution) | 31 | T4 |
-| 19–21 | T6, T8 | 32 | T1, T7 |
+| 14–18 | T6 (T1: AC-17 resolution) | 31, 37 | T4 (ledger), T6 (retro text), T1 (key) |
+| 19–21, 38 | T6, T8 | 32 | T1, T7 |
 | 22 | T6 (evals 01–06) | 33 | T8 |
 | | | 34 | T2 (+T1 key check) |
 | | | 35 | T9 |
@@ -226,7 +282,7 @@ the steps they make green.
 ## 8. Test plan
 
 - Unit: `test:config` (fixtures × every copy), `test:pr-gate`, `test:insights-hook`, `test:telemetry`.
-- Evals: 01–06 unchanged with no config (regression for G3 and AC-22); 07 and 08 new.
+- Evals: 01–06 unchanged with no config (regression for G3 and AC-22); 07, 08 and 09 new.
 - Manual: in a scratch pnpm monorepo with a GitLab remote, `glab mr create` is denied before review
   and allowed after a clean review; `insights.target: "rules"` appends to an existing
   `.claude/rules/*.md`.
@@ -242,10 +298,15 @@ the steps they make green.
   `try/catch` exiting 0. `pr-gate.test.mjs` includes a case for a reader that throws.
 - **R-4. LLM readers skip the resolve step.** Covered by eval 07; also review every skill for the
   INTAKE step.
-- Review gates for the run: `plan-verifier` against AC-1…AC-35, `architecture-reviewer` on the reader
+- **R-5. Sequential mode commits on the user's branch (AC-38).** That is new behaviour in the main
+  tree. Mitigated: INTAKE states it with the resolved mode (AC-21), the tree must be clean or the user
+  is asked, and nothing is ever discarded without confirmation.
+- **R-6. The walk-up lookup picks a parent repository's file** (a repo nested in another checkout).
+  It stops at the nearest `.git` entry, so only the innermost repository's file is read.
+- Review gates for the run: `plan-verifier` against AC-1…AC-40, `architecture-reviewer` on the reader
   module's placement, `/code-review` on T1/T3/T4, then the self-review gate.
 
 ## 10. Handoff
 
 SPEC-04 is approved. Once this plan is approved and PLAN-03 has merged, run `sdd-engineering:run-plan`
-on it. The ⚑ units (T5, T6, T9) already encode D-4…D-8.
+on it. The ⚑ units (T5, T6, T9) already encode D-4…D-8, and T1, T4, T6 and T8 encode D-9…D-11.

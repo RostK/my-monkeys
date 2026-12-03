@@ -1,6 +1,6 @@
 # PLAN-03 — Paved-path defect fixes and project-instruction precedence
 
-- **Plan ID:** PLAN-03   **Spec:** [`specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md`](../specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md) (`approved`, AC-1…AC-31; NC-1 → D-6 `enforce`, NC-2 → D-7)
+- **Plan ID:** PLAN-03   **Spec:** [`specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md`](../specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md) (`approved`, AC-1…AC-36; NC-1 → D-6 `enforce`, NC-2 → D-7; revised twice 2026-12-03: AC-32…AC-36, D-8, D-9)
 - **Date:** 2026-12-03   **Module:** `engineering-paved-path`   **Owner:** RostK
 - **Execution mode:** multi-agent, 10 task units (9 in wave A, 1 in wave B), max concurrency 5
 - **Status:** awaiting plan approval. The spec is approved. NC-1 was answered against the draft's
@@ -53,17 +53,48 @@ Re-checked 2026-12-03. **All §1 claims confirmed.** Three findings matter for e
 ## 4. Task units
 
 ### [T1] Register and harden the push gate · track: hooks · wave A
-**ACs:** 1–7 (code half). **Files:** `plugins/engineering-paved-path/hooks/hooks.json`,
+**ACs:** 1–7 (code half), 32–36. **Files:** `plugins/engineering-paved-path/hooks/hooks.json`,
 `skills/pr-self-review/hooks/pr-gate.mjs`, **new** `skills/pr-self-review/hooks/pr-gate.test.mjs`.
-- Add the `PreToolUse` / `Bash` entry, quoting `${CLAUDE_PLUGIN_ROOT}` like the `Stop` entry.
+- Add the `PreToolUse` entry with matcher `Bash|PowerShell` (AC-1), quoting `${CLAUDE_PLUGIN_ROOT}`
+  like the `Stop` entry. The script reads `tool_input.command` for both tools; one test case sends a
+  payload with `tool_name: "PowerShell"`.
 - Read `PR_SELF_REVIEW_GATE` first. Unset or empty → `enforce` (D-6). An unrecognised value →
   `enforce` plus a one-line stderr warning (AC-5). Only the explicit `off` exits 0 **before** parsing
   stdin or spawning `git`. Have `deny()` become `decide(mode, reason)`, which emits `"deny"` or `"ask"`.
-- Rewrite the header comment: registered, three modes, default, `PR_SELF_REVIEW_BASE`.
+- Rework state and scope as SPEC-03 D-9 decides (this replaces the per-bug patches of the first
+  revision):
+  - **State location (AC-32).** `STATE_FILE = <git rev-parse --git-dir>/claude/pr-self-review-state.json`,
+    resolved from `PROJECT_DIR`; `record` does `mkdirSync(dirname, { recursive: true })`. The old
+    `.claude/.pr-self-review-state.json` is neither read nor written.
+  - **Scope identity (AC-33, AC-34).** `mb = git merge-base <base> HEAD`. Changed paths =
+    `git diff --name-status -z --no-renames <mb>` (working tree against the merge-base, so committed,
+    staged and unstaged changes are one list) ∪ `git ls-files --others --exclude-standard -z`. Blob ids
+    for the paths that exist: one `git hash-object --stdin-paths` call (no `-w`, so nothing is written
+    to the object store). Hash = sha256 over `mb` and the sorted `path\0<blob id | "D">` entries.
+    Empty list → `""` → allow, as today. No call touches the index, the tree or a ref.
+  - **Command position (AC-36).** Each gated pattern is a shared prefix followed by the command's
+    tokens joined with `\s+` and a closing `\b`. The prefix matches the start of the string or one
+    of the separators AC-36 lists (`;`, `&`, `|`, `(`, `$(`, a backtick, a newline), then optional
+    whitespace, then any number of `NAME=value` assignments. Keep the prefix in one constant:
+    PLAN-04 T3 reuses it when the list becomes configurable.
+  - `resolveBase()`: the env value if set, else the first of `main`, `origin/main`, and the target of
+    `git symbolic-ref refs/remotes/origin/HEAD` for which `git rev-parse --verify --quiet <ref>^{commit}`
+    succeeds. No base → `decide(mode, "base not found … set PR_SELF_REVIEW_BASE")` instead of the
+    empty-scope allow (AC-35, D-8). `record` prints the base it used, and with no base it writes
+    nothing and exits 1 with the same reason.
+- Rewrite the header comment: registered, three modes, default, base resolution order, state file
+  location, content-based scope.
 - Test: `node --test`. Each case builds a temp git repo (`git init`, commit on `main`, branch, change)
   and runs the script with `CLAUDE_PROJECT_DIR` pointing at it, piping a `{tool_input:{command}}` payload.
   Mirror `insights-capture.test.mjs`'s spawn helper. Cover the AC-6 matrix × modes `ask` / `enforce`,
-  plus `off` and an unknown value.
+  plus `off` and an unknown value. Add the AC-32…AC-36 cases: no `.claude/` and no `.gitignore`
+  (`record` works, `git status --porcelain` unchanged, first review not stale); a linked worktree has
+  its own state; an untracked file edited after `record`; a binary file changed after `record`;
+  `record` → `git commit -am` → gated command allowed, then an amended content change → stale;
+  `git status --porcelain` and `git stash list` equal before and after a hook run;
+  a `develop` repo with `origin/HEAD` → `develop` (use a local bare repo as `origin`); a `master`-only
+  repo with no remote, with and without `PR_SELF_REVIEW_BASE=master`, including `record` exiting 1;
+  the four AC-36 command strings.
 - **Done:** `node --test plugins/engineering-paved-path/skills/pr-self-review/hooks/pr-gate.test.mjs`
   passes on Windows and Linux.
 
@@ -119,8 +150,10 @@ registration (no barrel requirement). Rewrite eval expectations by role.
 **ACs:** 8, 9, 22, 23 (pr), 24 (pr), 26, 27. **Files:** `skills/pr-self-review/SKILL.md`,
 `README.md`, `references/severity-rubric.md`, `references/skill-routing.md`, `evals/evals.json`.
 - README §17–23 and SKILL "When it runs": registration, modes, default `enforce`, opt-out (`off`) and
-  soften (`ask`), the headless/CI note (EC-8), base override, GitHub-only gated set (configurable in
-  SPEC-04).
+  soften (`ask`), the headless/CI note (EC-8), base override and resolution order (AC-35), where the
+  state file now lives and that the old one can be deleted (AC-32), that committing after a review
+  keeps it valid (AC-34), that wrapped commands are not gated (AC-36), that there is no per-finding
+  waiver yet (EC-9), GitHub-only gated set (configurable in SPEC-04).
 - New procedure step **1.5 "Load project instructions"** (AC-26) and a merge-step rule (AC-27): drop
   findings that contradict a cited project rule into an informational line. Per D-7, severity-rubric
   rows 1–2 are exempt: they stay critical and cite the conflicting rule instead.
@@ -166,7 +199,12 @@ land in **one** merge, or a catalog with paved-path 2.0.0 and a `^1.0.0` depende
 - After merge: `node site/scripts/gen-keywords.mjs --stale` (needs `ANTHROPIC_API_KEY`; PI-3).
 - A manual smoke test in a real session: install the plugin with `PR_SELF_REVIEW_GATE` **unset**, and
   confirm `git push` is denied on an un-reviewed diff; then set `off` and confirm it passes
-  (A-1/A-2 can only be fully proven live).
+  (A-1/A-2 can only be fully proven live). On Windows, repeat the denied push through the PowerShell
+  tool.
+- The A-4 test, before T6's docs are final: put `"env": { "PR_SELF_REVIEW_GATE": "off" }` in the
+  project's `.claude/settings.json`, start a session without the variable in the shell, and see
+  whether an un-reviewed `git push` passes. Record the result in SPEC-03 A-4; T6 names the settings
+  `env` block in the README only if it passed.
 
 ## 5. Parallelization graph
 
@@ -183,7 +221,7 @@ them the table text in the brief.
 
 | AC | Unit | AC | Unit | AC | Unit |
 |---|---|---|---|---|---|
-| 1–6 | T1 | 13–14 | T3a/T3b | 24 | T2, T4–T8 |
+| 1–6, 32–36 | T1 (T6: docs for 32, 34–36) | 13–14 | T3a/T3b | 24 | T2, T4–T8 |
 | 7 | T1 (test), T8 (CI) | 15 | T2 (+T8 check) | 25 | T8 |
 | 8–9 | T6 | 16 | T2 | 26–27 | T6 |
 | 10–11 | T2 | 17–19 | T4 | 28 | T7 |
@@ -195,7 +233,8 @@ them the table text in the brief.
 - **Unit (automated):** `pr-gate.test.mjs` (T1), `lint-skills.test.mjs` (T8), existing
   `insights-capture.test.mjs`, root `npm test`.
 - **Repository checks (automated, CI):** `npm run lint:skills` (AC-12, AC-15, AC-25),
-  `npm run test:hooks` (AC-6, AC-7), `npm run validate:manifests`, `npm run check:marketplace`.
+  `npm run test:hooks` (AC-6, AC-7, AC-32…AC-36), `npm run validate:manifests`,
+  `npm run check:marketplace`.
 - **Skill evals (manual, skill-creator `evals.json`):** frontend-ui-architecture (barrel option +
   defer), onion-architecture (role names), pr-self-review (no-barrel rule → clean; security exemption →
   blocked with rule cited). Run before T9.
@@ -208,6 +247,13 @@ them the table text in the brief.
   including headless/CI sessions (EC-8). Mitigation: major version, a BREAKING first line in the
   CHANGELOG with the one-variable opt-out, dependent CHANGELOG notes (AC-31), and the hook staying
   fail-open on its own errors.
+- **R-6 Base resolution denies where it used to allow (AC-35).** A repo with no `main`, no
+  `origin/main` and no `origin/HEAD` now gets a "base not found" decision instead of a silent pass.
+  Mitigation: the reason text names the one variable to set, and the CHANGELOG lists it next to the
+  opt-out.
+- **R-7 Existing state files are orphaned (AC-32).** Anyone who used `/pr-self-review` on 1.x has a
+  `.claude/.pr-self-review-state.json` that is no longer read. Harmless (the next review writes the
+  new one); the README and CHANGELOG say it can be deleted.
 - **R-2 Zod rewrite drift.** 43 files edited by two agents can drift in voice and API choice. Mitigation:
   T2's table is the vocabulary, and the checker is a hard gate. Review samples 5 files per unit.
 - **R-3 New security examples invent APIs.** Mitigation: every example cites an official doc (T4 brief).

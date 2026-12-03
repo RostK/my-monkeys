@@ -4,6 +4,15 @@
 - **Module:** `engineering-paved-path` (touches `docs/PLUGIN-GUIDELINES.md`, `.github/workflows/`, root `package.json`)
 - **Date:** 2026-12-03
 - **Status:** approved (NC-1, NC-2 resolved by the maintainer, 2026-12-03)
+- **Revised:** 2026-12-03, after review. Added AC-32…AC-35 (gate state file and base-branch
+  resolution; §1.1 last bullet; D-8), rewrote US-2 to agree with D-6, and corrected two
+  cross-references (NG-6, AC-12). Existing AC numbers are unchanged, so the new ones sit out of
+  numeric order in §5.1.
+- **Revised again:** 2026-12-03, second review. AC-32…AC-34 restated: the state file moves to the git
+  directory and the review scope is identified by content, not diff text (D-9). `record` without a
+  base is defined (AC-35). AC-36 (match at a command position only) and EC-9 (no per-finding waiver
+  until SPEC-04) added. AC-1 now registers the hook for the PowerShell tool too, and A-4 records what
+  is and is not known about where the env var can be set (AC-8).
 - **Owner:** RostK
 - **Supersedes:** none
 - **Ships as:** `engineering-paved-path` 1.0.1 → **2.0.0** (major: the push gate is on by default, D-6),
@@ -39,10 +48,32 @@ one fit problem were reported; every one was re-verified against the tree on 202
   `node --test` via `package.json` scripts). The root `vitest.config.mjs` **excludes** `plugins/**`, and
   no workflow runs either hook test (`.github/workflows/*.yml` runs only `validate:manifests`,
   `gen:marketplace`, and site scripts).
-- Two limits stay out of scope here and go to SPEC-04: the base branch is hard-coded
-  (`pr-gate.mjs` `BASE = process.env.PR_SELF_REVIEW_BASE || "main"`; `SKILL.md:30` says
+- Two limits stay out of scope here and go to SPEC-04: the base branch as a **committed** setting
+  (today `pr-gate.mjs` `BASE = process.env.PR_SELF_REVIEW_BASE || "main"`; `SKILL.md:30` says
   `git diff main...HEAD` with no mention of the override), and the gated set is GitHub-only (`GATED`
   regexes: `git push`, `gh pr create`, `gh pr merge`).
+- Eight weaknesses in `pr-gate.mjs` are harmless while the hook is unregistered and become
+  user-visible the moment it is on by default (found in review, 2026-12-03):
+  - `record` writes the state file with `writeFileSync` (`:72`) and never creates `.claude/`. In a
+    repo without that directory it throws, no verdict is stored, and every push stays denied.
+  - The state file is untracked unless the consumer gitignores it, and the scope hash includes the
+    untracked file **list** (`:44`). `record` computes the hash before the file exists (`:66`), so
+    writing it changes the hash: the first review in such a repo is always stale.
+  - The same line hashes untracked file **names** only. Editing a new, still-untracked file after a
+    review does not invalidate the review.
+  - When `main` does not exist locally, `git diff main...HEAD` fails and is skipped (`:42`). With a
+    clean working tree the scope is then empty and the push is **allowed** (`:106`). On a `master` or
+    `develop` repo the gate is a silent no-op for every committed change.
+  - The scope is hashed from `git diff` **text** (`:42-43`). A changed binary file prints only
+    "Binary files differ", so a second change to it is not detected.
+  - For the same reason, committing reviewed changes without altering them moves text from the
+    working-tree diff to the branch diff and makes the review stale. Review, commit, push — the
+    normal order — is denied.
+  - The regexes match anywhere in the command string (`:27`, `:103`), so
+    `git commit -m "fix git push docs"` is gated.
+  - The docs promise a hook on `Bash` only. On Windows, Claude Code also has a PowerShell tool, and
+    a `Bash` matcher does not cover it; the hooks documentation gives `Bash|PowerShell` as the
+    matcher that does. A `git push` run through that tool would never reach the gate.
 
 **The fix is not free.** `engineering-paved-path` is a required `dependencies` entry of both
 `architecture-review` and `sdd-engineering` (`.claude-plugin/marketplace.json`). Registering the hook
@@ -131,7 +162,7 @@ project's own rules as findings, and could block on them.
 - **NG-5.** A React Hook Form or Orval skill.
 - **NG-6.** Rewriting `drizzle-orm-patterns`, `fastify-best-practices`, `next-best-practices`,
   `react-best-practices`, `react-testing-library`, `typescript-expert`, `postgresql-table-design`
-  beyond adding the precedence preamble (AC-20).
+  beyond adding the precedence preamble (AC-24).
 - **NG-7.** Making the gate reach server-side merges (it stays a local guardrail, `SKILL.md:107–110`).
 - **NG-8.** Including anything specific to the reporting consumer in this public repository.
 
@@ -139,8 +170,9 @@ project's own rules as findings, and could block on them.
 
 - **US-1.** *As a plugin user who reads the pr-self-review README*, I want the gate to work the way
   the README says, or the README to say how it actually works.
-- **US-2.** *As a user of `sdd-engineering` who never asked for a push gate*, I don't want a paved-path
-  update to start denying my `git push`.
+- **US-2.** *As a user of `sdd-engineering` who never asked for a push gate*, I want the release
+  notes to say the gate is now on, and one documented setting that turns it off or softens it. (D-6
+  makes it on by default, so the update itself does start denying un-reviewed pushes.)
 - **US-3.** *As a Zod 4 user*, I want the skill to generate Zod 4 code, not deprecated or removed APIs.
 - **US-4.** *As a Fastify/Drizzle/Postgres or Next.js developer*, I want security review examples for
   my stack, and a method that doesn't assume Express + MongoDB.
@@ -154,9 +186,10 @@ project's own rules as findings, and could block on them.
 ### 5.1 Push gate (pr-self-review)
 
 - **AC-1.** `plugins/engineering-paved-path/hooks/hooks.json` shall register `pr-gate.mjs` as a
-  `PreToolUse` hook with matcher `Bash`, in addition to the existing `Stop` hook.
+  `PreToolUse` hook with matcher `Bash|PowerShell`, in addition to the existing `Stop` hook. Both
+  tools pass the command at `tool_input.command`, so the script needs no branch for them.
   *Verify:* JSON inspection; `npm run validate:manifests` passes; with the plugin installed, a `Bash`
-  tool call reaches the script (manual).
+  tool call and, on Windows, a `PowerShell` tool call reach the script (manual).
 - **AC-2.** The gate shall support exactly three modes, `off`, `ask`, `enforce`, read from the env var
   `PR_SELF_REVIEW_GATE`. When the variable is unset or empty, the mode shall be `enforce` (D-6).
   *Verify:* unit test per mode (AC-6), plus one with the variable unset → behaves as `enforce`.
@@ -173,7 +206,7 @@ project's own rules as findings, and could block on them.
 - **AC-6.** `pr-gate.mjs` shall have an automated test covering: non-gated command → allow; empty
   diff → allow; no state → deny/ask; unreadable state → deny/ask; stale hash → deny/ask; blocked
   verdict → deny/ask; fresh clean review → allow; malformed stdin → exit 0 (fail-open); `record` mode
-  writes the state that hook mode then accepts.
+  writes the state that hook mode then accepts; plus the cases AC-32…AC-36 name.
   *Verify:* `npm run test:pr-gate` (or the plan's chosen script) passes against a temp git repo.
 - **AC-7.** CI shall run the paved-path hook tests (AC-6 and the existing `insights-capture.test.mjs`)
   on every pull request that changes `plugins/engineering-paved-path/**`.
@@ -181,13 +214,57 @@ project's own rules as findings, and could block on them.
   turns the check red.
 - **AC-8.** `pr-self-review/README.md`, `SKILL.md`, and the `pr-gate.mjs` header shall describe the
   registration, the three modes, the `enforce` default, how to opt out (`PR_SELF_REVIEW_GATE=off`) or
-  soften it (`ask`), the `PR_SELF_REVIEW_BASE` override, and
+  soften it (`ask`), the `PR_SELF_REVIEW_BASE` override and the base resolution order (AC-35),
+  where the state file lives (AC-32), and
   that only GitHub commands plus `git push` are gated in this version (configurable gated commands are
-  SPEC-04).
+  SPEC-04). They shall also say **where** the variable has to be set: in the environment Claude Code
+  is started with. A prefix on the command itself (`PR_SELF_REVIEW_GATE=off git push`) has no effect,
+  because the hook is not a child of that command. A settings-file `env` block is named as an option
+  only if the A-4 test shows it works.
   *Verify:* review; `SKILL.md`'s "Review scope" no longer states `main` without the override.
 - **AC-9.** The skill's `description` / `when_to_use` shall not claim the gate fires automatically
   unless the mode is `ask` or `enforce`.
   *Verify:* review of `SKILL.md:3–4`.
+- **AC-32.** The state file shall live in the repository's git directory, at
+  `<git-dir>/claude/pr-self-review-state.json`, where `<git-dir>` is what `git rev-parse --git-dir`
+  returns for the project directory (so each worktree has its own). `record` creates the directory.
+  Nothing is written in the working tree: the state can never be committed, needs no `.gitignore`
+  entry, and can never be part of the scope it stamps. The old
+  `.claude/.pr-self-review-state.json` is no longer read or written; the README says it can be
+  deleted (D-9).
+  *Verify:* unit test: a temp repo with no `.claude/` and no `.gitignore` → `record` exits 0,
+  `git status --porcelain` shows no new entry, and the next gated command is allowed (today: `record`
+  throws, or the review is stale). A review recorded in a linked worktree does not satisfy the main
+  worktree.
+- **AC-33.** The review scope shall be identified by **content**, not by diff text: a hash over the
+  merge-base commit of the base and `HEAD`, and, for every path that differs from that merge-base in
+  the working tree or is untracked and not ignored, the path and either the git blob id of its
+  current content or a deletion marker. Computing it shall not modify the index, the working tree or
+  any ref. When no path differs, there is nothing to review and the command is allowed.
+  *Verify:* unit tests: an untracked file's content edited after `record` → stale; a tracked binary
+  file changed again after `record` → stale (today: not detected); `git status --porcelain` and
+  `git stash list` are identical before and after a hook run.
+- **AC-34.** A review shall stay valid when the reviewed content is committed unchanged.
+  *Verify:* unit test: `record` with uncommitted changes, then `git commit -am`, then a gated command →
+  allow (today: denied as stale). Amend that commit with a content change → stale.
+- **AC-35.** The base shall be resolved as follows: `PR_SELF_REVIEW_BASE` when set; otherwise the first
+  of `main`, `origin/main`, and the branch `refs/remotes/origin/HEAD` points to that resolves to a
+  commit. When the variable is set but does not resolve, or nothing resolves, the hook in `ask` /
+  `enforce` shall **not** treat the committed scope as empty: it returns its decision with a reason
+  that names the unresolved base and `PR_SELF_REVIEW_BASE` (D-8). `record` uses the same resolution and
+  prints the base it used; when nothing resolves it writes no state and exits non-zero with the same
+  reason.
+  *Verify:* unit tests: a repo on `develop` whose `origin/HEAD` points at `develop`, clean tree, one
+  un-reviewed commit → deny/ask (today: allow); a repo with only `master` and no remote → deny/ask with
+  the "base not found" reason, and `record` there exits non-zero and writes nothing; the same repo
+  with `PR_SELF_REVIEW_BASE=master` → normal behaviour.
+- **AC-36.** A gated command shall match only at a **command position**: at the start of the command
+  string or after a shell separator (`;`, `&`, `&&`, `|`, `||`, `(`, `$(`, a backtick, a newline),
+  allowing leading whitespace and `NAME=value` assignments. Text inside an argument does not match.
+  A command handed as a string to another shell (`bash -c "git push"`) is therefore not gated; the
+  gate is a guardrail, not a lock (`SKILL.md:109`).
+  *Verify:* unit tests: `git commit -m "fix git push docs"` → allow, without reading state;
+  `cd app && git push` → gated; `FOO=1 git push -u origin x` → gated; `echo "git push"` → not gated.
 
 ### 5.2 Zod 4
 
@@ -204,7 +281,7 @@ project's own rules as findings, and could block on them.
   `required_error`, `invalid_type_error`, `errorMap`, `\.flatten\(\)`, `\.format\(\)`, `\.merge\(`,
   `\.deepPartial`, `\.nonstrict\(`, `\.strict\(\)`, `\.passthrough\(\)`, `ctx\.path`.
   *Verify:* a grep with the table excluded returns zero hits (scripted in the plan; run in CI with
-  AC-21's checker).
+  AC-25's checker).
 - **AC-13.** Custom error text in examples shall use the Zod 4 `error` parameter, not `message`.
   `message` may appear only as an issue's field (e.g. inside `ctx.addIssue({ … })`).
   *Verify:* review of every `message:` hit (24 param-form hits today).
@@ -302,7 +379,7 @@ project's own rules as findings, and could block on them.
 ### 5.6 Release
 
 - **AC-29.** `plugins/engineering-paved-path/.claude-plugin/plugin.json` `version` shall be `2.0.0`,
-  `CHANGELOG.md` shall have a `[2.0.0]` entry covering AC-1–AC-28 that opens with a **BREAKING**
+  `CHANGELOG.md` shall have a `[2.0.0]` entry covering AC-1–AC-28 and AC-32–AC-36 that opens with a **BREAKING**
   note: `git push` / `gh pr create` / `gh pr merge` are now denied on an un-reviewed, stale, or
   blocked diff, and `PR_SELF_REVIEW_GATE=off` (or `ask`) restores the old behaviour. `RELEASES.md`
   shall have the matching entry under the plugin's section. The `marketplace.json` version is
@@ -323,11 +400,13 @@ project's own rules as findings, and could block on them.
 ## 6. Edge cases
 
 - **EC-1.** In `enforce` (the default) the user runs `git push` for a repo with no `main` (e.g. `master`,
-  or GitLab's `develop`). `git diff main...HEAD` fails and is skipped (`pr-gate.mjs` try/catch), so the
-  scope is only the working tree, a weaker review. AC-8 documents `PR_SELF_REVIEW_BASE`; SPEC-04 makes
-  it a config key.
-- **EC-2.** `git push --dry-run` or `git push` inside a heredoc/comment matches the regex. This is
-  existing behaviour; `ask` mode reduces the cost. Not changed here.
+  or GitLab's `develop`). Today `git diff main...HEAD` fails and is skipped, so a clean tree is allowed
+  through un-reviewed. AC-35 fixes this: the base falls back to `origin/main`, then to the remote's
+  default branch, and when nothing resolves the gate says so instead of allowing. AC-8 documents
+  `PR_SELF_REVIEW_BASE`; SPEC-04 makes it a config key.
+- **EC-2.** `git push --dry-run` is still gated. `git push` inside a commit message or any other
+  argument no longer matches (AC-36). At the start of a line in a heredoc body it still does; `ask`
+  mode reduces the cost.
 - **EC-3.** Two plugins both registering `PreToolUse` on `Bash`: hooks compose. A deny from any one
   wins. No interaction with the `sdd-engineering` hooks (`SubagentStop` / `Stop` only).
 - **EC-4.** A project rule contradicts a skill **and** another project rule (nested `CLAUDE.md` vs
@@ -342,6 +421,11 @@ project's own rules as findings, and could block on them.
 - **EC-8.** A headless or automated Claude Code session (e.g. `claude -p` in CI, or a bot that pushes)
   has no one to run `/pr-self-review`, so under the default its pushes are denied. Such setups must set
   `PR_SELF_REVIEW_GATE=off`; the AC-29 BREAKING note says so explicitly.
+- **EC-9.** A critical finding the team judges acceptable (a deliberately public webhook reported as
+  "endpoint missing authorization"). This release has no per-finding waiver: the verdict stays
+  `blocked`, and the ways through are fixing the finding or running the gate in `ask`. SPEC-04 adds
+  `review.waivers`, a committed, reviewed exception list (SPEC-04 AC-40), so that one false positive
+  does not push a team to `off`.
 
 ## 7. Assumptions, dependencies, decisions
 
@@ -351,6 +435,11 @@ project's own rules as findings, and could block on them.
   `Stop` hook shows this works in this plugin today.
 - **A-3.** SPEC-02's CI (`marketplace-validate.yml`) and release automation are in place. AC-7/AC-25
   extend that workflow rather than adding a new trigger surface.
+- **A-4.** A hook process inherits Claude Code's environment (documented). Whether variables from a
+  settings file's `env` block (`.claude/settings.json`, `.claude/settings.local.json`) reach hook
+  processes is **not documented** (checked 2026-12-03). PLAN-03 M1 tests it in a live session. If it
+  works, a team can already commit the gate mode there and AC-8's docs say so; if not, the committed
+  setting arrives with SPEC-04.
 - **D-1.** *(maintainer, 2026-12-03)* Pack registry = `<pack>:conventions` skill + project file
   override (SPEC-05). Constrains this spec only through G6.
 - **D-2.** *(maintainer, 2026-12-03)* Config home = committed `.claude/engineering.json`, env > file >
@@ -362,6 +451,14 @@ project's own rules as findings, and could block on them.
   README always promised. Accepted consequence: a major release (AC-29) and dependent range bumps (AC-31).
 - **D-7.** *(maintainer, 2026-12-03, NC-2)* Project-instruction precedence covers conventions only.
   Security criticals (rubric rows 1–2) stay critical and cite the conflicting rule (AC-27).
+- **D-8.** *(review, 2026-12-03)* An unresolvable base is a reason to stop, not an empty scope
+  (AC-35). This follows AC-5's rule: a misconfiguration must not silently switch the guardrail off.
+- **D-9.** *(second review, 2026-12-03)* Gate state lives in the git directory, and the scope is
+  identified by content (AC-32…AC-34). The first revision patched the old design three times (create
+  `.claude/`, exclude the state file from its own hash, hash untracked contents). Moving the file out
+  of the working tree removes the first two problems instead of working around them, and content
+  identity fixes the third together with two the first revision missed (binary files; commit after
+  review).
 - **D-4.** Zod target is Zod 4 only, with a migration table (from the maintainer's brief).
 - **D-5.** The precedence preamble wording is fixed by the series contract (AC-24).
 

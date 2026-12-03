@@ -4,6 +4,18 @@
 - **Module:** `sdd-engineering` (cross-cutting: `engineering-paved-path` hooks + skills, `schemas/`, `docs/`)
 - **Date:** 2026-12-03
 - **Status:** approved (NC-1 … NC-5 resolved by the maintainer, 2026-12-03)
+- **Revised:** 2026-12-03, after review. Added AC-36 (config lookup walks up to the repository
+  root), AC-37 (`sdd.retroDir`), AC-38 (sequential-mode checkpoints), AC-39 (v1 key stability and
+  `readerVersion`), and eval case 09 (AC-33). `review.baseBranch` now defaults to SPEC-03 AC-35's
+  resolution. PI-1 and PI-3 were promoted; decisions D-9 … D-11 record the choices. Existing AC
+  numbers are unchanged, so the new ones sit out of numeric order.
+- **Revised again:** 2026-12-03, second review. Added AC-40 (`review.waivers` and stable critical-rule
+  ids, D-12). Gated commands match at a command position (AC-23, EC-6). The sequential clean-tree
+  check ignores the spec, plan and retro directories (AC-38). §1.1 no longer claims an env var can
+  never be committed. PI-6 records an idea that was examined and not applied.
+- **Revised, third pass:** 2026-12-03, maintainer. The config is read from the repository root only,
+  and a file found in a subpackage is reported as ignored (AC-36, D-9). A sequential run's final
+  report gives the starting commit and the squash command (AC-38 d).
 - **Owner:** RostK
 - **Supersedes:** none
 - **Sequence:** SPEC-03 → **SPEC-04** → SPEC-05. This spec assumes SPEC-03 has landed (the `pr-gate`
@@ -38,7 +50,10 @@ Every reader says "default", yet nothing anywhere reads a different value:
 The only configurable locations in the plugin are `SDD_TELEMETRY_LEDGER`
 (`plugins/sdd-engineering/scripts/capture-telemetry.mjs:64,200`) and `INSIGHTS_FILE`
 (`plugins/engineering-paved-path/skills/engineering-insights/hooks/insights-capture.mjs:34`). Both are
-env vars, so neither can be shared with a team through a committed file. In a shared repo, top-level
+env vars. Claude Code documents no way for a committed file to set a hook's environment (whether a
+settings `env` block reaches hook processes is untested, SPEC-03 A-4). Even if it does, an env var
+cannot hold the structured values this spec needs (command lists, routing rows, waivers), and the
+LLM skills and agents have no single place to read it from. In a shared repo, top-level
 `specs/` and `plans/` folders are often not acceptable.
 
 ### 1.2 `run-plan` worktrees are unusable when a fresh checkout cannot typecheck
@@ -70,6 +85,11 @@ The vendored plugin-manifest schema lists `WorktreeCreate` / `WorktreeRemove` ho
 "each touched module's `${INSIGHTS_FILE}`". A project that already keeps its knowledge in
 `.claude/rules/*.md`, in ADRs or in `docs/` cannot send insights there. The Stop-hook nudge cannot be
 turned off without uninstalling the plugin.
+
+The same holds for `retros/`: `retro` writes its reports and `trends.md` there
+(`skills/retro/SKILL.md:153-154`), and the telemetry hook only captures when that literal folder exists
+(`capture-telemetry.mjs:64-65`). It is a third hard-coded top-level directory next to `specs/` and
+`plans/` (AC-37).
 
 ### 1.5 Why not the plugin `userConfig` mechanism
 
@@ -104,7 +124,7 @@ extends that step rather than adding a second one.
 - **NG-2.** Swapping *which* skill acts as the review gate or the insights writer. This spec configures
   their targets; swapping them by role is SPEC-05.
 - **NG-3.** A per-user config layer (plugin `userConfig`, `~/.claude`) or nested per-package config
-  files. There is one file per project root (`$CLAUDE_PROJECT_DIR`).
+  files. There is one file per repository; AC-36 says where it is looked for.
 - **NG-4.** Remote-only gating (CI, GitLab push rules). The gate stays a local guardrail
   (`pr-self-review/SKILL.md:107-109`).
 - **NG-5.** Changing the spec or plan *format*, id grammar or `INDEX.md` layout. Only where they live
@@ -134,8 +154,8 @@ extends that step rather than adding a second one.
 
 ### 5.1 The file and its schema
 
-- **AC-1.** The project config shall be the file `.claude/engineering.json` under `$CLAUDE_PROJECT_DIR`
-  (falling back to the cwd when that variable is unset, as `pr-gate.mjs:22` does). It is a JSON object
+- **AC-1.** The project config shall be the file `.claude/engineering.json`, looked up as AC-36
+  states. It is a JSON object
   with a required integer `version`, equal to `1` for this spec, and the optional sections `sdd`,
   `review` and `insights` with exactly the keys in the table below.
   *Verify:* unit test. The reader loads a fixture that sets every key and returns each value.
@@ -144,14 +164,16 @@ extends that step rather than adding a second one.
   | --- | --- | --- | --- |
   | `sdd.specDir` | string (path) | `"specs"` | `SDD_SPEC_DIR` |
   | `sdd.planDir` | string (path) | `"plans"` | `SDD_PLAN_DIR` |
-  | `sdd.telemetryLedger` | string (path) | unset → current rule (`capture-telemetry.mjs:64-65`) | `SDD_TELEMETRY_LEDGER` |
+  | `sdd.retroDir` | string (path) | `"retros"` | `SDD_RETRO_DIR` |
+  | `sdd.telemetryLedger` | string (path) | unset → `<retroDir>/ledger.jsonl`, only if that directory exists (AC-37; today's rule, `capture-telemetry.mjs:64-65`) | `SDD_TELEMETRY_LEDGER` |
   | `sdd.worktrees.mode` | `"isolated"` \| `"sequential"` | `"isolated"` | `SDD_WORKTREE_MODE` |
   | `sdd.worktrees.setup` | string[] (shell commands) | `[]` | `SDD_WORKTREE_SETUP` |
   | `review.gate` | `"off"` \| `"ask"` \| `"enforce"` | `"enforce"` (SPEC-03 D-6) | `PR_SELF_REVIEW_GATE` (SPEC-03) |
-  | `review.baseBranch` | string | `"main"` | `PR_SELF_REVIEW_BASE` |
+  | `review.baseBranch` | string | unset → SPEC-03 AC-35's resolution (`main`, `origin/main`, the remote's default branch) | `PR_SELF_REVIEW_BASE` |
   | `review.gatedCommands` | string[] | `["git push", "gh pr create", "gh pr merge"]` | `PR_GATE_COMMANDS` |
   | `review.extraSkills` | string[] (skill ids) | `[]` | — |
   | `review.routing` | `{ match: string \| string[], skills: string[], mode?: "add" \| "replace" }[]` | `[]` | — |
+  | `review.waivers` | `{ rule: string, match: string \| string[], reason: string }[]` | `[]` | — |
   | `insights.nudge` | boolean | `true` | `INSIGHTS_NUDGE` (`0`/`false` = off) |
   | `insights.target` | `"learnings"` \| `"file"` \| `"rules"` \| `"adr"` | `"learnings"` | `INSIGHTS_TARGET` |
   | `insights.path` | string | per target (AC-29) | `INSIGHTS_FILE` (existing; AC-30) |
@@ -167,7 +189,10 @@ extends that step rather than adding a second one.
 - **AC-4.** The repository shall contain an authored JSON Schema for the file at
   `schemas/engineering-config.schema.json`. It uses draft-07, has a `description` on every key, and is
   strict (`additionalProperties: false`) inside `sdd`, `review` and `insights`, but allows unknown
-  top-level keys, so that SPEC-05 can add new top-level keys without a version bump.
+  top-level keys, so that a file written for a later spec still validates against this schema at the
+  top level. (SPEC-05 adds `packs` and `roles` at the top level and `review.critical` inside the
+  strict `review` section, so it extends this schema file in the same release; AC-39 keeps that an
+  additive change.)
   *Verify:* `ajv` compiles it; every fixture in the AC-32 conformance set validates or fails as labelled.
 - **AC-5.** `schemas/README.md` shall separate the vendored upstream schemas from this authored one.
   `scripts/vendor-schemas.mjs --check` and the scheduled drift job shall not fetch, compare or touch
@@ -181,6 +206,22 @@ extends that step rather than adding a second one.
   ignored, not an error, and the value of a known key is still used.
   *Verify:* fixture with `review.critical` (a SPEC-05 key) and `sdd.typo` resolves every known key
   correctly.
+- **AC-36.** There is one config file per repository, at the repository root. Readers shall start at
+  the session directory (`$CLAUDE_PROJECT_DIR`, or the cwd when that variable is unset, as
+  `pr-gate.mjs:22` does) and walk up to the nearest directory that contains a `.git` entry (directory
+  or file): that is the repository root, and the file is read from its `.claude/engineering.json`
+  only. When no directory above has a `.git` entry, the session directory takes the root's place. The
+  lookup shall spawn no process. The directory the file is read from is the **project root** for
+  every relative path in it; when there is no file, the project root is the session directory, as
+  today (G3). A `.claude/engineering.json` found in the session directory when that is not the
+  repository root is **not** read: a hook reader writes one stderr line naming it and saying the
+  config is read from the repository root, and an LLM reader reports the same. The CLI (AC-12)
+  reports the file it used and any file it ignored (D-9).
+  *Verify:* fixtures: a session directory `packages/web` inside a repository whose root holds the file →
+  values come from that file and `specDir` resolves against the repository root; the same with a
+  second file in `packages/web` → root values, plus the "ignored" diagnostic naming the package file;
+  a package file and no root file → defaults, plus the diagnostic; no `.git` above the session
+  directory → the session directory's file is used; no `.git` and no file → defaults, no warning.
 
 ### 5.2 Failure behaviour
 
@@ -205,7 +246,8 @@ extends that step rather than adding a second one.
   `sdd-engineering`), because a hook script can only reach its own `${CLAUDE_PLUGIN_ROOT}`.
   *Verify:* repo test asserts the copies' sha256 values are equal.
 - **AC-12.** The reader shall have a CLI mode that prints the fully resolved effective config as JSON
-  to stdout, with every key present and its source (`env` | `file` | `default`) recorded.
+  to stdout, with every key present and its source (`env` | `file` | `default`) recorded, plus the
+  path of the config file used (AC-36) and the reader's `readerVersion` (AC-39).
   *Verify:* `node <plugin>/scripts/engineering-config.mjs resolve` in a fixture project prints the
   expected JSON.
 - **AC-13.** Skills shall get the effective values by running the reader's CLI through
@@ -216,9 +258,19 @@ extends that step rather than adding a second one.
   `engineering-insights` SKILL.md files; eval AC-33.
 - **AC-14.** When an agent that writes to a configurable location (`spec-creator`,
   `implementation-planner`) is invoked without resolved values in its brief, it shall read
-  `.claude/engineering.json` directly, use `sdd.specDir` / `sdd.planDir` or the defaults, and state in
+  `.claude/engineering.json` directly (at the repository root, AC-36), use `sdd.specDir` /
+  `sdd.planDir` or the defaults, and state in
   its return that env overrides were not applied.
   *Verify:* review of the agent files; eval that calls `spec-creator` directly with a file present.
+- **AC-39.** Within config `version: 1`, a key's name, type, meaning, default and env override shall
+  never change; keys are only added. Each reader copy shall carry a `readerVersion` integer, raised
+  whenever the key table grows, and print it from the CLI. Two installed plugins whose reader copies
+  differ (one plugin updated, the other not) therefore still resolve the same value for every key
+  both know, which is what G4 needs outside this repository; AC-11's hash check covers only the
+  copies inside it.
+  *Verify:* a repo test compares the key table against a committed snapshot of the v1 keys: removing a
+  key or changing its type, default or env name fails; adding a key passes only when `readerVersion`
+  was raised. `resolve` output contains `readerVersion`.
 
 ### 5.4 Spec and plan directories
 
@@ -234,10 +286,17 @@ extends that step rather than adding a second one.
   `plan-implementation` shall warn, before writing, that the directory must be listed in the
   consumer's `permissions.additionalDirectories` setting, unless it already is.
   *Verify:* unit test of resolution; review of the warning text; manual run with `../shared-specs`.
-- **AC-18.** No `sdd-engineering` file shall use a literal `specs/` or `plans/` path except as the
-  stated default value.
-  *Verify:* grep `plugins/sdd-engineering/{agents,skills}` for `specs/` and `plans/`. Every hit is
-  phrased as a default of the configured key.
+- **AC-18.** No `sdd-engineering` file shall use a literal `specs/`, `plans/` or `retros/` path except
+  as the stated default value.
+  *Verify:* grep `plugins/sdd-engineering/{agents,skills}` for `specs/`, `plans/` and `retros/`. Every
+  hit is phrased as a default of the configured key.
+- **AC-37.** `retro` shall write its report and `trends.md` under the effective `sdd.retroDir`.
+  The telemetry opt-in rule shall use the same directory: with `sdd.telemetryLedger` unset, the ledger
+  is `<retroDir>/ledger.jsonl`, and only when `<retroDir>` already exists (AC-31). `run-plan`'s offer
+  to create the folder shall name the effective directory.
+  *Verify:* `capture-telemetry.test.mjs`: `retroDir: "docs/sdd/retros"` existing → the row is written
+  there and nothing under `retros/`; the same key with the directory missing → no ledger. Review of
+  `retro/SKILL.md` and `run-plan/SKILL.md:128-131`.
 
 ### 5.5 Worktrees
 
@@ -270,35 +329,72 @@ extends that step rather than adding a second one.
   *Verify:* the existing evals `01`/`02` stay green with no config file; `implementer.md` frontmatter has
   no `isolation` key; every implementer `Agent` call in an isolated-mode eval transcript carries
   `isolation: "worktree"`.
+- **AC-38.** Sequential mode has no worktree to throw away, so `run-plan` shall checkpoint the main
+  tree itself (D-10):
+  (a) at INTAKE, check that the working tree is clean apart from files under the effective `specDir`,
+  `planDir` and `retroDir` and `.claude/engineering.json` (the plan being run is usually still
+  uncommitted), and otherwise ask the user before the first unit;
+  (b) commit each unit on the working branch once its tests and typecheck are green, one commit per
+  unit holding only that unit's files, before it dispatches the next;
+  (c) when a unit returns `blocked` or fails its gate, dispatch no further unit, list the paths changed
+  since the last unit commit, and leave them in place. It may offer to discard them, and shall do so
+  only on the user's confirmation and only for those paths;
+  (d) in its final report, state the commit the run started from and the command that squashes the
+  unit commits into one. It shall not squash them itself and shall not ask about it. (Squashing does
+  not make the recorded review stale: SPEC-03 AC-33 identifies the scope by content.)
+  *Verify:* eval 08: `git log` shows one commit per completed unit; the final report contains the
+  starting commit id and the squash command, and the transcript has no question about squashing. A
+  variant whose second unit fails:
+  the first unit's commit is present, no third implementer is dispatched, and the transcript contains
+  no `git restore`, `git clean`, `git reset` or `git checkout --` call.
 
 ### 5.6 Review gate and rubric
 
 - **AC-23.** `pr-gate.mjs` shall take its gated-command list from the effective `review.gatedCommands`.
-  Each entry is split on whitespace into tokens and matches a Bash command when those tokens appear in
-  sequence, separated by whitespace, on word boundaries. This is the same rule as today's regexes
-  (`pr-gate.mjs:27`). Setting the key replaces the default list; it does not extend it.
-  *Verify:* new `pr-gate.test.mjs`: `["git push","glab mr create"]` gates `glab mr create --fill` and
-  `git push -u origin x`, and does not gate `gh pr create`, `git pushx` or `echo glab mrcreate`.
-- **AC-24.** `pr-gate.mjs` shall use the effective `review.baseBranch` for `base...HEAD`
-  (replacing `pr-gate.mjs:24`) and the effective `review.gate` mode as SPEC-03 defines it.
-  *Verify:* `pr-gate.test.mjs` with `baseBranch: "develop"`, and with each gate mode.
+  Each entry is split on whitespace into tokens and matches a shell command (from the Bash or the
+  PowerShell tool) when those tokens appear in sequence, separated by whitespace, on word boundaries,
+  **at a command position** as SPEC-03 AC-36 defines it. Setting the key replaces the default list;
+  it does not extend it.
+  *Verify:* `pr-gate.test.mjs`: `["git push","glab mr create"]` gates `glab mr create --fill`,
+  `git push -u origin x` and `cd app && glab mr create`, and does not gate `gh pr create`,
+  `git pushx`, `echo glab mr create` or `git commit -m "glab mr create later"`.
+- **AC-24.** `pr-gate.mjs` shall use the effective `review.baseBranch` as the base of the review scope
+  (SPEC-03 AC-33; replacing `pr-gate.mjs:24`) and the effective `review.gate` mode as SPEC-03 defines it. With the
+  key and the env var both unset, SPEC-03 AC-35's resolution applies unchanged; a set value that does
+  not resolve is handled as that AC says (a reason, not an empty scope).
+  *Verify:* `pr-gate.test.mjs` with `baseBranch: "develop"`, with an unresolvable `baseBranch`, and
+  with each gate mode.
 - **AC-25.** `pr-self-review` shall add every skill in `review.extraSkills` to every bucket. For each
   `review.routing` row whose `match` glob matches a changed file, it shall either add the row's skills
   to that file's buckets (`mode: "add"`, the default) or use only those skills plus `extraSkills`
   (`mode: "replace"`). `replace` with an empty `skills` list means the file is skipped and is shown as
   "skipped by project routing" in the report.
-  *Verify:* skill eval or manual run: a row `{match: "src/app/**/_components/**", skills: ["x:y"]}`
+  *Verify:* eval 09 (AC-33): a row `{match: "src/app/**/_components/**", skills: ["x:y"]}`
   makes `x:y` load for a matching file. A `replace` row with `[]` lists the file as skipped.
 - **AC-26.** If a skill named in `extraSkills` or `routing` is not available in the session,
   `pr-self-review` shall report it as "unavailable project review skill" and continue. It shall neither
   block nor silently drop the name.
-  *Verify:* manual run naming a non-existent skill.
+  *Verify:* eval 09 (AC-33), which names a skill that is not installed.
 - **AC-27.** A diff that changes `.claude/engineering.json` shall always be reviewed (never skipped by
   any routing row). Any change that weakens the gate (lowers `review.gate`, removes an entry from
-  `review.gatedCommands`, or adds a `replace` row with an empty skill list) shall be reported as a
+  `review.gatedCommands`, adds a `replace` row with an empty skill list, or adds a `review.waivers`
+  entry) shall be reported as a
   finding of severity `major` (D-7): reported prominently, never blocking, so a team's deliberate
   decision to turn the gate off can still land.
-  *Verify:* `severity-rubric.md` and `skill-routing.md` list the rule; manual run.
+  *Verify:* `severity-rubric.md` and `skill-routing.md` list the rule; eval 09 (AC-33).
+- **AC-40.** Every critical row in `pr-self-review/references/severity-rubric.md` shall carry a stable
+  id of the form `<owner>.<kebab-name>`. The owner is `core` for the two security rows and otherwise
+  the short name of the pack SPEC-05 moves the row to, so SPEC-05 keeps every id unchanged.
+  `review.waivers` lists accepted exceptions: each entry names a rule id, a `match` glob (or globs)
+  and a non-empty `reason`. A critical finding whose rule id and file match an entry shall be
+  reported under "Waived criticals", with the entry's reason, and shall not count toward the verdict.
+  An entry with an unknown rule id or an empty reason is reported and ignored. `pr-self-review` shall
+  never add a waiver on its own initiative; it may write one only when the user asks for that
+  specific exception. Waivers apply to every critical rule, the security rows included: SPEC-03 D-7
+  still stops a project *convention* from overriding them, and a named, reasoned exception that
+  passes review (AC-27) is how "a person decides" (D-12).
+  *Verify:* reader fixture with a valid entry and one with an empty reason (diagnostic, ignored);
+  every critical row in `severity-rubric.md` has an id; eval 09.
 
 ### 5.7 Insights
 
@@ -330,7 +426,7 @@ extends that step rather than adding a second one.
 
 - **AC-31.** `capture-telemetry.mjs` shall use the effective `sdd.telemetryLedger` when it is set (a
   relative path resolves against the project root) and otherwise keep today's opt-in rule (`:64-65`,
-  `:200-202`).
+  `:200-202`), applied to the effective `sdd.retroDir` (AC-37).
   *Verify:* `capture-telemetry.test.mjs` case with the key set and no `retros/` directory → the row is
   written to the configured path.
 - **AC-32.** A conformance fixture set under `scripts/` (one directory per case: file, env, expected
@@ -339,11 +435,19 @@ extends that step rather than adding a second one.
   or `schemas/engineering-config.schema.json`, by extending the hook-test step SPEC-03 AC-7 adds.
   *Verify:* a PR that edits one reader copy only fails CI. `marketplace-validate.yml` (or a sibling
   job) shows the test step.
-- **AC-33.** Two new eval cases shall exist under `plugins/sdd-engineering/evals/`:
+- **AC-33.** Three new eval cases shall exist under `plugins/sdd-engineering/evals/`:
   - `07-config-spec-plan-dirs`: `specDir` and `planDir` set to non-defaults; covers AC-15, AC-16 and,
     with a broken variant, AC-10.
-  - `08-run-plan-sequential`: `mode: "sequential"` plus a setup command; covers AC-19 to AC-21.
-  *Verify:* `run-outside-harness.mjs` runs both green, three runs each.
+  - `08-run-plan-sequential`: `mode: "sequential"` plus a setup command; covers AC-19 to AC-21 and
+    AC-38.
+  - `09-review-project-routing`: `pr-self-review` with project routing, so AC-25 to AC-27 are not
+    left to manual runs. A routing row adds a fixture project skill for matching files; a `replace`
+    row with `[]` lists its file as skipped; a named skill that is not installed is reported as
+    unavailable; a diff that lowers `review.gate` yields a `major` finding with verdict `clean`; a
+    critical finding that matches a `review.waivers` entry is listed as waived with its reason and
+    the verdict is `clean`, while the same finding on a path the entry does not match stays
+    `blocked`.
+  *Verify:* `run-outside-harness.mjs` runs all three green, three runs each.
 - **AC-34.** The normative reference for the file shall be one document, `docs/ENGINEERING-CONFIG.md`:
   every key, its default, its env override, precedence, the failure behaviour and the trust note
   (UT-1). It also includes a generic monorepo + GitLab example. The `sdd-engineering` and
@@ -368,12 +472,21 @@ extends that step rather than adding a second one.
 - **EC-3.** A setup command is not idempotent or needs network access. That is the consumer's
   responsibility; a failure blocks only that unit (AC-19).
 - **EC-4.** Sequential mode plus a plan whose waves assumed parallel isolation. Units run in wave
-  order. File-disjointness is no longer needed, but a unit can now see an earlier unit's uncommitted
-  output, which is intended.
+  order. File-disjointness is no longer needed, and a unit sees every earlier unit's committed output
+  (AC-38), which is intended.
+- **EC-10.** Two packages need different conventions. There is still one file: give each its own
+  `review.routing` rows and `review.waivers` entries by `match` glob, and keep package rules in that
+  package's `CLAUDE.md` or `.claude/rules/`. What cannot differ per package is a SPEC-05 role filler;
+  that is noted for SPEC-05's revisit gate.
+- **EC-9.** A session started in a monorepo subpackage (`$CLAUDE_PROJECT_DIR` = `packages/web`) with
+  the file at the repository root. AC-36 finds it, and relative paths resolve against the repository
+  root, so `specDir: "docs/sdd/specs"` means the same directory from every package. The gate's state
+  file is in the git directory (SPEC-03 AC-32), so a review recorded from any directory of the
+  repository counts.
 - **EC-5.** `gatedCommands: []` disables gating as completely as `gate: "off"`. AC-27 makes that change
   visible in review.
-- **EC-6.** A command wrapped in a shell (`bash -c "glab mr create"`) still matches, because matching is
-  on tokens in the whole command string, as today.
+- **EC-6.** A command wrapped in a shell (`bash -c "glab mr create"`) no longer matches: the tokens are
+  inside an argument, not at a command position (SPEC-03 AC-36). The gate is a guardrail, not a lock.
 - **EC-7.** `.claude/engineering.json` is gitignored by the consumer. The file still works; it just
   becomes per-machine. No warning is given.
 - **EC-8.** A worktree session's `$CLAUDE_PROJECT_DIR` is the worktree, and the file is tracked, so it
@@ -400,8 +513,27 @@ extends that step rather than adding a second one.
 - **D-7** (maintainer, 2026-12-03, NC-4). A gate-weakening config change is a `major` finding (AC-27).
 - **D-8** (maintainer, 2026-12-03, NC-5, recommendation accepted). `sdd-engineering` depends on
   `engineering-paved-path ^2.1.0` (AC-35).
+- **D-9** (review, 2026-12-03; narrowed by the maintainer the same day). The config is read from the
+  repository root, found by walking up from the session directory to the nearest `.git` entry without
+  spawning `git` (AC-36). Without the walk, a session started in a subpackage would silently get the
+  defaults, including `specs/` and `plans/` created inside that package. A file in the subpackage is
+  not read: the gate, worktree setup and the spec, plan and retro directories are repository-wide,
+  and what does differ per package is already path-scoped inside the one file (`review.routing`,
+  `review.waivers`) or lives in nested `CLAUDE.md` / `.claude/rules/`, which the self-review reads
+  (SPEC-03 AC-26). Reading such a file first would have been a per-package config by accident, which
+  NG-3 rules out, so it is reported instead.
+- **D-10** (review, 2026-12-03). Sequential mode commits one unit at a time and never discards work
+  on its own (AC-38). A failed unit must not leave its partial changes mixed with finished units.
+  The commits are the rollback points; whoever wants one commit squashes afterwards with the command
+  the final report prints, so the run itself never stops to ask.
+- **D-11** (review, 2026-12-03). `sdd.retroDir` is a v1 key (AC-37), because G1 promises every
+  location and `retros/` was the one left hard-coded.
+- **D-12** (second review, 2026-12-03). Accepted exceptions to a critical rule are `review.waivers`
+  entries in the committed file (AC-40). Without them, one false positive on a critical leaves a team
+  on `enforce` only two choices: change correct code, or turn the gate down for everything.
 - **A-1.** Skill content may reference `${CLAUDE_PLUGIN_ROOT}`. This is grounded by existing use at
-  `pr-self-review/SKILL.md:78`.
+  `pr-self-review/SKILL.md:78`, and the skills documentation says the variable is substituted in
+  plugin skill content (checked 2026-12-03).
 - **A-2.** The Agent tool accepts an invocation-time `isolation` parameter (`worktree`). D-4 relies
   only on *adding* isolation at the call site, never on removing a frontmatter value, so the unverified
   question of whether a call can override frontmatter no longer matters.
@@ -443,12 +575,19 @@ None open. All five were resolved by the maintainer on 2026-12-03, each with the
 
 ## 11. Proposed improvements (non-blocking)
 
-- **PI-1.** `review.baseBranch: "auto"`, resolved from `git symbolic-ref refs/remotes/origin/HEAD`.
+- **PI-1.** *(Promoted, 2026-12-03.)* Default-branch detection is now SPEC-03 AC-35, and an unset
+  `review.baseBranch` uses it (AC-24).
 - **PI-2.** Submit `engineering-config.schema.json` to SchemaStore with a `fileMatch` on
   `.claude/engineering.json`, so editors validate the file without a `$schema` key.
-- **PI-3.** `sdd.retroDir`, for symmetry with spec and plan directories (`retro` writes under
-  `retros/` today).
+- **PI-3.** *(Promoted, 2026-12-03.)* `sdd.retroDir` is AC-37.
 - **PI-4.** An `engineering-config` command (`/engineering-config`) that prints the resolved config
   using the AC-12 CLI, for debugging.
 - **PI-5.** Run the root `npm test` (scripts/) in CI too. It is equally uncovered today (§1.6);
   AC-32 only covers the new tests.
+- **PI-6.** *(Second review, 2026-12-03; examined, not applied.)* The hook reads `review.*` from the
+  working tree, so a session that was just denied can edit the file and push. Reading those keys from
+  the committed or merge-base version would close that path. It was left out because the same session
+  can also run `pr-gate.mjs record --verdict clean` directly, which is an equal bypass; closing one
+  without the other buys nothing, and it would cost a `git` call on every shell command to learn the
+  gated list. A real fix needs a verdict the reviewed session cannot write. Until then the gate stays
+  what `SKILL.md:109` calls it, a guardrail, and AC-27 keeps a weakened config visible in review.
