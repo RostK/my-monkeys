@@ -152,33 +152,76 @@ All sources used to build this security skill, organized by category.
 
 ## Stack-Specific Security Documentation
 
-### Express.js
+Grouped by the example file each stack belongs to (see the "Stack examples" index in `SKILL.md`). Read only the group that matches the code under review.
+
+### Stack: Fastify + Drizzle ORM + PostgreSQL
+
+Used by [`examples/fastify-drizzle-postgres.md`](examples/fastify-drizzle-postgres.md).
+
+#### Fastify
+- **Validation and Serialization** (route schemas, Ajv defaults, response schemas, "treat schema definitions as application code"): https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/
+- **Hooks** (`onRequest`, `preHandler`, replying from a hook, encapsulation): https://fastify.dev/docs/latest/Reference/Hooks/
+- **Routes** (route options, route-level hooks): https://fastify.dev/docs/latest/Reference/Routes/
+- **Type Providers** (schema libraries other than raw JSON Schema): https://fastify.dev/docs/latest/Reference/Type-Providers/
+
+#### Drizzle ORM
+- **Magic `sql` operator** (parameter binding in the `sql` template, `sql.raw()`): https://orm.drizzle.team/docs/sql
+- **Select** (filter operators are parameterized, partial select, `orderBy`, `limit`): https://orm.drizzle.team/docs/select
+- **Delete** (`.where()`, `.returning()`): https://orm.drizzle.team/docs/delete
+- **Transactions**: https://orm.drizzle.team/docs/transactions
+- **Row-Level Security** (`pgTable.withRLS`, `pgPolicy`, roles): https://orm.drizzle.team/docs/rls
+
+#### PostgreSQL
+- **Row Security Policies** (default-deny, `FORCE ROW LEVEL SECURITY`, `BYPASSRLS`, `USING` / `WITH CHECK`): https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+- **Configuration Settings Functions** (`set_config`, `current_setting`): https://www.postgresql.org/docs/current/functions-admin.html
+
+### Stack: Next.js App Router
+
+Used by [`examples/nextjs-app-router.md`](examples/nextjs-app-router.md).
+
+- **Data Security** (Server Actions reachable by direct POST, Data Access Layer, DTOs, tainting, `server-only`, allowed origins, audit list): https://nextjs.org/docs/app/guides/data-security
+- **Authentication** (authorization in Server Actions and Route Handlers, layouts and Proxy are not an auth boundary): https://nextjs.org/docs/app/guides/authentication
+- **Environment Variables** (`NEXT_PUBLIC_` inlining): https://nextjs.org/docs/app/guides/environment-variables
+- **Server and Client Components** (`"use client"` module graph, props in the RSC Payload, environment poisoning): https://nextjs.org/docs/app/getting-started/server-and-client-components
+- **`route.js` file convention** (Route Handlers, `context.params`): https://nextjs.org/docs/app/api-reference/file-conventions/route
+- **Content Security Policy**: https://nextjs.org/docs/app/guides/content-security-policy
+- **Security in Next.js (blog)**: https://nextjs.org/blog/security-nextjs-server-components-actions
+- **React `dangerouslySetInnerHTML`**: https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html
+
+### Stack: Express + MongoDB + JWT (React + Vite client)
+
+Used by [`examples/express-mongodb-jwt.md`](examples/express-mongodb-jwt.md).
+
+#### Express.js
 - **Security best practices**: https://expressjs.com/en/advanced/best-practice-security.html
 - **Helmet.js**: https://helmetjs.github.io/
 - **express-rate-limit**: https://www.npmjs.com/package/express-rate-limit
 - **CORS**: https://www.npmjs.com/package/cors
 
-### React
-- **Security**: https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html
-- **DOMPurify**: https://github.com/cure53/DOMPurify
-
-### MongoDB / Mongoose
+#### MongoDB / Mongoose
 - **Security checklist**: https://www.mongodb.com/docs/manual/administration/security-checklist/
 - **Injection prevention**: https://www.mongodb.com/docs/manual/faq/fundamentals/#how-does-mongodb-address-sql-or-query-injection-
 - **Mongoose validation**: https://mongoosejs.com/docs/validation.html
 
-### JWT
+#### JWT
 - **RFC 7519**: https://datatracker.ietf.org/doc/html/rfc7519
 - **JWT best practices (RFC 8725)**: https://datatracker.ietf.org/doc/html/rfc8725
 - **jsonwebtoken npm**: https://www.npmjs.com/package/jsonwebtoken
 
-### bcrypt
+#### bcrypt
 - **bcryptjs**: https://www.npmjs.com/package/bcryptjs
-- **OWASP password storage**: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 
-### Vite
+#### React
+- **Security**: https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html
+- **DOMPurify**: https://github.com/cure53/DOMPurify
+
+#### Vite
 - **Env variables and modes**: https://vite.dev/guide/env-and-mode.html
 - **Security note**: All `VITE_` prefixed vars are exposed to client bundle
+
+### Any stack
+- **OWASP password storage**: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+- **OWASP IDOR prevention**: https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html
 
 ---
 
@@ -224,7 +267,7 @@ All sources used to build this security skill, organized by category.
 
 ---
 
-## Notable CVEs Relevant to This Stack
+## Notable CVEs and Vulnerability Classes
 
 | CVE | Component | Impact |
 |-----|-----------|--------|
@@ -236,4 +279,4 @@ All sources used to build this security skill, organized by category.
 
 ---
 
-*Last updated: April 2026. Review and update these references quarterly.*
+*Last updated: December 2026. Review and update these references quarterly.*

@@ -1,6 +1,8 @@
-# Security Code Examples — Unsafe vs Safe Patterns
+# Security Code Examples — Express + MongoDB + JWT (with a React client)
 
-Each section shows a vulnerable pattern and its secure replacement, tailored to the Quick Blog stack (React 19, Express 5, MongoDB/Mongoose 8, JWT).
+**Load when** the code under review uses Express, MongoDB/Mongoose, or hand-rolled JWT auth. For any other stack, do not borrow these examples; apply the method in [`../SKILL.md`](../SKILL.md) on its own.
+
+Each section shows a vulnerable pattern and its secure replacement, tailored to one sample app (React 19, Express 5, MongoDB/Mongoose 8, JWT). Stack-specific quirks are at the [end of this file](#framework-security-quirks).
 
 ---
 
@@ -721,3 +723,33 @@ export const searchBlogs = asyncHandler(async (req, res) => {
 ```
 
 **Why it works:** `escapeRegex` neutralizes all regex metacharacters, preventing an attacker from crafting a pattern that causes catastrophic backtracking. The length limit adds defense in depth. `.limit(20)` prevents memory exhaustion from large result sets.
+
+---
+
+## Framework Security Quirks
+
+Quick reference for this stack. Moved here from `SKILL.md`, which now holds only the stack-neutral method.
+
+### JavaScript/Node.js
+- Prototype pollution via `__proto__`/`constructor.prototype` — validate object keys
+- `JSON.parse()` throws on malformed input — always wrap in try-catch
+- `RegExp(userInput)` enables ReDoS — escape special characters
+- `path.join()` with user input allows traversal — use `path.basename()` first
+- `setTimeout(string)` is implicit eval — always pass a function
+
+### MongoDB/Mongoose
+- Query operator injection via JSON body `{ password: { "$gt": "" } }` — cast to `String()`
+- `$where` clause = server-side JS execution — never use with user input
+- Unbounded queries exhaust memory — always `.limit()` and `.skip()`
+- `strict: false` accepts arbitrary fields — keep default `strict: true`
+
+### React
+- `dangerouslySetInnerHTML` bypasses escaping — require DOMPurify
+- `href={userUrl}` allows `javascript:` XSS — validate protocol
+- `VITE_*` env vars are public — never prefix secrets
+
+### Express
+- Middleware ordering matters — auth bypass if `router.use(auth)` placed after unprotected routes
+- `req.query` values are always strings — validate and cast types
+- Error handler must have exactly 4 params — missing `next` breaks error handling
+- Set `trust proxy` behind reverse proxy — otherwise rate limiter gets wrong IP
