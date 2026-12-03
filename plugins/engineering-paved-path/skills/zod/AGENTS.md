@@ -13,14 +13,16 @@ January 2026
 
 ## Abstract
 
-Comprehensive schema validation guide for Zod in TypeScript applications, designed for AI agents and LLMs. Contains 43 rules across 8 categories, prioritized by impact from critical (schema definition, parsing) to incremental (performance, bundle optimization). Each rule includes detailed explanations, real-world examples comparing incorrect vs. correct implementations, and specific impact metrics to guide automated refactoring and code generation.
+Comprehensive schema validation guide for **Zod 4** (`import * as z from "zod"`) in TypeScript applications, designed for AI agents and LLMs. Contains 43 rules across 8 categories (43 rule files in `references/`, plus `_sections.md` and the Zod 3 migration table), prioritized by impact from critical (schema definition, parsing) to incremental (performance, bundle optimization). Each rule includes detailed explanations, real-world examples comparing incorrect vs. correct implementations, and specific impact metrics to guide automated refactoring and code generation.
+
+Every rule uses the Zod 4 API only. Code written for Zod 3 is mapped to its Zod 4 form in [references/migrating-from-zod-3.md](references/migrating-from-zod-3.md). Guidance that depends on a 4.x minor is named where it applies: from v4.4.0 an object key typed `z.unknown()` or `z.any()` must be present at parse time.
 
 ---
 
 ## Table of Contents
 
 1. [Schema Definition](references/_sections.md#1-schema-definition) — **CRITICAL**
-   - 1.1 [Apply String Validations at Schema Definition](references/schema-string-validations.md) — CRITICAL (Unvalidated strings allow SQL injection, XSS, and malformed data; validating at schema level catches issues at the boundary)
+   - 1.1 [Apply String Validations and Top-Level Formats at Schema Definition](references/schema-string-validations.md) — CRITICAL (Unvalidated strings allow SQL injection, XSS, and malformed data; validating at schema level catches issues at the boundary)
    - 1.2 [Avoid Overusing Optional Fields](references/schema-avoid-optional-abuse.md) — CRITICAL (Excessive optional fields create schemas that accept almost anything; forces null checks throughout codebase)
    - 1.3 [Use Coercion for Form and Query Data](references/schema-coercion-for-form-data.md) — CRITICAL (Form data and query params are always strings; without coercion, z.number() rejects "42" and z.boolean() rejects "true")
    - 1.4 [Use Enums for Fixed String Values](references/schema-use-enums.md) — CRITICAL (Plain strings accept any value including typos; enums restrict to valid values and enable autocomplete)
@@ -40,16 +42,16 @@ Comprehensive schema validation guide for Zod in TypeScript applications, design
    - 3.4 [Use Branded Types for Domain Safety](references/type-branded-types.md) — HIGH (Plain string IDs are interchangeable, allowing userId where orderId is expected; branded types catch these bugs at compile time)
    - 3.5 [Use z.infer Instead of Manual Types](references/type-use-z-infer.md) — HIGH (Manual type definitions drift from schemas over time; z.infer guarantees types match validation exactly)
 4. [Error Handling](references/_sections.md#4-error-handling) — **HIGH**
-   - 4.1 [Implement Internationalized Error Messages](references/error-i18n.md) — HIGH (Hardcoded English messages exclude non-English users; error maps enable localized messages for global applications)
-   - 4.2 [Provide Custom Error Messages](references/error-custom-messages.md) — HIGH (Default messages like "Expected string, received number" confuse users; custom messages like "Email is required" are actionable)
+   - 4.1 [Implement Internationalized Error Messages](references/error-i18n.md) — HIGH (Hardcoded English messages exclude non-English users; locale-aware `error` functions enable localized messages for global applications)
+   - 4.2 [Provide Custom Error Messages](references/error-custom-messages.md) — HIGH (Default messages like "Expected string, received number" confuse users; custom messages set with the `error` parameter, like "Email is required", are actionable)
    - 4.3 [Return False Instead of Throwing in Refine](references/error-avoid-throwing-in-refine.md) — HIGH (Throwing in refine stops validation early, hiding other errors; returning false allows Zod to collect all issues)
-   - 4.4 [Use flatten() for Form Error Display](references/error-use-flatten.md) — HIGH (Raw ZodError.issues requires manual path parsing; flatten() provides field-keyed errors ready for form display)
+   - 4.4 [Use z.flattenError() for Form Error Display](references/error-use-flatten.md) — HIGH (Raw ZodError.issues requires manual path parsing; z.flattenError() provides field-keyed errors ready for flat forms, z.treeifyError() covers nested schemas, z.prettifyError() covers logs)
    - 4.5 [Use issue.path for Nested Error Location](references/error-path-for-nested.md) — HIGH (Without path information, users can't identify which nested field failed; path provides exact location in complex objects)
 5. [Object Schemas](references/_sections.md#5-object-schemas) — **MEDIUM-HIGH**
-   - 5.1 [Choose strict() vs strip() for Unknown Keys](references/object-strict-vs-strip.md) — MEDIUM-HIGH (Default passthrough mode leaks unexpected data; strict() catches schema mismatches, strip() silently removes extras)
+   - 5.1 [Choose z.strictObject(), z.object() or z.looseObject() for Unknown Keys](references/object-strict-vs-strip.md) — MEDIUM-HIGH (Keeping unknown keys leaks unexpected data; z.strictObject() rejects them and catches schema mismatches, z.object() silently strips them, z.looseObject() keeps them)
    - 5.2 [Distinguish optional() from nullable()](references/object-optional-vs-nullable.md) — MEDIUM-HIGH (Confusing undefined and null semantics causes "property does not exist" vs "property is null" bugs; choose deliberately)
    - 5.3 [Use Discriminated Unions for Type Narrowing](references/object-discriminated-unions.md) — MEDIUM-HIGH (Regular unions require manual type guards; discriminated unions enable TypeScript's automatic narrowing and Zod's optimized parsing)
-   - 5.4 [Use extend() for Adding Fields](references/object-extend-for-composition.md) — MEDIUM-HIGH (Merging objects manually loses type information; extend() preserves types and allows overriding fields safely)
+   - 5.4 [Use extend() or Shape Spread for Adding Fields](references/object-extend-for-composition.md) — MEDIUM-HIGH (Combining objects by hand loses type information; extend() and shape spread preserve types and allow overriding fields safely)
    - 5.5 [Use partial() for Update Schemas](references/object-partial-for-updates.md) — MEDIUM-HIGH (Creating separate update schemas duplicates definitions; partial() derives update schema from base, staying in sync)
    - 5.6 [Use pick() and omit() for Schema Variants](references/object-pick-omit.md) — MEDIUM-HIGH (Copying fields between schemas creates duplication; pick/omit derive variants that stay in sync with base schema)
 6. [Schema Composition](references/_sections.md#6-schema-composition) — **MEDIUM**
@@ -82,16 +84,18 @@ Comprehensive schema validation guide for Zod in TypeScript applications, design
 5. [https://www.totaltypescript.com/tutorials/zod](https://www.totaltypescript.com/tutorials/zod)
 6. [https://zod.dev/error-handling](https://zod.dev/error-handling)
 7. [https://zod.dev/api](https://zod.dev/api)
+8. [https://zod.dev/v4/changelog](https://zod.dev/v4/changelog)
+9. [https://zod.dev/error-formatting](https://zod.dev/error-formatting)
 
 ---
 
 ## Source Files
 
-This document was compiled from individual reference files. For detailed editing or extension:
+This document is a hand-kept index of the individual reference files. For detailed editing or extension:
 
 | File | Description |
 |------|-------------|
 | [references/_sections.md](references/_sections.md) | Category definitions and impact ordering |
+| [references/migrating-from-zod-3.md](references/migrating-from-zod-3.md) | Zod 3 to Zod 4 migration table |
 | [assets/templates/_template.md](assets/templates/_template.md) | Template for creating new rules |
 | [SKILL.md](SKILL.md) | Quick reference entry point |
-| [metadata.json](metadata.json) | Version and reference URLs |

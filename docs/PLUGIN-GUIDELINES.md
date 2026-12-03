@@ -73,10 +73,12 @@ throughout this marketplace's own skills (e.g. `plugins/engineering-paved-path/s
    `z.object` schemas, using `z.string` validations, `safeParse`, or `z.infer`" — name the literal
    APIs/keywords a user's request would contain, not an abstract category).
 3. **State what it does *not* cover**, naming the sibling skill that does, whenever two skills in
-   this marketplace could plausibly both match the same request (e.g. Zod's own description
-   excludes React Hook Form integration and OpenAPI client generation, pointing to the
-   `react-hook-form` and `orval` skills instead). This disambiguation clause is what keeps two
-   skills from both firing — or neither firing — on an ambiguous request.
+   this marketplace could plausibly both match the same request (e.g. `onion-architecture` covers
+   layering and dependency direction and points to `drizzle-orm-patterns` for Drizzle query
+   syntax). A disambiguation clause names only skills that are in this marketplace: when the
+   out-of-scope topic has no skill here, say what is not covered and name no skill (Zod's
+   description excludes form-library integration and OpenAPI client generation that way). This
+   clause is what keeps two skills from both firing — or neither firing — on an ambiguous request.
 
 Keep the same discipline for `agents/*.md` and `commands/*.md` frontmatter descriptions: lead with
 what it does, then when to invoke it.
