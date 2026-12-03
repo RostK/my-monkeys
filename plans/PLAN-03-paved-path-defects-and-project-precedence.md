@@ -4,8 +4,10 @@
 - **Date:** 2026-12-03   **Module:** `engineering-paved-path`   **Owner:** RostK
 - **Execution mode:** multi-agent, 10 task units (9 in wave A, 1 in wave B), max concurrency 5,
   preceded by T0 (regression baseline, run on `main` before anything changes)
-- **Status:** awaiting plan approval. The spec is approved. NC-1 was answered against the draft's
-  recommendation (`enforce`, not `off`), and T1, T6, T9 and M1 below already reflect that.
+- **Status:** approved by the maintainer, 2026-12-03. The spec is approved. NC-1 was answered against
+  the draft's recommendation (`enforce`, not `off`), and T1, T6, T9 and M1 below already reflect that.
+  **T0 is done** (merged as `f14c9ff`; baseline at
+  `plugins/sdd-engineering/evals/baselines/BASELINE-2026-12-03-945d728.json`).
 
 ---
 
