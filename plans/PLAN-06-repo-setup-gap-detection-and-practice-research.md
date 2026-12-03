@@ -223,6 +223,10 @@ core `CHANGELOG.md`, `RELEASES.md`, regenerated `marketplace.json` and `known-pa
 - ~~Resolve NC-1…NC-4~~ — done 2026-12-03; SPEC-06 is `approved`.
 - One live run of `research` against the real web on a throwaway repo, to confirm the recorded fixtures
   resemble real results (evals stay offline by design).
+- Before merge: the upgrade rehearsal (PLAN-03 T0's procedure) from the SPEC-05 release to this one.
+  Specific checks: core and the four packs update with no dependency error; a project that never runs
+  `setup` behaves exactly as before; a project with an existing `.claude/engineering.json` is not
+  modified by `doctor`.
 
 ## 5. Parallelization graph
 
@@ -250,6 +254,11 @@ wave C:  T7 ── then ── T8
 - **Repository checks (CI):** `check:known-packs`, schema validation of collector output on fixtures,
   existing `validate:manifests` / `check:marketplace`.
 - **Behavioural evals (offline):** T7's six cases.
+- **Regression run (before T8):** the `sdd-engineering` cases 00–12 and the skill evals against the
+  baseline PLAN-05 committed, by PLAN-03 T0's rule. This plan changes one thing they can see: T5 makes
+  `pr-self-review` report candidate critical rules at `major`. No existing expectation is rewritten,
+  and the golden case has no candidate rules, so its planted criticals and its verdict must be
+  unchanged. Any drop is a regression.
 - **Live (manual, M1):** one real research run; nothing it produces is committed here.
 
 ## 8. Risks & review gates

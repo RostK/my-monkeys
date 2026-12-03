@@ -185,7 +185,8 @@ D-1…D-3 as recorded in SPEC-05 §7. Plan-level decisions:
   plugins; `marketplace-validate.yml` path filter covers `plugins/engineering-core/**` and
   `plugins/*-pack/**` (AC-30).
 - **ACs:** 23 (R1 part), 24, 26 (R1 part), 27, 28, 30 (check), 32 (release half).
-- **Gate:** SPEC-02 validation green; site build green → merge R1.
+- **Gate:** SPEC-02 validation green; site build green; regression run and upgrade rehearsal for R1
+  done (§7) → merge R1.
 
 ### [T6] Decouple `sdd-engineering` · track: plugins · R2 wave C
 - `agents/implementation-planner.md` (:155–187) and `agents/implementer.md` (:43–50, :103, :166):
@@ -241,7 +242,7 @@ D-1…D-3 as recorded in SPEC-05 §7. Plan-level decisions:
 - `docs/SPEC-sdd-engineering-plugins.md` banner, `specs/INDEX.md` row, `README.md` final wording (AC-25, AC-26).
 - AC-2 script: no skill name in two plugins.
 - **ACs:** 2, 23, 25, 26, 27, 28. **Gate:** all checks green (including `lint:skills` with PD-5),
-  evals 01–12 pass → merge R2.
+  evals 01–12 pass; regression run and upgrade rehearsal for R2 done (§7) → merge R2.
 
 ## 5. Parallelization graph
 
@@ -282,6 +283,23 @@ T9 = `plugins/sdd-engineering/evals/**`; no overlap).
 - **Static:** the AC-15 grep, the AC-2 duplicate-skill script, the AC-4 forbidden-term grep, SPEC-02
   manifest validation, and the site build + keyword orphan check.
 - **Behavioural:** evals 01–12 under `run-outside-harness.mjs`.
+- **Regression run, R1:** cases 00–09 and the skill evals against the baseline PLAN-04 committed, by
+  PLAN-03 T0's rule. R1 only adds plugins and re-syncs a reader copy, so nothing may change for a
+  paved-path 2.x install: any drop is a regression.
+- **Regression run, R2:** the same set after the cut-over. T9 rewrites the cases' plugin lists and
+  every grader that names a skill ID, so those graders are excluded from the comparison and
+  re-baselined. What must hold unchanged is behaviour: each case's pass count, and in the golden case
+  every planted critical found at the same severity, with core and the four packs active. That is the
+  check that turning routing from prose into data did not weaken the review.
+- **Upgrade rehearsal, R1** (PLAN-03 T0's procedure): from the SPEC-04 release to R1 with nothing new
+  installed → no change in behaviour; then install core and one pack next to paved-path 2.x and
+  confirm the duplication EC-3 describes is what actually happens.
+- **Upgrade rehearsal, R2:** from R1 to R2 with `sdd-engineering` installed. Confirm it now depends on
+  core, that paved-path updates to the 3.0.0 bundle and brings the four packs, that the old
+  `engineering-paved-path:*` IDs are gone and the MIGRATION-3.0 table matches the skill listing, that
+  the gate and the nudge each fire once, and that uninstalling paved-path and setting `packs` leaves
+  only the chosen packs active (EC-9). This is also the first real answer to SPEC-05 D-3's open
+  point about what an update does to existing installs.
 - **Manual smoke (R2):** in a scratch project, install core + `react-next-pack` + `zod-pack`, set
   `review.gatedCommands` to a GitLab command, run `pr-self-review`, and confirm no Fastify/Drizzle
   rule appears.
@@ -293,7 +311,7 @@ T9 = `plugins/sdd-engineering/evals/**`; no overlap).
 | Runtime skill loading doesn't work for plugin agents (D-4 gap) | T0 spike before any agent edits. Resolution is already on the main thread (AC-29), so only loading a named skill is at risk, and `implementer` does that today; if it fails, SPEC-05 returns to `draft` |
 | An orchestrating skill skips the resolve step and agents fall back to self-resolving | Eval 10 asserts exactly one resolve call and a map in every brief |
 | Existing users end up with all four packs after the update (EC-9) | MIGRATION-3.0 and the 3.0.0 README carry the uninstall note (T8) |
-| Review quality drops when routing becomes data instead of prose | T1 keeps today's bucket prose as *rationale* in each pack's `conventions` rows; eval 10 compares findings with the 2.x baseline fixture |
+| Review quality drops when routing becomes data instead of prose | T1 keeps today's bucket prose as *rationale* in each pack's `conventions` rows; the golden case `00-golden-review` (PLAN-03 T0) must find the same planted criticals with core and the four packs active as it did in the baseline PLAN-04 committed |
 | Users on paved-path 2.x + new packs between R1 and R2 | EC-3 warning in R1 READMEs; R2 is atomic |
 | Seven version bumps in one merge confuse tagging | SPEC-02 AC-36 handles multi-plugin merges (EC-4); T10 checks the tag list |
 | Private conventions leak into this repo | AC-24 guideline + CODEOWNERS review; fixture private pack in evals is named `acme-*` and lives under `evals/fixtures/` |

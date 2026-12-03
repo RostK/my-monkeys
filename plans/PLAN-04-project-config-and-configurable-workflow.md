@@ -250,7 +250,15 @@ Files: `plugins/sdd-engineering/.claude-plugin/plugin.json` (1.4.0, dependency `
 `plugins/engineering-paved-path/.claude-plugin/plugin.json` (2.1.0), both `CHANGELOG.md`,
 `RELEASES.md`, regenerated `.claude-plugin/marketplace.json`.
 - **Done:** `npm run validate:manifests` and `npm run check:marketplace` are green (AC-35). Tags come
-  from `tag-on-merge.yml` after the merge, never by hand.
+  from `tag-on-merge.yml` after the merge, never by hand. The regression run (§8) shows no unexplained
+  drop, and the upgrade rehearsal (M1) is recorded in the PR.
+
+### [M1] Maintainer actions
+- Before merge: the upgrade rehearsal (PLAN-03 T0's procedure) from the SPEC-03 release
+  (paved-path 2.0.0, sdd-engineering 1.3.0) to this one. Specific checks: with **no**
+  `.claude/engineering.json`, specs still go to `specs/`, the gate still gates `git push` and the
+  `gh` commands, and the insights nudge still names `LEARNINGS.md` (G3); then add a config file and
+  confirm one key from each section takes effect.
 
 ## 6. Parallelization graph
 
@@ -283,6 +291,11 @@ the steps they make green.
 
 - Unit: `test:config` (fixtures × every copy), `test:pr-gate`, `test:insights-hook`, `test:telemetry`.
 - Evals: 01–06 unchanged with no config (regression for G3 and AC-22); 07, 08 and 09 new.
+- Regression run (before T9): cases 00–06 and the three skill evals, three runs each, compared with
+  the baseline PLAN-03 committed, by PLAN-03 T0's rule. This plan rewrites **no** existing
+  expectation: with no config file nothing may change (G3), so any drop is a regression. The golden
+  case's `expected.json` gains the rule ids AC-40 introduces; its planted problems stay as they are.
+  The run, now including 07–09, is committed as the baseline PLAN-05 starts from.
 - Manual: in a scratch pnpm monorepo with a GitLab remote, `glab mr create` is denied before review
   and allowed after a clean review; `insights.target: "rules"` appends to an existing
   `.claude/rules/*.md`.

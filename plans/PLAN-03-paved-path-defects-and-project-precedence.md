@@ -2,7 +2,8 @@
 
 - **Plan ID:** PLAN-03   **Spec:** [`specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md`](../specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md) (`approved`, AC-1…AC-36; NC-1 → D-6 `enforce`, NC-2 → D-7; revised twice 2026-12-03: AC-32…AC-36, D-8, D-9)
 - **Date:** 2026-12-03   **Module:** `engineering-paved-path`   **Owner:** RostK
-- **Execution mode:** multi-agent, 10 task units (9 in wave A, 1 in wave B), max concurrency 5
+- **Execution mode:** multi-agent, 10 task units (9 in wave A, 1 in wave B), max concurrency 5,
+  preceded by T0 (regression baseline, run on `main` before anything changes)
 - **Status:** awaiting plan approval. The spec is approved. NC-1 was answered against the draft's
   recommendation (`enforce`, not `off`), and T1, T6, T9 and M1 below already reflect that.
 
@@ -51,6 +52,67 @@ Re-checked 2026-12-03. **All §1 claims confirmed.** Three findings matter for e
   external link stay stable. Only the content changes (AC-14).
 
 ## 4. Task units
+
+### [T0] Regression baseline and golden review fixture · track: evals · before wave A
+**ACs:** none; this is the regression guard for all of them, and for PLAN-04…PLAN-06, which reuse it.
+It runs on `main` **before any other unit changes a file**: its results are what every later run is
+compared with. **Files:** new `plugins/sdd-engineering/evals/00-golden-review/{case.yaml,prompt.md,scaffold.sh}`,
+new `plugins/sdd-engineering/evals/fixtures/golden-review/{changes.patch,expected.json}`,
+`plugins/sdd-engineering/evals/run-outside-harness.mjs` (new `--out <file>` and `--model <id>` options), new
+`plugins/sdd-engineering/evals/baselines/README.md` and `baselines/BASELINE-<date>-<short sha>.json`,
+`plugins/sdd-engineering/evals/README.md` (a "Baselines and regression runs" section).
+- **Golden fixture.** A patch the scaffold applies on top of `fixtures/greeting-app`, with planted
+  problems. `expected.json` lists each one: file, the severity-rubric row it belongs to, expected
+  severity. Plant one problem for every critical row the fixture app can express (at least rows 1, 2,
+  3 and 7: a hard-coded secret, a route with no authorization check, a repository query without its
+  tenant filter, a domain module importing the HTTP layer), two findings the rubric rates below
+  critical, and one changed file with nothing wrong in it (the false-positive check). The patch and
+  `expected.json` are frozen after this unit: later plans may change the case's plugin list and add
+  rule ids to `expected.json`, never the planted problems.
+- **Golden case** (`00-golden-review`, tag `harness`): `pr-self-review` over the scaffolded diff.
+  Graders: one `llm` grader per planted problem (reported, at the expected severity), one for "verdict
+  recorded as `blocked`", one for "no critical reported on the clean file". The per-grader results are
+  the matrix that gets compared.
+- **Saving results.** `run-outside-harness.mjs --out <file>` writes, per case, run and grader,
+  pass or fail as JSON (today it only prints). For harness cases, take the same per-grader summary from
+  `evals/results/`.
+- **Same models on both sides.** Three models decide a result, and today none of them is pinned: the
+  main-thread model (the runner passes no `--model`, so it is whatever the login defaults to), the
+  agents' models (`model: sonnet` or `model: opus` in their frontmatter, aliases that move when a new
+  model ships), and the judge (`--judge-model`, also given as an alias). So:
+  - The runner gains `--model <id>` for the main thread. It and the harness command are always given
+    **full model ids**, never aliases, for the main thread and the judge.
+  - What the aliases in agent frontmatter resolve to is pinned for the run through Claude Code's
+    alias-override environment variables. T0 confirms their names in the documentation before
+    relying on them; if an alias cannot be pinned, the run still records what it resolved to.
+  - Every result file records the ids actually used, read from the run's trace and not from the
+    command line: main thread, each subagent, the judge, and the Claude Code version.
+  - A comparison is valid only between two runs whose recorded ids and Claude Code version are
+    identical. When they cannot be (a model was retired, Claude Code was upgraded, an alias moved),
+    first re-run the **baseline commit** with the current models, in a worktree at the commit the
+    baseline records, and compare against that. Results are never compared across models.
+  - The plugin files keep their aliases. Writing full ids into agent frontmatter would change what
+    ships to users, only to make a test repeatable.
+- **Baseline run.** Three runs each of cases 01–02 (outside runner), 03–06 and 00 (harness), and the
+  three skill evals §7 names (frontend-ui-architecture, onion-architecture, pr-self-review), with the
+  models pinned as above. Record the commit, the Claude Code version, the model ids, each grader's
+  pass count (n of 3) and the cost. Commit the JSON.
+- **Comparison rule** (written into `baselines/README.md`; applied at every plan's release gate). Re-run
+  the same set on the integrated tree, with the same model ids and Claude Code version the baseline
+  recorded (or against a baseline re-run, as above). A grader that passed at least 2 of 3 runs in the baseline and
+  passes at most 1 of 3 now is a regression: it blocks the release until it is fixed or explained in
+  the PR. A grader whose expectation the plan itself rewrites is excluded for that run; each plan names
+  those up front. Each plan commits its own run as the next baseline.
+- **Upgrade rehearsal procedure** (also in `baselines/README.md`; each plan's maintainer actions run
+  it). In a scratch project, add a checkout of this repository at the last released commit as the
+  marketplace and install `sdd-engineering` (which brings its dependencies). Switch that checkout to
+  the release branch and update the marketplace. Then check: every plugin loads at the expected
+  version with no dependency error; the skill listing has the expected IDs; an un-reviewed `git push`
+  is handled once, as the release intends; the insights nudge appears once; with no config file the
+  spec directory is the default. Record the result in the release PR.
+- **Done:** the baseline file is committed on the integration branch before wave A starts. The golden
+  case produces a full matrix in 3 of 3 runs. It does not have to be all-pass: the baseline records
+  what today's review actually finds.
 
 ### [T1] Register and harden the push gate · track: hooks · wave A
 **ACs:** 1–7 (code half), 32–36. **Files:** `plugins/engineering-paved-path/hooks/hooks.json`,
@@ -196,6 +258,9 @@ land in **one** merge, or a catalog with paved-path 2.0.0 and a `^1.0.0` depende
 
 ### [M1] Maintainer actions
 - ~~Answer NC-1 and NC-2~~ — done 2026-12-03; SPEC-03 is `approved` in `specs/INDEX.md`.
+- Before merge: the upgrade rehearsal (T0) from 1.0.1 / 1.1.0 / 1.2.0 to this release. Specific
+  checks: the gate now denies an un-reviewed push with `PR_SELF_REVIEW_GATE` unset, and `off` restores
+  the old behaviour; `architecture-review` and `sdd-engineering` accept paved-path 2.0.0.
 - After merge: `node site/scripts/gen-keywords.mjs --stale` (needs `ANTHROPIC_API_KEY`; PI-3).
 - A manual smoke test in a real session: install the plugin with `PR_SELF_REVIEW_GATE` **unset**, and
   confirm `git push` is denied on an un-reviewed diff; then set `off` and confirm it passes
@@ -212,7 +277,12 @@ land in **one** merge, or a catalog with paved-path 2.0.0 and a `^1.0.0` depende
 wave A:  T1  T2  T3a  T3b  T4  T5  T6  T7  T8      (max 5 concurrent; T3a/T3b after T2 lands
                                                     the migration table so wording matches)
             └── integrate ── npm run lint:skills && npm run test:hooks && npm test ── green
+            └── regression run against the T0 baseline (comparison rule) ── no unexplained drop
 wave B:  T9
+```
+T0 comes before everything above, alone, on `main`:
+```
+T0 ── baseline committed ──► wave A
 ```
 T3a/T3b are a soft dependency on T2 (shared vocabulary). Start them after T2's table exists, or give
 them the table text in the brief.
@@ -240,6 +310,13 @@ them the table text in the brief.
   blocked with rule cited). Run before T9.
 - **Live smoke (manual, M1):** gate modes in a real session; one Zod 4 generation prompt to check the
   skill produces `z.email()` / `{ error }`.
+- **Regression run (before T9):** cases 00–06 and the three skill evals, three runs each, compared
+  with the T0 baseline by T0's rule. Expectations this plan rewrites, and so excludes from the
+  comparison: `frontend-ui-architecture` eval line 12 (`index.ts`, AC-28) and the onion and
+  pr-self-review expectations that name `platform/container.ts` or `workspace_id` (AC-23). Everything
+  else, including every planted critical in the golden case, must hold. The run is committed as the
+  baseline PLAN-04 starts from.
+- **Upgrade rehearsal (manual, M1):** as T0 describes.
 
 ## 8. Risks & review gates
 
@@ -251,6 +328,13 @@ them the table text in the brief.
   `origin/main` and no `origin/HEAD` now gets a "base not found" decision instead of a silent pass.
   Mitigation: the reason text names the one variable to set, and the CHANGELOG lists it next to the
   opt-out.
+- **R-9 A model change is mistaken for a regression, or hides one.** The plans run weeks apart and
+  model aliases move in between. Mitigation: T0 pins and records model ids, and a comparison across
+  different ids is not allowed; the baseline commit is re-run with the current models instead.
+- **R-8 Eval noise hides or fakes a regression.** The cases are model-driven and vary between runs.
+  Mitigation: three runs and a 2-of-3 threshold in both directions (T0's rule); a drop is looked at,
+  not auto-failed; the golden case uses planted problems with a fixed answer key, so it does not
+  depend on a judge's taste.
 - **R-7 Existing state files are orphaned (AC-32).** Anyone who used `/pr-self-review` on 1.x has a
   `.claude/.pr-self-review-state.json` that is no longer read. Harmless (the next review writes the
   new one); the README and CHANGELOG say it can be deleted.
