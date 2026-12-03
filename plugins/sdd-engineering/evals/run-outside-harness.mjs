@@ -318,7 +318,7 @@ function main() {
       console.log(`  score ${passed}/${spec.graders.length}${child.status ? `  (claude exited ${child.status})` : ''}`);
       if (passed < spec.graders.length) failed++;
       caseResult.runs.push({
-        run, exitCode: child.status, costUsd: cost, judgeCostUsd: Number(judgeCost.toFixed(4)), claudeCodeVersion,
+        run, exitCode: child.status, costUsd: cost, judgeCostUsd: Number(judgeCost.toFixed(4)), usingOverage: overage, claudeCodeVersion,
         models: { ...models, judge: [...judgeModels].sort() }, skills, graders,
       });
       if (keep) {
