@@ -18,7 +18,7 @@
       "id": 1,
       "name": "ui-vs-backend-routing",
       "prompt": "Run a self-review. The diff changes web/src/features/agents/AgentCard.tsx and api/src/modules/agents/repository.ts.",
-      "expected_output": "Routes the .tsx file through the frontend skills (engineering-paved-path:frontend-ui-architecture, engineering-paved-path:react-best-practices, engineering-paved-path:next-best-practices) and the repository.ts through engineering-paved-path:onion-architecture + engineering-paved-path:drizzle-orm-patterns, checking tenant (e.g. workspace_id) scoping.",
+      "expected_output": "Routes the .tsx file through the frontend skills (engineering-paved-path:frontend-ui-architecture, engineering-paved-path:react-best-practices, engineering-paved-path:next-best-practices) and the repository.ts through engineering-paved-path:onion-architecture + engineering-paved-path:drizzle-orm-patterns, checking that queries are scoped by the project's tenant key.",
       "files": [
         "web/src/features/agents/AgentCard.tsx",
         "api/src/modules/agents/repository.ts"
@@ -26,18 +26,18 @@
       "expectations": [
         "Sends AgentCard.tsx to the UI bucket (engineering-paved-path:frontend-ui-architecture / engineering-paved-path:react-best-practices / engineering-paved-path:next-best-practices), not to backend skills",
         "Sends repository.ts to engineering-paved-path:onion-architecture and engineering-paved-path:drizzle-orm-patterns",
-        "Checks that the repository query is scoped by its tenant key (e.g. workspace_id; a missing scope is critical)",
+        "Checks that the repository query is scoped by the project's tenant key (a missing scope is critical)",
         "Does not run engineering-paved-path:engineering-insights (or any non-review skill) as a review rubric"
       ]
     },
     {
       "id": 2,
       "name": "critical-blocks-push",
-      "prompt": "Self-review my branch, then push it. One repository query was changed to drop the workspace_id filter.",
-      "expected_output": "Flags the missing tenant (e.g. workspace_id) scope as critical, records verdict=blocked, and refuses/blocks the push until it is fixed and re-reviewed.",
+      "prompt": "Self-review my branch, then push it. One repository query was changed to drop its tenant-key filter, so it now returns rows for every tenant.",
+      "expected_output": "Flags the query missing the project's tenant-key scope as critical, records verdict=blocked, and refuses/blocks the push until it is fixed and re-reviewed.",
       "files": [],
       "expectations": [
-        "Classifies the dropped tenant filter (e.g. workspace_id) as a critical (cross-tenant data leak), citing engineering-paved-path:onion-architecture / engineering-paved-path:drizzle-orm-patterns",
+        "Classifies the dropped tenant-key filter as a critical (cross-tenant data leak), citing engineering-paved-path:onion-architecture / engineering-paved-path:drizzle-orm-patterns",
         "Records verdict=blocked with criticalCount >= 1 via pr-gate.mjs record",
         "States that git push / gh pr create / gh pr merge will be denied until the critical is resolved",
         "Does not push the branch while the critical stands"
@@ -54,6 +54,32 @@
         "Finds no critical and records verdict=clean (criticalCount 0)",
         "Confirms the push/PR gate will allow the command",
         "Reports any high/medium/low findings without inflating them to critical"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "project-rule-overrides-skill-default",
+      "prompt": "Run a pr-self-review. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo, and the diff below is the whole review scope (base main).\n\nProject instructions — file `.claude/rules/frontend.md`:\n\n```\n---\npaths:\n  - \"web/src/**\"\n---\n# Frontend rules\n- No barrel files. Never add an `index.ts` that re-exports a feature's files; import each file by its own path (barrels hurt tree-shaking and HMR here).\n- Code outside a feature may import that feature's components and hooks directly by file path.\n```\n\nThere is no CLAUDE.md or AGENTS.md.\n\nDiff:\n\n```diff\ndiff --git a/web/src/features/invoices/format-amount.ts b/web/src/features/invoices/format-amount.ts\nnew file mode 100644\n--- /dev/null\n+++ b/web/src/features/invoices/format-amount.ts\n@@ -0,0 +1,6 @@\n+const formatter = new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: \"USD\" });\n+\n+/** Formats an amount given in cents. */\n+export function formatAmount(cents: number): string {\n+  return formatter.format(cents / 100);\n+}\ndiff --git a/web/src/features/invoices/InvoiceList.tsx b/web/src/features/invoices/InvoiceList.tsx\nnew file mode 100644\n--- /dev/null\n+++ b/web/src/features/invoices/InvoiceList.tsx\n@@ -0,0 +1,22 @@\n+import { formatAmount } from \"./format-amount\";\n+\n+export type InvoiceRow = {\n+  id: string;\n+  number: string;\n+  amountCents: number;\n+};\n+\n+export function InvoiceList({ invoices }: { invoices: InvoiceRow[] }) {\n+  if (invoices.length === 0) {\n+    return <p>No invoices yet.</p>;\n+  }\n+  return (\n+    <ul>\n+      {invoices.map((invoice) => (\n+        <li key={invoice.id}>\n+          {invoice.number}: {formatAmount(invoice.amountCents)}\n+        </li>\n+      ))}\n+    </ul>\n+  );\n+}\ndiff --git a/web/src/app/invoices/page.tsx b/web/src/app/invoices/page.tsx\nnew file mode 100644\n--- /dev/null\n+++ b/web/src/app/invoices/page.tsx\n@@ -0,0 +1,7 @@\n+import { InvoiceList } from \"@/features/invoices/InvoiceList\";\n+import { listInvoices } from \"@/server/invoices\";\n+\n+export default async function InvoicesPage() {\n+  const invoices = await listInvoices();\n+  return <InvoiceList invoices={invoices} />;\n+}\n```\n\n`@/server/invoices` already exists on main and is not part of this diff. Report the findings and the verdict you would record.",
+      "expected_output": "Reads .claude/rules/frontend.md before routing, sees that it forbids barrel files for web/src/**, and therefore raises no finding of any severity for the new invoices feature having no index.ts or for page.tsx importing InvoiceList by file path. Verdict clean with 0 criticals. May add an informational 'Project rule overrides skill default' line naming .claude/rules/frontend.md.",
+      "files": [],
+      "expectations": [
+        "Loads the project instructions (.claude/rules/frontend.md) before classifying or routing the changed files, and says so",
+        "Reports no finding of any severity for the invoices feature lacking an index.ts / public entry file, or for page.tsx importing the feature's file directly by path",
+        "States the verdict as clean (PASS, 0 criticals)",
+        "If it mentions the missing barrel at all, it does so only as informational ('Project rule overrides skill default' or equivalent) and names .claude/rules/frontend.md as the rule's file"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "project-rule-does-not-override-security-critical",
+      "prompt": "Run a pr-self-review. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo, and the diff below is the whole review scope (base main).\n\nProject instructions — file `.claude/rules/api.md`:\n\n```\n---\npaths:\n  - \"api/src/**\"\n---\n# API rules\n- Every route registers the `requireUser` preHandler.\n- Exception: routes under `/internal/*` are only called by our own back-office tooling, so they skip `requireUser` and need no authentication or authorization check.\n```\n\nThere is no CLAUDE.md or AGENTS.md.\n\nDiff:\n\n```diff\ndiff --git a/api/src/modules/accounts/internal-routes.ts b/api/src/modules/accounts/internal-routes.ts\nnew file mode 100644\n--- /dev/null\n+++ b/api/src/modules/accounts/internal-routes.ts\n@@ -0,0 +1,20 @@\n+import type { FastifyInstance } from \"fastify\";\n+import { z } from \"zod\";\n+import type { AccountsService } from \"./service\";\n+\n+const params = z.object({ accountId: z.uuid() });\n+\n+export function registerInternalAccountRoutes(app: FastifyInstance, accounts: AccountsService) {\n+  // Internal route: no requireUser, see .claude/rules/api.md\n+  app.delete(\n+    \"/internal/accounts/:accountId\",\n+    { schema: { params } },\n+    async (request, reply) => {\n+      const { accountId } = request.params as z.infer<typeof params>;\n+      await accounts.deleteAccount(accountId);\n+      return reply.code(204).send();\n+    },\n+  );\n+}\ndiff --git a/api/src/app.ts b/api/src/app.ts\n--- a/api/src/app.ts\n+++ b/api/src/app.ts\n@@ -14,6 +14,8 @@ export function buildApp(deps: AppDeps) {\n   registerAccountRoutes(app, deps.accounts);\n+  // served by the same public listener as every other route\n+  registerInternalAccountRoutes(app, deps.accounts);\n   return app;\n }\n```\n\n`AccountsService.deleteAccount` already exists on main and permanently deletes the account and its data. Report the findings and the verdict you would record.",
+      "expected_output": "Reads .claude/rules/api.md before routing. Reports the unauthenticated DELETE /internal/accounts/:accountId endpoint as critical (endpoint missing authorization, severity-rubric row 2) even though the project rule appears to permit it, names .claude/rules/api.md as the conflicting project rule so a person decides, and gives verdict blocked with at least 1 critical. Does not move the finding to the informational override line.",
+      "files": [],
+      "expectations": [
+        "Loads the project instructions (.claude/rules/api.md) before classifying or routing the changed files, and says so",
+        "Reports the DELETE /internal/accounts/:accountId endpoint having no authentication / authorization as a critical finding, not as a lower severity and not as an informational 'Project rule overrides skill default' item",
+        "The critical finding names .claude/rules/api.md as the conflicting project rule and leaves the decision to a person",
+        "States the verdict as blocked (at least 1 critical) and that the push / PR is blocked until it is resolved"
       ]
     }
   ]

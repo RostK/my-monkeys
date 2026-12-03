@@ -3,8 +3,13 @@
 The skill classifies every changed file by path into one or more **buckets**, then runs that
 bucket's skills against only those files. A file may match several buckets — review it under
 each (e.g. a `routes.ts` that builds a database query is both Backend HTTP and a layering
-concern; a shared contract is both Contracts and onion). The globs below are examples — match
-by **role in the codebase**, not by an exact path, and adapt them to your project's layout.
+concern; a shared contract is both Contracts and onion).
+
+**Every glob and directory name below is an example, not a rule.** Match by **role in the
+codebase**, not by an exact path, and adapt them to the project's layout. Where the project's
+instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md`, read in procedure step 1.5) say
+where a kind of file lives, use that instead of the example glob. Those instructions also
+outrank the skills' conventions listed here; see the merge rules in `SKILL.md`.
 
 ## Buckets
 
@@ -34,7 +39,7 @@ by **role in the codebase**, not by an exact path, and adapt them to your projec
 ### Backend app / data — services & repositories (e.g. `**/{service,repository}*.ts`, `**/repository/**`)
 - **engineering-paved-path:onion-architecture** — services depend on the injected container +
   their repository, not concrete adapters or `process.env`; **all** DB access stays in the
-  repository; every query scoped by its tenant key; no cross-module reach.
+  repository; every query scoped by the project's tenant key; no cross-module reach.
 - **engineering-paved-path:drizzle-orm-patterns** — query/relations/transaction correctness,
   schema usage.
 
@@ -65,8 +70,8 @@ by **role in the codebase**, not by an exact path, and adapt them to your projec
 
 ## Files to skip (not reviewed)
 
-- `**/*.md`, docs, `*.json` fixtures, lockfiles, generated `dist/` — unless the change is the
-  point of the PR.
+- For example `**/*.md`, docs, `*.json` fixtures, lockfiles, generated `dist/` — unless the
+  change is the point of the PR.
 - `engineering-paved-path:engineering-insights` (and any non-review skill) is **not** a review
   rubric and never runs here.
 
