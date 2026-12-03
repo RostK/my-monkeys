@@ -24,7 +24,7 @@
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -75,6 +75,28 @@ export function parseCase(raw) {
   return { plugins: flowList('plugins'), tools: flowList('allowed_tools'), maxTurns, graders };
 }
 
+// The paths under `cwd` (files and directories, `/`-separated, sorted, `.git` left out) that
+// match a glob: `*` and `?` stay inside one segment, `**/` spans any number of segments, and
+// a trailing `/**` matches the directory itself and everything under it. Written here
+// because `fs.globSync` needs Node 22 and CI runs Node 20.
+export function globPaths(pattern, cwd) {
+  let source = '';
+  for (let i = 0; i < pattern.length; i++) {
+    const rest = pattern.slice(i);
+    if (rest === '/**') { source += '(?:/.*)?'; break; }
+    if (rest.startsWith('**/')) { source += '(?:.*/)?'; i += 2; }
+    else if (rest.startsWith('**')) { source += '.*'; i += 1; }
+    else if (pattern[i] === '*') source += '[^/]*';
+    else if (pattern[i] === '?') source += '[^/]';
+    else source += pattern[i].replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  const re = new RegExp(`^${source}$`);
+  return readdirSync(cwd, { recursive: true })
+    .map((p) => String(p).replace(/\\/g, '/'))
+    .filter((p) => p !== '.git' && !p.startsWith('.git/') && re.test(p))
+    .sort();
+}
+
 // Grades one `tool_used`, `file_exists` or `regex` grader. `regex` reads the final reply,
 // or the file its `target` names; `match: not_contains` and `exists: false` invert.
 export function gradeDeterministic(g, { calls, answer, workspace }) {
@@ -86,7 +108,7 @@ export function gradeDeterministic(g, { calls, answer, workspace }) {
     return { ok: n >= min && n <= max, why: `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})` };
   }
   if (g.type === 'file_exists') {
-    const found = globSync(g.path, { cwd: workspace }).length;
+    const found = globPaths(g.path, workspace).length;
     const want = g.exists !== false;
     return { ok: (found > 0) === want, why: `${g.path} matched ${found} path(s) (expected ${want ? 'at least one' : 'none'})` };
   }
@@ -104,7 +126,7 @@ export function gradeDeterministic(g, { calls, answer, workspace }) {
 // null when no such file exists.
 export function focusText(focus, { answer, workspace }) {
   if (focus?.source !== 'file') return answer;
-  const [file] = globSync(focus.path, { cwd: workspace });
+  const file = globPaths(focus.path, workspace).find((p) => statSync(join(workspace, p)).isFile());
   return file ? readFileSync(join(workspace, file), 'utf8') : null;
 }
 

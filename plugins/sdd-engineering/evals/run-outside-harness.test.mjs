@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildReport, focusText, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
+import { buildReport, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
 
 const here = (path) => new URL(path, import.meta.url);
 const line = (obj) => JSON.stringify(obj);
@@ -139,6 +139,33 @@ test('gradeDeterministic grades tool_used, file_exists and regex graders', () =>
     assert.equal(focusText(undefined, ctx), ctx.answer);
     assert.equal(focusText(target, ctx), 'Skills to apply: zod\n');
     assert.equal(focusText({ source: 'file', path: 'plans/none.md' }, ctx), null);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test('globPaths matches files and directories without fs.globSync (Node 20)', () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'runner-test-'));
+  try {
+    mkdirSync(join(workspace, 'specs', 'greetings'), { recursive: true });
+    mkdirSync(join(workspace, 'retros'));
+    mkdirSync(join(workspace, '.git'));
+    writeFileSync(join(workspace, 'specs', 'SPEC-00-top.md'), '');
+    writeFileSync(join(workspace, 'specs', 'greetings', 'SPEC-01-x.md'), '');
+    writeFileSync(join(workspace, 'specs', 'greetings', 'notes.md'), '');
+    writeFileSync(join(workspace, '.git', 'SPEC-99.md'), '');
+    // `**/` spans zero or more segments.
+    assert.deepEqual(globPaths('specs/**/SPEC-*.md', workspace), ['specs/SPEC-00-top.md', 'specs/greetings/SPEC-01-x.md']);
+    // `*` stays inside one segment.
+    assert.deepEqual(globPaths('specs/SPEC-*.md', workspace), ['specs/SPEC-00-top.md']);
+    // A trailing `/**` matches the directory itself: an empty retros/ still counts as created.
+    assert.deepEqual(globPaths('retros/**', workspace), ['retros']);
+    assert.deepEqual(globPaths('plans/**', workspace), []);
+    // A literal path, and nothing from .git.
+    assert.deepEqual(globPaths('specs/greetings/notes.md', workspace), ['specs/greetings/notes.md']);
+    assert.deepEqual(globPaths('**/SPEC-99.md', workspace), []);
+    // A directory that matches is not read as a file.
+    assert.equal(focusText({ source: 'file', path: 'retros/**' }, { answer: 'a', workspace }), null);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
