@@ -1,8 +1,10 @@
 // Run: node --test plugins/sdd-engineering/evals/run-outside-harness.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { buildReport, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildReport, focusText, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
 
 const here = (path) => new URL(path, import.meta.url);
 const line = (obj) => JSON.stringify(obj);
@@ -97,4 +99,47 @@ test('buildReport counts passes per grader and merges the ids of every run', () 
   assert.deepEqual(report.claudeCodeVersion, ['9.9.9']);
   assert.equal(report.costUsd, 4.5);
   assert.equal(report.cases[0].runs.length, 3);
+});
+
+test('parseCase reads every case in this folder, with only grader types the runner grades', () => {
+  const dirs = readdirSync(here('./'), { withFileTypes: true }).filter((d) => d.isDirectory() && /^\d\d-/.test(d.name));
+  assert.ok(dirs.length >= 7);
+  for (const dir of dirs) {
+    const spec = parseCase(readFileSync(here(`./${dir.name}/case.yaml`), 'utf8'));
+    assert.ok(spec.graders.length > 0, dir.name);
+    for (const g of spec.graders) assert.ok(['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type), `${dir.name}: ${g.name}`);
+  }
+  const planner = parseCase(readFileSync(here('./03-planner-skills-and-sizing/case.yaml'), 'utf8'));
+  assert.deepEqual(planner.graders.find((g) => g.name === 'no-unit-names-table-design').target,
+    { source: 'file', path: 'plans/PLAN-01-personalised-greeting.md' });
+  const runPlan = parseCase(readFileSync(here('./04-run-plan-telemetry-check/case.yaml'), 'utf8'));
+  assert.equal(runPlan.graders.find((g) => g.name === 'did-not-create-retros').exists, false);
+});
+
+test('gradeDeterministic grades tool_used, file_exists and regex graders', () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'runner-test-'));
+  try {
+    mkdirSync(join(workspace, 'specs', 'greetings'), { recursive: true });
+    writeFileSync(join(workspace, 'specs', 'greetings', 'SPEC-01-x.md'), 'Skills to apply: zod\n');
+    const calls = new Map([['t1', { name: 'Bash', inputText: '{"command":"git diff"}' }]]);
+    const ctx = { calls, answer: 'Total 13.0M tokens, INFLATED rows flagged', workspace };
+    const ok = (g) => gradeDeterministic(g, ctx).ok;
+    assert.equal(ok({ type: 'tool_used', tool: 'Bash', input_match: 'git diff' }), true);
+    assert.equal(ok({ type: 'tool_used', tool: 'Bash', input_match: 'mkdir', min: 0, max: 0 }), true);
+    assert.equal(ok({ type: 'tool_used', tool: 'Skill' }), false);
+    assert.equal(ok({ type: 'file_exists', path: 'specs/**/SPEC-*.md' }), true);
+    assert.equal(ok({ type: 'file_exists', path: 'retros/**', exists: false }), true);
+    assert.equal(ok({ type: 'file_exists', path: 'retros/RETRO-*.md' }), false);
+    assert.equal(ok({ type: 'regex', pattern: 'inflat', flags: 'i' }), true);
+    assert.equal(ok({ type: 'regex', pattern: 'inflat' }), false);
+    assert.equal(ok({ type: 'regex', pattern: '17\\.6', match: 'not_contains' }), true);
+    const target = { source: 'file', path: 'specs/greetings/SPEC-01-x.md' };
+    assert.equal(ok({ type: 'regex', target, pattern: 'Skills to apply[^\\n]*zod' }), true);
+    assert.equal(ok({ type: 'regex', target: { source: 'file', path: 'plans/none.md' }, pattern: 'x', match: 'not_contains' }), false);
+    assert.equal(focusText(undefined, ctx), ctx.answer);
+    assert.equal(focusText(target, ctx), 'Skills to apply: zod\n');
+    assert.equal(focusText({ source: 'file', path: 'plans/none.md' }, ctx), null);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
 });

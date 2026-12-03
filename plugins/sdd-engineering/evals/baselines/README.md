@@ -12,9 +12,16 @@ Three runs each of:
 
 | Set | How it runs |
 |---|---|
-| `00-golden-review`, `03`–`06` | `claude plugin eval`, tag `harness` |
-| `01`, `02` | `run-outside-harness.mjs` (the harness cannot create the implementer's worktree) |
+| Cases `00`–`06` | `run-outside-harness.mjs` |
 | The skill evals of `frontend-ui-architecture`, `onion-architecture` and `pr-self-review` (`plugins/engineering-paved-path/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>` |
+
+**The whole set goes through one runner.** Baselines are recorded on the maintainer's Windows
+machine, where `claude plugin eval` refuses any case that grants Bash: it needs an OS sandbox, and
+native Windows has none (checked 2026-12-03, Claude Code 2.1.328). `run-outside-harness.mjs` grades the
+same case files with the same grader types, so every case runs through it, and a comparison is
+between two runs made the same way. A harness run (Linux, macOS or WSL) is a different path: do not
+compare its results with a baseline recorded here. The runner does not sandbox the run; Bash runs as
+you, in a temporary directory.
 
 A baseline file records:
 
@@ -31,8 +38,7 @@ Three models decide a result: the main thread's, the agents' and the judge's. A 
 only between two runs whose recorded model ids and Claude Code version are identical.
 
 - **Main thread and judge.** Always give full model ids, never aliases: `--model <id>` and
-  `--judge-model <id>`, for the runner and for `claude plugin eval` alike. Without `--model` the main
-  thread runs on whatever the login defaults to.
+  `--judge-model <id>`. Without `--model` the main thread runs on whatever the login defaults to.
 - **Agents.** The agents' frontmatter says `model: sonnet` or `model: opus`. These aliases move when a
   new model ships, and the plugin files keep them: writing full ids there would change what ships
   to users only to make a test repeatable. For a run, pin what the aliases resolve to with Claude
@@ -47,8 +53,7 @@ only between two runs whose recorded model ids and Claude Code version are ident
 
   Checked against the documentation on 2026-12-03 (Claude Code 2.1.328). The documentation names
   the variables and what each alias maps to. It does not say that they apply to an alias in a
-  subagent's frontmatter, or that they apply on a claude.ai subscription login, and the eval harness
-  does not document which variables it passes to its runs. So the variables are set, and the
+  subagent's frontmatter, or that they apply on a claude.ai subscription login. So the variables are set, and the
   recorded ids are what counts: if a run's trace shows an id other than the pinned one, the pin did
   not hold for that path, and the baseline still records what ran.
 
@@ -83,20 +88,20 @@ change the case's plugin list and add rule ids to `expected.json`, never the pla
 From the repository root, with `<main>`, `<judge>`, `<sonnet>` and `<opus>` replaced by full model ids.
 Set `CLAUDE_BIN` to the `claude` executable if it is not on `PATH`.
 
+Run from Git Bash on Windows (the scaffolds are bash scripts). `--max-budget-usd` caps each run's
+list-price estimate; the judge's calls are outside that cap.
+
 ```bash
 export ANTHROPIC_DEFAULT_SONNET_MODEL=<sonnet> ANTHROPIC_DEFAULT_OPUS_MODEL=<opus>
 
-# 00, 03–06 (harness). --json writes the per-run, per-grader result.
-claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
-  --ablation none --scaffold --allow-tools Bash Write Edit \
-  --runs 3 -j 4 --model <main> --judge-model <judge> --max-cost-usd 60 --no-publish \
-  --json harness.json
+# Cases 00–06.
+node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 5 \
+  --model <main> --judge-model <judge> --out cases.json \
+  plugins/sdd-engineering/evals/0*/
 
-# 01–02 and the three skill evals (outside runner).
-node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 \
-  --model <main> --judge-model <judge> --out outside.json \
-  plugins/sdd-engineering/evals/01-implementer-named-skills \
-  plugins/sdd-engineering/evals/02-implementer-track-defaults \
+# The three skill evals.
+node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 2 \
+  --model <main> --judge-model <judge> --out skills.json \
   plugins/engineering-paved-path/skills/frontend-ui-architecture/evals/evals.json \
   plugins/engineering-paved-path/skills/onion-architecture/evals/evals.json \
   plugins/engineering-paved-path/skills/pr-self-review/evals/evals.json

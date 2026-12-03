@@ -4,8 +4,10 @@
 // and a confined session refuses to create an agent worktree, so the implementer cannot be
 // launched there. This runner keeps the case's own files as the source of truth: it runs
 // the case's scaffold.sh in a fresh temporary workspace, sends prompt.md to `claude -p`
-// with the case's plugins and tools, and grades the case's `tool_used` and `llm` graders
-// the way the harness does (an llm grader passes on at least 2 of 3 judge votes).
+// with the case's plugins and tools, and grades the case's `tool_used`, `file_exists`,
+// `regex` and `llm` graders the way the harness does (an llm grader passes on at least 2 of
+// 3 judge votes). It also runs the `harness` cases where the harness cannot: on native
+// Windows the harness has no sandbox for a Bash grant and refuses the run.
 //
 // Unlike the harness, it does not sandbox the run: Bash runs as you, in the temporary
 // workspace. It runs on your normal Claude Code login, never --bare (which needs an API key).
@@ -22,7 +24,7 @@
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,8 +35,10 @@ export const ALIAS_ENV = ['ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_O
   'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL'];
 
 // The subset of case.yaml these cases use: `plugins` and `allowed_tools` as one-line flow
-// lists, `max_turns`, and a `graders` list of flat keys plus `criteria: |` block scalars.
-export function parseCase(text) {
+// lists, `max_turns`, and a `graders` list of flat keys (scalars, booleans, one-line
+// `{ source: file, path: ... }` maps) plus `criteria: |` block scalars.
+export function parseCase(raw) {
+  const text = raw.replace(/\r\n/g, '\n'); // a Windows checkout may have CRLF
   const flowList = (key) => {
     const m = text.match(new RegExp(`^\\s*${key}:\\s*\\[(.*)\\]\\s*$`, 'm'));
     return m ? m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [];
@@ -43,6 +47,13 @@ export function parseCase(text) {
     const v = raw.trim();
     if (v.startsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
     if (v.startsWith('"')) return JSON.parse(v);
+    if (v === 'true' || v === 'false') return v === 'true';
+    if (v.startsWith('{') && v.endsWith('}')) {
+      return Object.fromEntries(v.slice(1, -1).split(',').map((pair) => {
+        const at = pair.indexOf(':');
+        return [pair.slice(0, at).trim(), scalar(pair.slice(at + 1))];
+      }));
+    }
     return /^\d+$/.test(v) ? Number(v) : v;
   };
   const graders = [];
@@ -62,6 +73,39 @@ export function parseCase(text) {
   }
   const maxTurns = Number(text.match(/^\s*max_turns:\s*(\d+)/m)?.[1] ?? 10);
   return { plugins: flowList('plugins'), tools: flowList('allowed_tools'), maxTurns, graders };
+}
+
+// Grades one `tool_used`, `file_exists` or `regex` grader. `regex` reads the final reply,
+// or the file its `target` names; `match: not_contains` and `exists: false` invert.
+export function gradeDeterministic(g, { calls, answer, workspace }) {
+  if (g.type === 'tool_used') {
+    const re = g.input_match ? new RegExp(g.input_match) : null;
+    const n = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText))).length;
+    const min = g.min ?? 1;
+    const max = g.max ?? Infinity;
+    return { ok: n >= min && n <= max, why: `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})` };
+  }
+  if (g.type === 'file_exists') {
+    const found = globSync(g.path, { cwd: workspace }).length;
+    const want = g.exists !== false;
+    return { ok: (found > 0) === want, why: `${g.path} matched ${found} path(s) (expected ${want ? 'at least one' : 'none'})` };
+  }
+  if (g.type === 'regex') {
+    const text = focusText(g.target, { answer, workspace });
+    if (text === null) return { ok: false, why: `${g.target.path} does not exist` };
+    const hit = new RegExp(g.pattern, g.flags ?? '').test(text);
+    const want = g.match !== 'not_contains';
+    return { ok: hit === want, why: `pattern ${hit ? 'found' : 'not found'} (expected ${want ? 'found' : 'not found'})` };
+  }
+  throw new Error(`grader type ${g.type} is not supported here`);
+}
+
+// What a grader reads: the final reply, or the first file matching `{ source: file, path }`.
+// null when no such file exists.
+export function focusText(focus, { answer, workspace }) {
+  if (focus?.source !== 'file') return answer;
+  const [file] = globSync(focus.path, { cwd: workspace });
+  return file ? readFileSync(join(workspace, file), 'utf8') : null;
 }
 
 // A skill-creator evals.json as cases: one per eval, one llm grader per expectation.
@@ -202,14 +246,14 @@ function main() {
       }
     } else {
       const spec = parseCase(readFileSync(join(path, 'case.yaml'), 'utf8'));
-      const prompt = readFileSync(join(path, 'prompt.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
+      const prompt = readFileSync(join(path, 'prompt.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
       cases.push({ label: caseArg, name: basename(path), spec: { ...spec, plugins: spec.plugins.map((p) => resolve(path, p)) },
         prompt, scaffold: join(path, 'scaffold.sh') });
     }
   }
   for (const c of cases) {
     for (const g of c.spec.graders) {
-      if (g.type !== 'tool_used' && g.type !== 'llm') throw new Error(`${c.label}: grader type ${g.type} is not supported here`);
+      if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${c.label}: grader type ${g.type} is not supported here`);
     }
   }
 
@@ -249,17 +293,17 @@ function main() {
       for (const g of spec.graders) {
         let ok;
         let why;
-        if (g.type === 'tool_used') {
-          const re = g.input_match ? new RegExp(g.input_match) : null;
-          const n = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText))).length;
-          const min = g.min ?? 1;
-          const max = g.max ?? Infinity;
-          ok = n >= min && n <= max;
-          why = `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})`;
-        } else {
-          const votes = judge(g.criteria, answer);
-          ok = votes.filter((v) => v === 'PASS').length >= 2;
-          why = `judge votes: ${votes.join(' ')}`;
+        if (g.type !== 'llm') ({ ok, why } = gradeDeterministic(g, { calls, answer, workspace }));
+        else {
+          const text = focusText(g.focus, { answer, workspace });
+          if (text === null) {
+            ok = false;
+            why = `${g.focus.path} does not exist`;
+          } else {
+            const votes = judge(g.criteria, text);
+            ok = votes.filter((v) => v === 'PASS').length >= 2;
+            why = `judge votes: ${votes.join(' ')}`;
+          }
         }
         passed += ok ? 1 : 0;
         graders[g.name] = ok;

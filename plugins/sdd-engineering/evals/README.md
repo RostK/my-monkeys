@@ -36,6 +36,8 @@ claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
   baseline measures nothing.
 - `--judge-model sonnet`: the default judge (haiku) is less reliable on the longer artifacts,
   such as the saved plan.
+- On native Windows the harness refuses these cases: a Bash grant needs an OS sandbox and Windows
+  has none (Claude Code 2.1.328). Run them with `run-outside-harness.mjs` instead, as below.
 - While debugging a grader, use `--runs 1 --case <name> --keep-temp`. Results go to
   `evals/results/`, which is git-ignored.
 
@@ -44,7 +46,8 @@ claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
 isolation is unavailable in this session (plugin evaluation harness)", Claude Code 2.1.306).
 `run-outside-harness.mjs` runs them from the same case files. It runs `scaffold.sh` in a temporary
 directory, sends `prompt.md` to `claude -p` with the case's plugins and tools, and grades the
-case's `tool_used` and `llm` graders the way the harness does:
+case's `tool_used`, `file_exists`, `regex` and `llm` graders the way the harness does. It can run
+any case here, and the baselines run all of them through it:
 
 ```bash
 node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --judge-model sonnet \
@@ -71,7 +74,8 @@ those estimates.
 
 `baselines/` holds one recorded run of the whole set per release: cases 00–06 and the skill evals of
 `frontend-ui-architecture`, `onion-architecture` and `pr-self-review`, three runs each, with the
-pass count of every grader. Before a release, the same set is run again and compared:
+pass count of every grader. All of it runs through `run-outside-harness.mjs`, so that two runs are
+made the same way. Before a release, the same set is run again and compared:
 
 - A grader that passed at least 2 of 3 runs in the baseline and passes at most 1 of 3 now is a
   regression, and blocks the release until it is fixed or explained.
