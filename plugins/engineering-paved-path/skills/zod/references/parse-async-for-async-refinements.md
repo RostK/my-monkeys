@@ -12,10 +12,10 @@ If your schema uses `refine()` or `superRefine()` with async validation (like da
 **Incorrect (sync parse with async refinement):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   username: z.string().min(3),
 }).refine(
   async (data) => {
@@ -23,7 +23,7 @@ const userSchema = z.object({
     const exists = await db.users.findByEmail(data.email)
     return !exists
   },
-  { message: 'Email already registered' }
+  { error: 'Email already registered' }
 )
 
 // This throws an error!
@@ -35,17 +35,17 @@ const user = userSchema.parse(formData)
 **Correct (using parseAsync):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   username: z.string().min(3),
 }).refine(
   async (data) => {
     const exists = await db.users.findByEmail(data.email)
     return !exists
   },
-  { message: 'Email already registered' }
+  { error: 'Email already registered' }
 )
 
 // Use parseAsync for async refinements
@@ -62,7 +62,7 @@ if (!result.success) {
 
 ```typescript
 const enrichedUserSchema = z.object({
-  userId: z.string().uuid(),
+  userId: z.uuid(),
 }).transform(async (data) => {
   // Async data enrichment
   const user = await db.users.findById(data.userId)
@@ -80,17 +80,17 @@ const enrichedUser = await enrichedUserSchema.parseAsync({ userId: '123' })
 **Pattern for API routes:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 import { NextRequest, NextResponse } from 'next/server'
 
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(8),
 }).superRefine(async (data, ctx) => {
   const existingUser = await db.users.findByEmail(data.email)
   if (existingUser) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       path: ['email'],
       message: 'Email already registered',
     })

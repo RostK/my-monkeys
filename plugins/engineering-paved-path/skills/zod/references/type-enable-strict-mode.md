@@ -21,11 +21,11 @@ Zod requires TypeScript's strict mode to work correctly. Without it, `undefined`
 ```
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
 })
 
 type User = z.infer<typeof userSchema>
@@ -52,11 +52,11 @@ processUser(undefined as any)  // No warning
 ```
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
 })
 
 type User = z.infer<typeof userSchema>

@@ -12,7 +12,7 @@ When schemas use `.transform()`, the input and output types differ. `z.infer` (s
 **Incorrect (using infer for input type):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const dateSchema = z.string().transform(s => new Date(s))
 
@@ -31,7 +31,7 @@ handleDate('2024-01-15')  // TypeScript error
 **Correct (using z.input for pre-transform type):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const dateSchema = z.string().transform(s => new Date(s))
 

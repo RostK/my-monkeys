@@ -12,7 +12,7 @@ tags: schema, unknown, any, type-safety
 **Incorrect (using z.any):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const eventSchema = z.object({
   type: z.string(),
@@ -31,7 +31,7 @@ function handleEvent(event: Event) {
 **Correct (using z.unknown):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const eventSchema = z.object({
   type: z.string(),
@@ -55,13 +55,13 @@ function handleEvent(event: Event) {
 **Better approach with discriminated unions:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userCreatedSchema = z.object({
   type: z.literal('user.created'),
   payload: z.object({
     userId: z.string(),
-    email: z.string().email(),
+    email: z.email(),
   }),
 })
 

@@ -13,11 +13,11 @@ When defining schemas in shared modules, export both the schema and its inferred
 
 ```typescript
 // schemas/user.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 export const userSchema = z.object({
-  id: z.string().uuid(),
-  email: z.string().email(),
+  id: z.uuid(),
+  email: z.email(),
   name: z.string(),
   role: z.enum(['admin', 'user']),
 })
@@ -25,13 +25,13 @@ export const userSchema = z.object({
 // Every consumer must derive the type
 // api/users.ts
 import { userSchema } from '@/schemas/user'
-import type { z } from 'zod'
+import type * as z from "zod"
 
 type User = z.infer<typeof userSchema>  // Repeated everywhere
 
 // components/UserCard.tsx
 import { userSchema } from '@/schemas/user'
-import type { z } from 'zod'
+import type * as z from "zod"
 
 type User = z.infer<typeof userSchema>  // Same boilerplate again
 ```
@@ -40,11 +40,11 @@ type User = z.infer<typeof userSchema>  // Same boilerplate again
 
 ```typescript
 // schemas/user.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 export const userSchema = z.object({
-  id: z.string().uuid(),
-  email: z.string().email(),
+  id: z.uuid(),
+  email: z.email(),
   name: z.string(),
   role: z.enum(['admin', 'user']),
 })

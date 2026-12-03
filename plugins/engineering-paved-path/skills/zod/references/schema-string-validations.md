@@ -1,18 +1,18 @@
 ---
-title: Apply String Validations at Schema Definition
+title: Apply String Validations and Top-Level Formats at Schema Definition
 impact: CRITICAL
 impactDescription: Unvalidated strings allow SQL injection, XSS, and malformed data; validating at schema level catches issues at the boundary
 tags: schema, string, validation, security
 ---
 
-## Apply String Validations at Schema Definition
+## Apply String Validations and Top-Level Formats at Schema Definition
 
-Plain `z.string()` accepts any string including empty strings, extremely long strings, and malicious content. Apply constraints like `min()`, `max()`, `email()`, `url()`, or `regex()` at schema definition to reject invalid data at the boundary.
+Plain `z.string()` accepts any string including empty strings, extremely long strings, and malicious content. Apply constraints like `.min()`, `.max()`, or `.regex()`, and use the top-level format schemas (`z.email()`, `z.url()`, `z.uuid()`, `z.iso.datetime()`) at schema definition to reject invalid data at the boundary.
 
 **Incorrect (no string validations):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const commentSchema = z.object({
   author: z.string(),  // Empty string passes
@@ -33,26 +33,21 @@ commentSchema.parse({
 **Correct (string validations applied):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const commentSchema = z.object({
   author: z.string()
     .min(1, 'Author is required')
     .max(100, 'Author name too long'),
 
-  email: z.string()
-    .email('Invalid email address'),
+  email: z.email('Invalid email address'),
 
   content: z.string()
     .min(1, 'Comment cannot be empty')
     .max(5000, 'Comment too long'),
 
-  website: z.string()
-    .url('Invalid URL')
-    .refine(
-      url => url.startsWith('http://') || url.startsWith('https://'),
-      'Only http/https URLs allowed'
-    )
+  // The protocol option rejects javascript:, data:, file: and the rest
+  website: z.url({ protocol: /^https?$/, error: 'Only http/https URLs allowed' })
     .optional(),
 })
 
@@ -70,17 +65,28 @@ commentSchema.parse({
 ```typescript
 z.string().min(1)  // Non-empty (most common need)
 z.string().max(255)  // Database varchar limit
-z.string().length(36)  // Exact length (UUIDs)
-z.string().email()  // Email format
-z.string().url()  // URL format
-z.string().uuid()  // UUID format
-z.string().cuid()  // CUID format
+z.string().length(2)  // Exact length (country codes)
 z.string().regex(/^[a-z0-9-]+$/)  // Custom pattern (slugs)
 z.string().startsWith('https://')  // Prefix check
 z.string().endsWith('.pdf')  // Suffix check
 z.string().includes('@')  // Contains check
 z.string().trim()  // Strips whitespace (transform)
 z.string().toLowerCase()  // Normalizes case (transform)
+```
+
+**String formats are top-level schemas:**
+
+```typescript
+z.email()  // Email format
+z.url()  // URL format (any protocol; restrict with { protocol: /^https?$/ })
+z.uuid()  // UUID format (RFC 9562/4122); z.guid() for any 8-4-4-4-12 hex string
+z.cuid()  // CUID format
+z.ipv4()  // IPv4 address; z.ipv6() for IPv6
+z.iso.datetime()  // ISO 8601 datetime
+z.iso.date()  // ISO date (YYYY-MM-DD)
+
+// A format schema is still a string schema, so length checks chain on it
+z.email().max(255)
 ```
 
 **When NOT to use this pattern:**

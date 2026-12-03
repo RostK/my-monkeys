@@ -12,7 +12,7 @@ HTML forms and URL query parameters always transmit data as strings. Using `z.nu
 **Incorrect (no coercion for form data):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const searchSchema = z.object({
   query: z.string(),
@@ -27,15 +27,15 @@ const params = Object.fromEntries(formData)
 // { query: 'test', page: '1', limit: '10', showDeleted: 'true' }
 
 searchSchema.parse(params)
-// ZodError: Expected number, received string at "page"
-// ZodError: Expected number, received string at "limit"
-// ZodError: Expected boolean, received string at "showDeleted"
+// ZodError: Invalid input: expected number, received string at "page"
+// ZodError: Invalid input: expected number, received string at "limit"
+// ZodError: Invalid input: expected boolean, received string at "showDeleted"
 ```
 
 **Correct (using coercion):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const searchSchema = z.object({
   query: z.string(),

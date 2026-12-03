@@ -12,10 +12,10 @@ Zod collects all validation failures, not just the first one. When displaying er
 **Incorrect (showing only first error):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const formSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.email('Invalid email'),
   password: z.string().min(8, 'Password must be 8+ characters'),
   confirmPassword: z.string(),
   age: z.number().min(18, 'Must be 18 or older'),
@@ -44,10 +44,10 @@ validateForm({})
 **Correct (showing all errors):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const formSchema = z.object({
-  email: z.string().email('Invalid email'),
+  email: z.email('Invalid email'),
   password: z.string().min(8, 'Password must be 8+ characters'),
   confirmPassword: z.string(),
   age: z.number().min(18, 'Must be 18 or older'),
@@ -80,20 +80,20 @@ validateForm({})
 //   errors: {
 //     email: ['Invalid email'],
 //     password: ['Password must be 8+ characters'],
-//     confirmPassword: ['Required'],
-//     age: ['Expected number, received undefined']
+//     confirmPassword: ['Invalid input: expected string, received undefined'],
+//     age: ['Invalid input: expected number, received undefined']
 //   }
 // }
 // User sees ALL errors, fixes everything, submits once!
 ```
 
-**Using flatten() for simpler error structure:**
+**Using z.flattenError() for simpler error structure:**
 
 ```typescript
 const result = formSchema.safeParse(data)
 
 if (!result.success) {
-  const flattened = result.error.flatten()
+  const flattened = z.flattenError(result.error)
   // {
   //   formErrors: [],  // Top-level errors
   //   fieldErrors: {
@@ -105,6 +105,8 @@ if (!result.success) {
   return { errors: flattened.fieldErrors }
 }
 ```
+
+`z.flattenError()` fits flat forms. For nested schemas use `z.treeifyError()`, and for logs `z.prettifyError()` (see `error-use-flatten`).
 
 **With React Hook Form integration:**
 
@@ -122,4 +124,4 @@ const form = useForm({
 - Rate-limited APIs where you want to fail fast on first error
 - Large batch processing where full validation is expensive
 
-Reference: [Zod Error Handling](https://zod.dev/error-handling)
+Reference: [Zod - Formatting Errors](https://zod.dev/error-formatting)

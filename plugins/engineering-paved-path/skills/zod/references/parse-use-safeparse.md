@@ -12,11 +12,11 @@ tags: parse, safeParse, error-handling, validation
 **Incorrect (parse without error handling):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 import { NextRequest, NextResponse } from 'next/server'
 
 const createUserSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   name: z.string().min(1),
 })
 
@@ -36,11 +36,11 @@ export async function POST(req: NextRequest) {
 **Correct (using safeParse):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 import { NextRequest, NextResponse } from 'next/server'
 
 const createUserSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   name: z.string().min(1),
 })
 

@@ -12,7 +12,7 @@ When using `.refine()` for custom validation, return `false` for invalid data in
 **Incorrect (throwing in refine):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const passwordSchema = z.object({
   password: z.string().min(8),
@@ -26,7 +26,7 @@ const passwordSchema = z.object({
 })
 
 const formSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   passwords: passwordSchema,
   terms: z.boolean().refine((v) => v === true, 'Must accept terms'),
 })
@@ -37,25 +37,26 @@ formSchema.safeParse({
   passwords: { password: '12345678', confirmPassword: 'different' },
   terms: false,
 })
-// Only shows: "Passwords do not match"
-// Hidden: "Invalid email", "Must accept terms"
+// Zod does not catch the thrown Error: it escapes safeParse() as an exception
+// Only surfaces: "Passwords do not match"
+// Hidden: "Invalid email address", "Must accept terms"
 ```
 
 **Correct (returning false in refine):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const passwordSchema = z.object({
   password: z.string().min(8),
   confirmPassword: z.string(),
 }).refine(
   (data) => data.password === data.confirmPassword,
-  { message: 'Passwords do not match', path: ['confirmPassword'] }
+  { error: 'Passwords do not match', path: ['confirmPassword'] }
 )
 
 const formSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   passwords: passwordSchema,
   terms: z.boolean().refine((v) => v === true, 'Must accept terms'),
 })
@@ -79,21 +80,21 @@ const passwordSchema = z.string().superRefine((password, ctx) => {
   // Check multiple rules, report all failures
   if (password.length < 8) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must be at least 8 characters',
     })
   }
 
   if (!/[A-Z]/.test(password)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must contain an uppercase letter',
     })
   }
 
   if (!/[0-9]/.test(password)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must contain a number',
     })
   }
@@ -109,14 +110,14 @@ passwordSchema.safeParse('weak')
 
 ```typescript
 const schema = z.object({
-  email: z.string().email(),
+  email: z.email(),
 }).refine(
   async (data) => {
     // Return boolean, don't throw
     const exists = await checkEmailExists(data.email)
     return !exists
   },
-  { message: 'Email already registered', path: ['email'] }
+  { error: 'Email already registered', path: ['email'] }
 )
 ```
 
