@@ -60,7 +60,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           # Root lockfile (NF-4) — never site/. Hanging this off site/ would
           # make every manifest-only PR pay a full vite+vitest+sharp+jsdom

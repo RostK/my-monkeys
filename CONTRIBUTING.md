@@ -14,7 +14,11 @@ see [`RELEASES.md`](RELEASES.md). For the trust model and how to report a vulner
 
 ## Prerequisites
 
-- `node` (the only runtime dependency of this repo's tooling — there is no `jq` dependency).
+- `node` 24 (the only runtime dependency of this repo's tooling — there is no `jq` dependency).
+  CI runs every workflow on Node 24, the current LTS line, so use the same locally. This is about
+  the repo's own tooling (`scripts/`, `site/`, the eval runner). Scripts a plugin ships to users
+  (hooks, readers) run on whatever Node the user has, so keep those to long-established APIs and
+  do not rely on anything Node 24 added.
 - `git`, with `user.name` / `user.email` configured (needed to create commits and tags).
 - The [`claude` CLI](https://code.claude.com/docs/en/plugin-marketplaces), for local iteration only
   (see "Test locally" below) — it is not required to make CI pass.
