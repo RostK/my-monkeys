@@ -22,19 +22,19 @@ and hand inner rings their dependencies as interfaces.
 
 | Ring / file | May import | Must NOT import | Why |
 |---|---|---|---|
-| **`modules/<m>/routes.ts`** (presentation) | its own `service.ts`; your shared contracts; `platform/errors`; the request-context helper; Fastify types | `drizzle-orm` / `db/schema`; an adapter implementation; another module's internals; the domain core directly | routes are thin glue; data + orchestration belong to the service |
-| **`modules/<m>/service.ts`** (application) | `Container` (type); its `repository.ts`; your shared contracts + ports; the domain core; `platform/errors`; own `helpers`/`constants` | `drizzle-orm` / `db/schema` (no queries); a concrete adapter class; `fastify` types; a sibling module's service/repository | business logic depends on abstractions, never on infrastructure or HTTP |
-| **`modules/<m>/repository.ts`** (+ `repository/*.repo.ts`) | `db/client`, `db/schema`, `db/rows`, `drizzle-orm`; your shared contracts | a service; an adapter; `fastify` | the single home for persistence; **the only ring that imports Drizzle** |
-| **`adapters/<kind>/*`** (infrastructure) | its SDK (octokit, simple-git, openai…); the port interface from your shared package; `platform/errors` | a module's service/repository; `fastify` | an adapter *implements* a port and knows nothing about callers |
-| **`platform/container.ts`** (composition root) | everything concrete — adapters, module repositories, config, db | — | the licensed wiring point; the **only** place that names concrete implementations |
+| **A module's `routes.ts`** (presentation) | its own `service.ts`; your shared contracts; the shared error types; the request-context helper; Fastify types | `drizzle-orm` / the DB schema; an adapter implementation; another module's internals; the domain core directly | routes are thin glue; data + orchestration belong to the service |
+| **A module's `service.ts`** (application) | `Container` (type); its `repository.ts`; your shared contracts + ports; the domain core; the shared error types; own `helpers`/`constants` | `drizzle-orm` / the DB schema (no queries); a concrete adapter class; `fastify` types; a sibling module's service/repository | business logic depends on abstractions, never on infrastructure or HTTP |
+| **A module's `repository.ts`** (+ its per-aggregate query modules) | the DB client, schema, and row types; `drizzle-orm`; your shared contracts | a service; an adapter; `fastify` | the single home for persistence; **the only ring that imports Drizzle** |
+| **An adapter** (infrastructure) | its SDK (octokit, simple-git, openai…); the port interface from your shared package; the shared error types | a module's service/repository; `fastify` | an adapter *implements* a port and knows nothing about callers |
+| **The composition root** (Container) | everything concrete — adapters, module repositories, config, db | — | the licensed wiring point; the **only** place that names concrete implementations |
 | **Your shared package** (domain core) | `zod`; other shared contracts | Drizzle; Fastify; adapters; any SDK; anything outside the shared package | the core must compile and run with zero infrastructure |
-| **The domain core** (pure) | your shared contracts; `zod`; its own internals | **any outer ring** (routes, adapters, db, platform); Fastify; a DB client; `fs`; SDKs | proves the core is framework-free; its only side effects come through injected ports |
+| **The domain core** (pure) | your shared contracts; `zod`; its own internals | **any outer ring** (routes, adapters, DB, platform services); Fastify; a DB client; `fs`; SDKs | proves the core is framework-free; its only side effects come through injected ports |
 
 ## Ports and the Container
 
-A **port** is a plain TypeScript interface in your shared package (`adapters.ts`) — e.g. `LLMProvider`,
+A **port** is a plain TypeScript interface in your shared package — e.g. `LLMProvider`,
 `GitHubClient`, `GitClient`, `SecretsProvider`, `Embedder`, `CodeIndex`, `AuthProvider`. Its
-**adapter** is the concrete class in `adapters/<kind>/`. The application depends on the port; the
+**adapter** is the concrete class in the infrastructure ring. The application depends on the port; the
 Container resolves the adapter:
 
 ```ts
@@ -69,8 +69,8 @@ Container; do not reach sideways.
   as a repository/adapter on the Container, or call the HTTP API; don't couple modules directly.
 - **A Fastify type in the domain core or a shared contract** → the inner ring is reaching out; move
   the framework-dependent code to the application/presentation ring.
-- **An inline `fetch`/SDK call in application code** → define a port in `adapters.ts`, implement it in
-  `adapters/`, wire it in the Container; only then call it from the service.
+- **An inline `fetch`/SDK call in application code** → define a port, implement it as an
+  adapter, wire it in the Container; only then call it from the service.
 
 ## Enforcement notes
 
@@ -78,6 +78,9 @@ If your project ships **no ESLint boundaries rules**, these constraints are enfo
 this skill**, not a linter — do not add `eslint-plugin-boundaries` or `dependency-cruiser` config
 unprompted. Two cheap manual checks when reviewing a module:
 
-- `grep -n "drizzle-orm\|db/schema" modules/<m>/routes.ts modules/<m>/service.ts` → should be empty.
-- `grep -rn "from '\.\./" modules/<m>/` for imports reaching into a *sibling* module → should be empty
+- grep the module's routes and service files for `drizzle-orm` and the DB-schema import → should be
+  empty.
+- grep the module's folder for relative imports reaching into a *sibling* module → should be empty
   (the Container is the sanctioned sharing point).
+
+The exact commands for one layout are in [worked-example.md](worked-example.md).

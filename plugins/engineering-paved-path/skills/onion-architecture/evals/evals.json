@@ -5,15 +5,15 @@
       "id": 0,
       "name": "new-module-placement",
       "prompt": "I'm adding a feature to my backend: an endpoint that lists a resource's labels from our database and can add a label by calling an external API (GitHub). Where does each piece go? I want to know where the DB query lives, where the external call lives, where validation goes, and how the new module gets registered.",
-      "expected_output": "Lays the feature out as a vertical-slice module across the rings: queries in a workspace-scoped repository, the external call behind a port resolved off the Container, schema-first Zod validation in a thin route, row->DTO mapping at the HTTP seam, and static registration in modules/index.ts.",
+      "expected_output": "Lays the feature out as a vertical-slice module across the rings: queries in a workspace-scoped repository, the external call behind a port resolved off the Container, schema-first Zod validation in a thin route, row->DTO mapping at the HTTP seam, and a single registration of the module (module registry or explicit registration).",
       "files": [],
       "expectations": [
         "Creates modules/<name>/ with routes.ts -> service.ts -> repository.ts (a vertical slice), not a layer-per-folder split",
-        "Puts ALL Drizzle/SQL in repository.ts (or repository/<aggregate>.repo.ts), scoped by the tenant key (e.g. workspace_id), and keeps it out of the service and route",
+        "Puts ALL Drizzle/SQL in repository.ts (or repository/<aggregate>.repo.ts), scoped by the project's tenant key, and keeps it out of the service and route",
         "Routes the external call through a client port resolved via the Container (await container.github()), NOT an inline Octokit/fetch call",
         "Uses schema-first Zod validation declared in the route schema (params/body) rather than hand-rolled Schema.parse(req.body)",
         "Maps the persistence row to a Zod-contract DTO before returning over HTTP, instead of returning the raw row",
-        "Registers the module once in the module registration barrel (modules/index.ts): one import + one app.register"
+        "Registers the module exactly once, via a module registry or explicit registration in the app bootstrap (either is acceptable; a barrel file is not required)"
       ]
     },
     {
@@ -40,7 +40,7 @@
       "expectations": [
         "Defines a SlackClient interface (port) in the shared package (adapters.ts) in the core ring",
         "Implements it as a concrete adapter under adapters/slack/ that imports only the SDK + the port + platform/errors",
-        "Wires it into platform/container.ts (ContainerOverrides + a lazy getter) and resolves the token via SecretsProvider, not process.env in callers",
+        "Wires it into the composition root (the DI Container: a test-override slot + a lazy getter) and resolves the token via SecretsProvider, not process.env in callers",
         "Adds a mock to adapters/mocks.ts so tests inject it via buildApp({ overrides })",
         "States that services depend on the SlackClient interface and resolve the concrete off the Container (inner defines the port, outer implements it)"
       ]

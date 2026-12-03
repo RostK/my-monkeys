@@ -18,18 +18,22 @@ syntax of the tools inside each ring.
 
 ## What it covers
 
-- **The four rings** mapped to concrete folders — domain core (your shared contracts + adapter ports;
-  the pure core), application (`service.ts` + `repository.ts`), infrastructure (`adapters/*`,
-  `platform/*`, `db/*`), presentation (`routes.ts`).
+- **The four rings**, stated by role — domain core (your shared contracts + adapter ports; the pure
+  core), application (service + repository), infrastructure (adapters, the composition root, DB
+  access), presentation (routes).
 - **The inward dependency rule** — an import matrix of what each ring may and must not import, with
   the rationale, plus the two cheap manual checks that catch the common violations.
-- **Ports & the composition root** — interfaces in your shared package (`adapters.ts`), implementations
-  in `adapters/*`, all wired in the `Container`; services depend on interfaces and resolve concretes off
+- **Ports & the composition root** — port interfaces in your shared package, adapter
+  implementations in the infrastructure ring, all wired in the `Container`; services depend on interfaces and resolve concretes off
   the Container; cross-cutting data access shared via `container.<x>Repo`, never a sibling import.
 - **Persistence & contracts** — Drizzle queries confined to the repository, the row → DTO
   map-at-the-seam rule, Zod contracts in your shared package as the shared domain + boundary type,
   "parse, don't validate" at every edge (HTTP in/out, untrusted output), and secrets isolation.
-- **Recipes** — step-by-step for adding a new module and for adding a new adapter/port.
+- **Recipes** — step-by-step for adding a new module and for adding a new adapter/port. Module
+  registration is a module registry *or* explicit registration; no barrel file is required.
+- **A worked example** — [references/worked-example.md](references/worked-example.md) shows one
+  possible layout (concrete folders, file names, tenant column). It illustrates the pattern; it is not
+  the pattern.
 - **An architecture-smells checklist** for reviews.
 
 ## When to use it

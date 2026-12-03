@@ -6,10 +6,10 @@ links are in the skill README.
 
 ## Drizzle lives in the repository
 
-**Rule: all `drizzle-orm` and `db/schema` imports, and all query building, stay in `repository.ts`
-and the colocated `repository/<aggregate>.repo.ts`.** The repository is the *only* layer that touches
+**Rule: all `drizzle-orm` and DB-schema imports, and all query building, stay in the module's
+repository and its colocated per-aggregate query modules.** The repository is the *only* layer that touches
 the DB for its domain. A repository is a facade composing per-aggregate query modules (e.g.
-`order.repo.ts`, `line-item.repo.ts`), every query scoped by your tenant key (e.g. `workspace_id`).
+`order.repo.ts`, `line-item.repo.ts`), every query scoped by your tenant key.
 
 Why here and nowhere else: persistence is the most volatile, most infrastructural concern, so it sits
 at the outer edge. A service that builds a query has pulled the database into the application ring; a
@@ -25,7 +25,7 @@ pretend it does.** The real, lighter rule here:
 
 - **Queries never escape the repository.** This is the hard line.
 - **Row types *may* flow up to the service as the "persistence model."** The repository exposes e.g.
-  `OrderRow = typeof t.orders.$inferSelect` and returns row types (from `db/rows.ts`); the service
+  `OrderRow = typeof t.orders.$inferSelect` and returns row types; the service
   consumes them. That is accepted — Drizzle is a typed SQL builder with no proxies or lazy loading, so
   a row type is just a shape, not a live ORM entity.
 - **Rows are mapped to a Zod-contract DTO before crossing the HTTP boundary out.** A `helpers.ts`
@@ -60,8 +60,8 @@ Three shapes are in play. Keep them straight, and only map where they genuinely 
 
 | Representation | Type | Lives in | Example |
 |---|---|---|---|
-| **Persistence row** | Drizzle `$inferSelect` (`db/rows.ts`) | repository → service | `OrderRow`, `LineItemRow` |
-| **Boundary / DTO** | Zod contract (shared package `contracts/*`) | crosses HTTP; untrusted I/O | `OrderDto`, `LineItem`, `Order` |
+| **Persistence row** | Drizzle `$inferSelect` | repository → service | `OrderRow`, `LineItemRow` |
+| **Boundary / DTO** | Zod contract (shared package) | crosses HTTP; untrusted I/O | `OrderDto`, `LineItem`, `Order` |
 | **Domain value** | a contract type, or a service-local shape | application + core | `Money`, `OrderStatus` |
 
 - **Map** when the shapes diverge — row → DTO at the HTTP seam (`helpers.ts`). Drop internal columns,
@@ -78,7 +78,7 @@ API keys and tokens are resolved **only** through `SecretsProvider` (`container.
 which the Container injects into adapters at construction. No ring reads `process.env` for a key, and
 secrets are never logged or persisted to the DB. This is the same inversion as every other port: the
 *interface* (`SecretsProvider`) is in the core, the *implementation* (`LocalSecretsProvider`, reading a
-local secrets file or a cloud secrets manager) is in `adapters/secrets/`.
+local secrets file or a cloud secrets manager) is an adapter in the infrastructure ring.
 
 ## Keep the domain core pure
 
