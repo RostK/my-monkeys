@@ -73,6 +73,12 @@ jobs:
       - name: Validate manifests against committed schemas (AC-15, AC-16, AC-33, AC-34)
         run: npm run validate:manifests
 
+      # The eval runner records the regression baselines (plugins/sdd-engineering/evals/baselines).
+      # Its test needs no network and no Claude login: it only exercises the parsing and
+      # grading functions. `plugins/**` and `package.json` in the path filter above cover it.
+      - name: Test the eval runner (PLAN-03 T0)
+        run: npm run test:evals-runner
+
       - name: Check .claude-plugin/marketplace.json is generated, not hand-edited (AC-18, AC-30)
         run: |
           npm run gen:marketplace
