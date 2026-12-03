@@ -97,6 +97,8 @@ models cannot match, and the upgrade rehearsal procedure.
   the session, and that turn's reply would replace the answer the `last_message` graders read.
   Each scaffold lists the paths its run writes to in `.git/info/exclude` (git ignores them, but
   the agent sees no `.gitignore` rule), and backdates the fixture commit, so the hook stays quiet.
+  The hook dates the session by its transcript and nudges when there is none, so the runner does
+  not pass `--no-session-persistence`: each run leaves a session under `~/.claude/projects/`.
 
 ## Fixtures
 

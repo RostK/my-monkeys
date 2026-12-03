@@ -24,7 +24,7 @@
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -257,12 +257,13 @@ function main() {
     }
   }
 
-  // A skill eval has no scaffold. It gets an empty repository, backdated and with .claude/
-  // excluded, for the reasons fixtures/lib.sh gives.
+  // A skill eval has no scaffold. It gets an empty repository, backdated and with an
+  // existing, excluded .claude/, for the reasons fixtures/lib.sh and 00-golden-review give.
   function emptyRepository(cwd) {
     const date = '2026-01-05T09:00:00Z';
     execFileSync('git', ['init', '-q', '-b', 'main'], { cwd });
     writeFileSync(join(cwd, '.git', 'info', 'exclude'), '.claude/\n', { flag: 'a' });
+    mkdirSync(join(cwd, '.claude'));
     execFileSync('git', ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'empty'],
       { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
   }
@@ -276,7 +277,10 @@ function main() {
       const workspace = mkdtempSync(join(tmpdir(), 'sdd-eval-'));
       if (scaffold) execFileSync('bash', [scaffold], { cwd: workspace, stdio: 'inherit' });
       else emptyRepository(workspace);
-      const claudeArgs = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text', '--no-session-persistence',
+      // No --no-session-persistence here: engineering-paved-path's insights Stop hook dates the
+      // session by its transcript, and with no transcript it nudges, and the nudge's reply
+      // replaces the answer the graders read.
+      const claudeArgs = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text',
         '--permission-mode', 'dontAsk', '--tools', spec.tools.join(','), '--allowedTools', spec.tools.join(','),
         '--max-turns', String(spec.maxTurns), '--max-budget-usd', budget,
         ...(model ? ['--model', model] : []),
