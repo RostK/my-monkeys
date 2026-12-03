@@ -12,6 +12,7 @@
     "schemas:update": "node scripts/vendor-schemas.mjs --write",
     "test": "vitest run",
     "test:telemetry": "node --test plugins/sdd-engineering/scripts/capture-telemetry.test.mjs",
+    "test:evals-runner": "node --test plugins/sdd-engineering/evals/run-outside-harness.test.mjs",
     "test:insights-hook": "node --test plugins/engineering-paved-path/skills/engineering-insights/hooks/insights-capture.test.mjs"
   },
   "devDependencies": {

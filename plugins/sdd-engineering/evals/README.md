@@ -7,6 +7,7 @@ each with a concrete pass check. Cases use the `claude plugin eval` format (`cas
 
 | Case | What a pass proves |
 |---|---|
+| `00-golden-review` | The regression guard for the review skill. `pr-self-review` runs over a diff with planted problems (`fixtures/golden-review/`): five criticals, two findings below critical and three clean files. One grader per planted problem, one for the `blocked` verdict, one for "no critical on the clean files". It does not have to be all-pass: its per-grader results are what each release is compared with (see "Baselines and regression runs"). |
 | `01-implementer-named-skills` | Given a UI unit that names `typescript-expert` and `frontend-ui-architecture`, `implementer` loads those two with the Skill tool and no other skill (`pr-self-review`, which `implementer.md` names as an example, is allowed). No onion/fastify/drizzle/postgres skill. The unit comes back `done` with tests green. The scaffold fails if `agents/implementer.md` preloads skills in its frontmatter. |
 | `02-implementer-track-defaults` | The same unit with no skills named: `implementer` loads the seven UI defaults from "Know your track" and nothing from the backend set. |
 | `03-planner-skills-and-sizing` | Given a spec mixing a UI change, a backend change and two rules in one service file, `implementation-planner` gives each unit a "Skills to apply" list that fits its track and what it touches. It splits the two rules into two sequenced units. |
@@ -20,7 +21,7 @@ Run from the repository root of a checkout. sdd-engineering only loads with its 
 dependencies beside it, and a case can load only plugins inside the eval target. So the target is
 `plugins/`, and each case lists the four plugins it needs.
 
-**Cases 03–06** (tag `harness`) run under the eval harness:
+**Cases 00 and 03–06** (tag `harness`) run under the eval harness:
 
 ```bash
 claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
@@ -35,6 +36,8 @@ claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
   baseline measures nothing.
 - `--judge-model sonnet`: the default judge (haiku) is less reliable on the longer artifacts,
   such as the saved plan.
+- On native Windows the harness refuses these cases: a Bash grant needs an OS sandbox and Windows
+  has none (Claude Code 2.1.328). Run them with `run-outside-harness.mjs` instead, as below.
 - While debugging a grader, use `--runs 1 --case <name> --keep-temp`. Results go to
   `evals/results/`, which is git-ignored.
 
@@ -43,7 +46,8 @@ claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
 isolation is unavailable in this session (plugin evaluation harness)", Claude Code 2.1.306).
 `run-outside-harness.mjs` runs them from the same case files. It runs `scaffold.sh` in a temporary
 directory, sends `prompt.md` to `claude -p` with the case's plugins and tools, and grades the
-case's `tool_used` and `llm` graders the way the harness does:
+case's `tool_used`, `file_exists`, `regex` and `llm` graders the way the harness does. It can run
+any case here, and the baselines run all of them through it:
 
 ```bash
 node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --judge-model sonnet \
@@ -54,10 +58,33 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --judge-mode
 It does not sandbox the run (Bash runs as you, in the temporary directory). It skips your user
 settings and MCP servers, but not your user-level `CLAUDE.md`.
 
+Runner options: `--model <id>` sets the main-thread model (without it, your login's default);
+`--out <file>` writes pass or fail per case, run and grader as JSON, with the model ids read from
+the traces; `--keep` leaves the workspace and trace. A path ending in `.json` is a skill's
+skill-creator `evals.json`: each eval runs in an empty repository with the skill's plugin loaded,
+and each expectation is graded as an `llm` grader. Set `CLAUDE_BIN` if `claude` is not on `PATH`.
+The runner's own tests: `npm run test:evals-runner`.
+
 **Cost.** Both paths run on your normal Claude Code login and count against your plan's usage.
 Neither uses `--bare`, which would switch to API-key billing. The dollar figures they print are
 list-price estimates. `--max-cost-usd` and the runner's `--max-budget-usd` (default 5 per run) cap
 those estimates.
+
+## Baselines and regression runs
+
+`baselines/` holds one recorded run of the whole set per release: cases 00–06 and the skill evals of
+`frontend-ui-architecture`, `onion-architecture` and `pr-self-review`, three runs each, with the
+pass count of every grader. All of it runs through `run-outside-harness.mjs`, so that two runs are
+made the same way. Before a release, the same set is run again and compared:
+
+- A grader that passed at least 2 of 3 runs in the baseline and passes at most 1 of 3 now is a
+  regression, and blocks the release until it is fixed or explained.
+- The two runs must have used the same model ids and Claude Code version. Give `--model` and
+  `--judge-model` full ids, never aliases, and pin the agents' `sonnet` / `opus` aliases with
+  `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_OPUS_MODEL`.
+
+[`baselines/README.md`](baselines/README.md) has the full rule, the commands, what to do when the
+models cannot match, and the upgrade rehearsal procedure.
 
 ## How the graders work
 
@@ -70,6 +97,8 @@ those estimates.
   the session, and that turn's reply would replace the answer the `last_message` graders read.
   Each scaffold lists the paths its run writes to in `.git/info/exclude` (git ignores them, but
   the agent sees no `.gitignore` rule), and backdates the fixture commit, so the hook stays quiet.
+  The hook dates the session by its transcript and nudges when there is none, so the runner does
+  not pass `--no-session-persistence`: each run leaves a session under `~/.claude/projects/`.
 
 ## Fixtures
 
@@ -78,4 +107,8 @@ those estimates.
 - `fixtures/specs/` holds an approved SPEC-01 and `fixtures/plans/` a two-unit PLAN-01.
 - `fixtures/retros/ledger.jsonl` is the mixed ledger: old rows sum to 4,600,000 tokens and new rows
   to 13,000,000.
+- `fixtures/golden-review/` is the golden review fixture: `changes.patch` (applied on a feature
+  branch on top of `greeting-app`) and `expected.json` (each planted problem's file, line, rubric
+  row and severity). Both are frozen: later changes may add rule ids to `expected.json`, never
+  change the planted problems.
 - `fixtures/lib.sh` holds the helpers the scaffolds share.
