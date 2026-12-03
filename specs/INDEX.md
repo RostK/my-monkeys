@@ -10,6 +10,9 @@ Status: `draft` → `approved` → `implemented` (or `superseded`). A spec with 
 | --- | --- | --- | --- | --- | --- | --- |
 | SPEC-01 | 2026-07-14 | Lexical search engine (MiniSearch/BM25) + baked keyword enrichment | `site` | **approved** | `docs/SPEC-marketplace-ui.md` §5–§6 (embeddings + RRF), in part | [specs/site/SPEC-01-2026-07-14-lexical-search-and-keyword-index.md](site/SPEC-01-2026-07-14-lexical-search-and-keyword-index.md) |
 | SPEC-02 | 2026-07-16 | Governance documents, marketplace CI validation, and an authoritative release-tag invariant | `repo` | **approved** | — | [specs/repo/SPEC-02-2026-07-16-governance-docs-ci-and-release-tagging.md](repo/SPEC-02-2026-07-16-governance-docs-ci-and-release-tagging.md) |
+| SPEC-03 | 2026-12-03 | Paved-path defect fixes (pr-gate registration, Zod 4, stack-neutral security, generic onion) and project-instruction precedence | `engineering-paved-path` | **approved** | — | [specs/engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md](engineering-paved-path/SPEC-03-2026-12-03-paved-path-defects-and-project-precedence.md) |
+| SPEC-04 | 2026-12-03 | Committed project config file (`.claude/engineering.json`) for spec/plan dirs, worktree mode, review gate, and insights routing | `sdd-engineering` | **approved** | — | [specs/sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md](sdd-engineering/SPEC-04-2026-12-03-project-config-and-configurable-workflow.md) |
+| SPEC-05 | 2026-12-03 | Split paved-path into `engineering-core` + stack packs with a `<pack>:conventions` role registry | `repo` | **approved** | `docs/SPEC-sdd-engineering-plugins.md` dependency graph + preload map, in part | [specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md](repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md) |
 
 ## Note on `docs/SPEC-*.md`
 
