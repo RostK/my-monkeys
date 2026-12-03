@@ -42,7 +42,7 @@ src/
 │   │   ├── utils/            # feature-specific helpers
 │   │   ├── types.ts          # feature-only types
 │   │   ├── constants.ts      # feature-wide constants
-│   │   └── index.ts          # PUBLIC API — the only thing other code imports
+│   │   └── index.ts          # OPTIONAL entry file — one way to define the public surface (see below)
 │   └── billing/
 │       └── …                 # same shape
 ├── hooks/                    # shared hooks (used by 2+ features)
@@ -58,9 +58,16 @@ src/
 A feature is a vertical slice. Rules:
 
 - **Self-contained:** everything the feature needs that nothing else needs lives inside it.
-- **Public API via `index.ts`:** other code imports `features/auth`, never
-  `features/auth/components/LoginForm/internal-bit`. Keep the barrel **thin** (re-export only the
-  feature's intended surface).
+- **A deliberate public surface:** other code imports only what the feature means to expose, never
+  its internals (`features/auth/components/LoginForm/internal-bit`). Two ways to define it — use
+  the one the project mandates; with no project rule, match the codebase:
+  - **Entry file (`index.ts`):** other code imports `features/auth`. One obvious boundary and a
+    simple lint rule. Keep it **thin** (re-export only the intended surface): barrels can defeat
+    tree-shaking, slow the dev server and HMR, and invite import cycles.
+  - **Direct file imports (no barrel):** other code imports the specific public files
+    (`features/auth/components/LoginForm`). Best tree-shaking and HMR, fewer cycles; the surface
+    must be named some other way — allowed paths in the lint rule, or an `internal/` folder for
+    everything private. Omit `index.ts` from the tree above.
 - **No cross-feature imports:** `billing` must not import from `auth`. If both need something, lift
   it to a shared top-level folder (`components/`, `hooks/`, `lib/`, `utils/`, `types/`).
 - **Promotion rule:** code starts inside the feature; it moves to shared only when a second feature needs it.

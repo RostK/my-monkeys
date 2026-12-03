@@ -7,6 +7,8 @@ version: 1.1.0
 
 # Frontend UI Architecture & Code Organization
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 Decisions about **where code lives and how the project is organized** for React & Next.js apps:
 folder structure, file placement, module boundaries, and the Server/Client boundary as an
 organizational concern.
@@ -23,7 +25,8 @@ explicitly, the ones that keep a codebase from drifting. The detail behind each 
 - **Feature-first for anything that will grow.** `src/{app, components/ui, features/<domain>, lib,
   hooks, utils, types, config}`. Type-only folders are fine for a throwaway; commit to features past
   ~15–20 components instead of relitigating it later.
-- **A feature is a folder with one public `index.ts`; features never import each other's internals.**
+- **Features expose a deliberate public surface and never import each other's internals** — via a
+  per-feature entry file (`index.ts`) *or* direct file imports, whichever the project mandates.
   Enforce it (ESLint `import/no-restricted-paths`), don't just intend it — this is the boundary that
   prevents the mess.
 - **`lib/` = stateful integrations (db, auth, SDK clients); `utils/` = pure functions.** Never a
@@ -71,7 +74,8 @@ Apply these in order — they resolve most "where does this go?" questions.
 - Baseline `src/`: `app/` (or routing), `components/` (shared UI), `features/`, `hooks/`, `lib/`,
   `utils/`, `types/`, `config/`, `stores/`. These names are conventions, not framework rules — be consistent.
 - A **feature folder** owns its slice end-to-end: `features/<name>/{components,hooks,api,utils,types}`
-  plus an optional `index.ts` public API. Internals stay private to the feature.
+  plus a deliberate public surface — an `index.ts` entry file, or a named set of files other code
+  may import directly. Internals stay private to the feature.
 - **Type-based** (`components/`, `hooks/`, `utils/` only) is acceptable for small apps; migrate to
   **feature-based** as the count of files-per-folder grows past comfort.
 - See **references/folder-structure.md** for full trees and the migration path.
@@ -97,14 +101,26 @@ placement) are in **references/where-things-go.md**.
 
 ## Module boundaries & imports
 
-- **Each feature exposes a public API.** Import a feature through its entry point, not its deep
-  internals. This keeps features swappable and prevents tangled coupling.
+- **Each feature exposes a deliberate public surface.** Other code imports only that surface, never
+  the feature's internals. This keeps features swappable and prevents tangled coupling. There are
+  two ways to define the surface (last bullet of this section); the invariant holds under both.
 - **Enforce the dependency direction with tooling** (ESLint `import/no-restricted-paths`): shared may
   not import from features; features may not import from each other; routing/`app` sits on top.
 - **Use path aliases** (`@/*`) instead of `../../../` relative chains.
-- **Barrel files (`index.ts`):** a thin, per-feature public-API barrel is fine. Avoid large or
-  app-wide barrels and deep barrel chains — they hurt tree-shaking and dev-server/HMR and create
-  import cycles. Prefer direct imports for internal and shared modules.
+- **Public surface: entry file or direct imports — two options, pick one per project.**
+  - **Per-feature entry file (`index.ts`):** one thin file re-exports the feature's intended surface;
+    other code imports `features/auth`. Gives one obvious boundary and a simple lint rule. Costs: a
+    barrel can defeat tree-shaking, widens what the dev server and HMR must load and invalidate, and
+    makes import cycles easy (a feature file importing its own `index.ts`).
+  - **Direct file imports (no barrel):** other code imports the specific public files
+    (`features/auth/components/LoginForm`); everything else in the feature is internal. Best
+    tree-shaking and HMR and fewer cycles. Costs: the surface is implicit unless you name it — list
+    the allowed paths in the lint rule (`import/no-restricted-paths` / `no-restricted-imports`
+    patterns) or mark internals by convention (e.g. an `internal/` folder).
+  - If the project's instructions mandate one (e.g. a no-barrel rule), use that one and do not add
+    or suggest the other. With no project rule, match what the codebase already does.
+  - Either way: avoid large or app-wide barrels and deep barrel chains, and use direct imports for
+    internal and shared modules.
 
 ## Component decomposition (structural)
 
