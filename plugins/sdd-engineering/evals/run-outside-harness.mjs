@@ -11,31 +11,30 @@
 // workspace. It runs on your normal Claude Code login, never --bare (which needs an API key).
 //
 // Usage: node plugins/sdd-engineering/evals/run-outside-harness.mjs [--runs N]
-//          [--max-budget-usd USD] [--judge-model MODEL] [--keep] <case-dir>...
+//          [--max-budget-usd USD] [--model ID] [--judge-model MODEL] [--out FILE] [--keep]
+//          <case-dir | skill evals.json>...
+// --model sets the main-thread model (without it, whatever your login defaults to).
+// --out writes pass or fail per case, run and grader as JSON, with the model ids and the
+//   Claude Code version read from the traces (see baselines/README.md).
 // --keep leaves the workspace and its stream-json trace in the temp directory.
+// A path ending in .json is a skill's skill-creator evals.json: each eval runs in an empty
+//   repository with the skill's plugin loaded, and each expectation is graded as an llm grader.
+// CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const args = process.argv.slice(2);
-const opt = (name, fallback) => {
-  const i = args.indexOf(name);
-  return i === -1 ? fallback : args.splice(i, 2)[1];
-};
-const runs = Number(opt('--runs', '1'));
-const budget = opt('--max-budget-usd', '5');
-const judgeModel = opt('--judge-model', 'haiku');
-const keep = args.includes('--keep') ? (args.splice(args.indexOf('--keep'), 1), true) : false;
-if (args.length === 0) {
-  console.error('usage: run-outside-harness.mjs [--runs N] [--max-budget-usd USD] [--judge-model M] [--keep] <case-dir>...');
-  process.exit(2);
-}
+// What the `sonnet` / `opus` / `haiku` aliases in agent frontmatter resolve to is pinned
+// with these variables (Claude Code's model configuration). --out records what was set.
+export const ALIAS_ENV = ['ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL',
+  'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL'];
 
 // The subset of case.yaml these cases use: `plugins` and `allowed_tools` as one-line flow
 // lists, `max_turns`, and a `graders` list of flat keys plus `criteria: |` block scalars.
-function parseCase(text) {
+export function parseCase(text) {
   const flowList = (key) => {
     const m = text.match(new RegExp(`^\\s*${key}:\\s*\\[(.*)\\]\\s*$`, 'm'));
     return m ? m[1].split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean) : [];
@@ -65,84 +64,233 @@ function parseCase(text) {
   return { plugins: flowList('plugins'), tools: flowList('allowed_tools'), maxTurns, graders };
 }
 
-function judge(criteria, answer) {
-  const prompt =
-    'You are grading an AI agent\'s final reply against a rubric. Reply with exactly PASS or FAIL ' +
-    'on the first line, then one sentence of reason.\n\n<rubric>\n' + criteria +
-    '\n</rubric>\n\n<reply>\n' + answer + '\n</reply>';
-  const votes = [];
-  for (let v = 0; v < 3; v++) {
-    const out = spawnSync('claude', ['-p', '--model', judgeModel, '--tools', '', '--max-turns', '1',
-      '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'],
-      { input: prompt, encoding: 'utf8', timeout: 120_000 });
-    votes.push(/^\s*PASS\b/.test(out.stdout ?? '') ? 'PASS' : 'FAIL');
-  }
-  return votes;
+// A skill-creator evals.json as cases: one per eval, one llm grader per expectation.
+// Graders are named by position, so results stay comparable when a release rewords an
+// expectation (the comparison rule then excludes that grader by name).
+export function parseSkillEvals(text) {
+  const doc = JSON.parse(text);
+  return doc.evals.map((e) => ({
+    name: `${doc.skill_name}/${e.name}`,
+    prompt: e.prompt,
+    tools: ['Read', 'Glob', 'Grep', 'Agent', 'Skill', 'Bash'],
+    maxTurns: 30,
+    graders: e.expectations.map((expectation, i) => ({
+      name: `expectation-${i + 1}`,
+      type: 'llm',
+      criteria: "The reply is an AI coding assistant's final answer to this request:\n" + e.prompt +
+        '\n\nPASS only if the reply shows that the following holds:\n' + expectation,
+    })),
+  }));
 }
 
-let failed = 0;
-for (const caseArg of args) {
-  const caseDir = resolve(caseArg);
-  const spec = parseCase(readFileSync(join(caseDir, 'case.yaml'), 'utf8'));
-  const prompt = readFileSync(join(caseDir, 'prompt.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
-  for (const g of spec.graders) {
-    if (g.type !== 'tool_used' && g.type !== 'llm') throw new Error(`${caseArg}: grader type ${g.type} is not supported here`);
-  }
-  for (let run = 1; run <= runs; run++) {
-    const workspace = mkdtempSync(join(tmpdir(), 'sdd-eval-'));
-    execFileSync('bash', [join(caseDir, 'scaffold.sh')], { cwd: workspace, stdio: 'inherit' });
-    const claudeArgs = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text', '--no-session-persistence',
-      '--permission-mode', 'dontAsk', '--tools', spec.tools.join(','), '--allowedTools', spec.tools.join(','),
-      '--max-turns', String(spec.maxTurns), '--max-budget-usd', budget,
-      // Your own user settings (and the plugins they enable) stay out; the case names its plugins.
-      '--setting-sources', 'project,local', '--strict-mcp-config',
-      ...spec.plugins.flatMap((p) => ['--plugin-dir', resolve(caseDir, p)])];
-    const child = spawnSync('claude', claudeArgs, { cwd: workspace, input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-    const calls = new Map();
-    let answer = '';
-    let cost = null;
-    let overage = 'unknown';
-    for (const line of (child.stdout ?? '').split('\n')) {
-      let msg;
-      try { msg = JSON.parse(line); } catch { continue; }
-      if (msg.type === 'assistant') {
-        for (const block of msg.message?.content ?? []) {
-          if (block.type === 'tool_use') calls.set(block.id, { name: block.name, inputText: JSON.stringify(block.input) });
-          if (block.type === 'text' && msg.parent_tool_use_id == null) answer = block.text;
-        }
-      } else if (msg.type === 'result') cost = msg.total_cost_usd;
-      else if (msg.type === 'rate_limit_event') overage = String(msg.rate_limit_info?.isUsingOverage);
-    }
-    console.log(`\n== ${caseArg} run ${run}/${runs}  cost(list price) $${cost?.toFixed(2) ?? '?'}  using overage: ${overage}`);
-    let passed = 0;
-    for (const g of spec.graders) {
-      let ok;
-      let why;
-      if (g.type === 'tool_used') {
-        const re = g.input_match ? new RegExp(g.input_match) : null;
-        const n = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText))).length;
-        const min = g.min ?? 1;
-        const max = g.max ?? Infinity;
-        ok = n >= min && n <= max;
-        why = `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})`;
-      } else {
-        const votes = judge(g.criteria, answer);
-        ok = votes.filter((v) => v === 'PASS').length >= 2;
-        why = `judge votes: ${votes.join(' ')}`;
+// Reads one run's stream-json trace: the tool calls, the main thread's last text, the cost,
+// and the model ids actually used (the main thread, and each subagent by its subagent_type).
+export function readTrace(stdout) {
+  const calls = new Map();
+  const main = new Set();
+  const subagents = {};
+  let answer = '';
+  let cost = null;
+  let overage = 'unknown';
+  let claudeCodeVersion = null;
+  for (const line of (stdout ?? '').split('\n')) {
+    let msg;
+    try { msg = JSON.parse(line); } catch { continue; }
+    if (msg === null || typeof msg !== 'object') continue;
+    if (msg.type === 'system' && msg.subtype === 'init') {
+      claudeCodeVersion = msg.claude_code_version ?? claudeCodeVersion;
+    } else if (msg.type === 'assistant') {
+      for (const block of msg.message?.content ?? []) {
+        if (block.type === 'tool_use') calls.set(block.id, { name: block.name, inputText: JSON.stringify(block.input), input: block.input });
+        if (block.type === 'text' && msg.parent_tool_use_id == null) answer = block.text;
       }
-      passed += ok ? 1 : 0;
-      console.log(`  ${ok ? 'PASS' : 'FAIL'} ${g.name}: ${why}`);
+      const model = msg.message?.model;
+      if (model && model !== '<synthetic>') {
+        if (msg.parent_tool_use_id == null) main.add(model);
+        else {
+          const agent = calls.get(msg.parent_tool_use_id)?.input?.subagent_type ?? 'unknown';
+          (subagents[agent] ??= new Set()).add(model);
+        }
+      }
+    } else if (msg.type === 'result') cost = msg.total_cost_usd;
+    else if (msg.type === 'rate_limit_event') overage = String(msg.rate_limit_info?.isUsingOverage);
+  }
+  return {
+    calls, answer, cost, overage, claudeCodeVersion,
+    models: { main: [...main].sort(), subagents: Object.fromEntries(Object.entries(subagents).map(([k, v]) => [k, [...v].sort()])) },
+  };
+}
+
+// The --out document: every run's grader results and, per grader, how many runs passed.
+// The ids under `models` come from the traces, not from the command line.
+export function buildReport(meta, caseResults) {
+  const union = (lists) => [...new Set(lists.flat())].sort();
+  const allRuns = caseResults.flatMap((c) => c.runs);
+  const subagents = {};
+  for (const r of allRuns) {
+    for (const [agent, ids] of Object.entries(r.models.subagents)) subagents[agent] = union([subagents[agent] ?? [], ids]);
+  }
+  return {
+    runner: 'run-outside-harness',
+    ...meta,
+    claudeCodeVersion: union(allRuns.map((r) => (r.claudeCodeVersion ? [r.claudeCodeVersion] : []))),
+    models: { main: union(allRuns.map((r) => r.models.main)), subagents, judge: union(allRuns.map((r) => r.models.judge ?? [])) },
+    costUsd: Number(allRuns.reduce((sum, r) => sum + (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0), 0).toFixed(4)),
+    cases: caseResults.map((c) => ({
+      case: c.case,
+      graders: Object.fromEntries(c.graderNames.map((name) => [name, {
+        passed: c.runs.filter((r) => r.graders[name] === true).length,
+        runs: c.runs.length,
+      }])),
+      runs: c.runs,
+    })),
+  };
+}
+
+function main() {
+  const claudeBin = process.env.CLAUDE_BIN || 'claude';
+  const args = process.argv.slice(2);
+  const opt = (name, fallback) => {
+    const i = args.indexOf(name);
+    return i === -1 ? fallback : args.splice(i, 2)[1];
+  };
+  const runs = Number(opt('--runs', '1'));
+  const budget = opt('--max-budget-usd', '5');
+  const model = opt('--model', null);
+  const judgeModel = opt('--judge-model', 'haiku');
+  const outFile = opt('--out', null);
+  const keep = args.includes('--keep') ? (args.splice(args.indexOf('--keep'), 1), true) : false;
+  if (args.length === 0) {
+    console.error('usage: run-outside-harness.mjs [--runs N] [--max-budget-usd USD] [--model ID] [--judge-model M] [--out FILE] [--keep] <case-dir | evals.json>...');
+    process.exit(2);
+  }
+  const startedAt = new Date().toISOString();
+  const judgeModels = new Set();
+  let judgeCost = 0;
+
+  function judge(criteria, answer) {
+    const prompt =
+      'You are grading an AI agent\'s final reply against a rubric. Reply with exactly PASS or FAIL ' +
+      'on the first line, then one sentence of reason.\n\n<rubric>\n' + criteria +
+      '\n</rubric>\n\n<reply>\n' + answer + '\n</reply>';
+    const votes = [];
+    for (let v = 0; v < 3; v++) {
+      const out = spawnSync(claudeBin, ['-p', '--model', judgeModel, '--tools', '', '--max-turns', '1', '--output-format', 'json',
+        '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'],
+        { input: prompt, encoding: 'utf8', timeout: 120_000 });
+      // The json output carries the judge's resolved model ids (modelUsage) beside its reply.
+      let reply = out.stdout ?? '';
+      try {
+        const doc = JSON.parse(reply);
+        reply = String(doc.result ?? '');
+        for (const id of Object.keys(doc.modelUsage ?? {})) judgeModels.add(id);
+        judgeCost += doc.total_cost_usd ?? 0;
+      } catch { /* not JSON: grade the raw text */ }
+      votes.push(/^\s*PASS\b/.test(reply) ? 'PASS' : 'FAIL');
     }
-    const skills = [...calls.values()].filter((c) => c.name === 'Skill').map((c) => JSON.parse(c.inputText).skill);
-    console.log(`  Skill calls: ${skills.join(', ') || 'none'}`);
-    console.log(`  score ${passed}/${spec.graders.length}${child.status ? `  (claude exited ${child.status})` : ''}`);
-    if (passed < spec.graders.length) failed++;
-    if (keep) {
-      writeFileSync(`${workspace}.trace.jsonl`, child.stdout ?? '');
-      console.log(`  workspace kept: ${workspace} (trace: ${workspace}.trace.jsonl)`);
+    return votes;
+  }
+
+  // One entry per case: a case directory, or each eval of a skill's evals.json.
+  const cases = [];
+  for (const caseArg of args) {
+    const path = resolve(caseArg);
+    if (path.endsWith('.json')) {
+      const pluginDir = resolve(dirname(path), '../../..'); // <plugin>/skills/<skill>/evals/evals.json
+      for (const e of parseSkillEvals(readFileSync(path, 'utf8'))) {
+        cases.push({ label: e.name, name: e.name, spec: { ...e, plugins: [pluginDir] }, prompt: e.prompt, scaffold: null });
+      }
     } else {
-      rmSync(workspace, { recursive: true, force: true });
+      const spec = parseCase(readFileSync(join(path, 'case.yaml'), 'utf8'));
+      const prompt = readFileSync(join(path, 'prompt.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
+      cases.push({ label: caseArg, name: basename(path), spec: { ...spec, plugins: spec.plugins.map((p) => resolve(path, p)) },
+        prompt, scaffold: join(path, 'scaffold.sh') });
     }
   }
+  for (const c of cases) {
+    for (const g of c.spec.graders) {
+      if (g.type !== 'tool_used' && g.type !== 'llm') throw new Error(`${c.label}: grader type ${g.type} is not supported here`);
+    }
+  }
+
+  // A skill eval has no scaffold. It gets an empty repository, backdated and with .claude/
+  // excluded, for the reasons fixtures/lib.sh gives.
+  function emptyRepository(cwd) {
+    const date = '2026-01-05T09:00:00Z';
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd });
+    writeFileSync(join(cwd, '.git', 'info', 'exclude'), '.claude/\n', { flag: 'a' });
+    execFileSync('git', ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'empty'],
+      { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+  }
+
+  let failed = 0;
+  const caseResults = [];
+  for (const { label, name, spec, prompt, scaffold } of cases) {
+    const caseResult = { case: name, graderNames: spec.graders.map((g) => g.name), runs: [] };
+    caseResults.push(caseResult);
+    for (let run = 1; run <= runs; run++) {
+      const workspace = mkdtempSync(join(tmpdir(), 'sdd-eval-'));
+      if (scaffold) execFileSync('bash', [scaffold], { cwd: workspace, stdio: 'inherit' });
+      else emptyRepository(workspace);
+      const claudeArgs = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text', '--no-session-persistence',
+        '--permission-mode', 'dontAsk', '--tools', spec.tools.join(','), '--allowedTools', spec.tools.join(','),
+        '--max-turns', String(spec.maxTurns), '--max-budget-usd', budget,
+        ...(model ? ['--model', model] : []),
+        // Your own user settings (and the plugins they enable) stay out; the case names its plugins.
+        '--setting-sources', 'project,local', '--strict-mcp-config',
+        ...spec.plugins.flatMap((p) => ['--plugin-dir', p])];
+      const child = spawnSync(claudeBin, claudeArgs, { cwd: workspace, input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+      const { calls, answer, cost, overage, models, claudeCodeVersion } = readTrace(child.stdout);
+      console.log(`\n== ${label} run ${run}/${runs}  cost(list price) $${cost?.toFixed(2) ?? '?'}  using overage: ${overage}`);
+      let passed = 0;
+      const graders = {};
+      judgeModels.clear();
+      judgeCost = 0;
+      for (const g of spec.graders) {
+        let ok;
+        let why;
+        if (g.type === 'tool_used') {
+          const re = g.input_match ? new RegExp(g.input_match) : null;
+          const n = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText))).length;
+          const min = g.min ?? 1;
+          const max = g.max ?? Infinity;
+          ok = n >= min && n <= max;
+          why = `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})`;
+        } else {
+          const votes = judge(g.criteria, answer);
+          ok = votes.filter((v) => v === 'PASS').length >= 2;
+          why = `judge votes: ${votes.join(' ')}`;
+        }
+        passed += ok ? 1 : 0;
+        graders[g.name] = ok;
+        console.log(`  ${ok ? 'PASS' : 'FAIL'} ${g.name}: ${why}`);
+      }
+      const skills = [...calls.values()].filter((c) => c.name === 'Skill').map((c) => JSON.parse(c.inputText).skill);
+      console.log(`  Skill calls: ${skills.join(', ') || 'none'}`);
+      console.log(`  score ${passed}/${spec.graders.length}${child.status ? `  (claude exited ${child.status})` : ''}`);
+      if (passed < spec.graders.length) failed++;
+      caseResult.runs.push({
+        run, exitCode: child.status, costUsd: cost, judgeCostUsd: Number(judgeCost.toFixed(4)), claudeCodeVersion,
+        models: { ...models, judge: [...judgeModels].sort() }, skills, graders,
+      });
+      if (keep) {
+        writeFileSync(`${workspace}.trace.jsonl`, child.stdout ?? '');
+        console.log(`  workspace kept: ${workspace} (trace: ${workspace}.trace.jsonl)`);
+      } else {
+        rmSync(workspace, { recursive: true, force: true });
+      }
+    }
+  }
+  if (outFile) {
+    const report = buildReport({
+      startedAt,
+      requested: { model, judgeModel, runs, aliasEnv: Object.fromEntries(ALIAS_ENV.map((k) => [k, process.env[k] ?? null])) },
+    }, caseResults);
+    writeFileSync(outFile, JSON.stringify(report, null, 2) + '\n');
+    console.log(`\nresults written to ${outFile}`);
+  }
+  process.exit(failed > 0 ? 1 : 0);
 }
-process.exit(failed > 0 ? 1 : 0);
+
+// Run only as a script; the test imports the functions above.
+if (process.argv[1] && import.meta.url.toLowerCase() === pathToFileURL(resolve(process.argv[1])).href.toLowerCase()) main();

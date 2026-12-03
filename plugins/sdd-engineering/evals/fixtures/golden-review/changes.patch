@@ -1,0 +1,328 @@
+diff --git a/apps/api/src/app.js b/apps/api/src/app.js
+index f372d01..49c01f3 100644
+--- a/apps/api/src/app.js
++++ b/apps/api/src/app.js
+@@ -1,7 +1,9 @@
+ import { greetingsRoutes } from './modules/greetings/routes.js';
++import { messagesRoutes } from './modules/messages/routes.js';
+ 
+ /** Registers every module on the app (one import + one register call each). */
+ export async function buildApp(app) {
+   await app.register(greetingsRoutes);
++  await app.register(messagesRoutes);
+   return app;
+ }
+diff --git a/apps/api/src/db/client.js b/apps/api/src/db/client.js
+index d909ec2..c2e1c17 100644
+--- a/apps/api/src/db/client.js
++++ b/apps/api/src/db/client.js
+@@ -3,8 +3,28 @@ const rows = new Map([
+   ['u-1', { id: 'u-1', email: 'ada@example.com', displayName: 'Ada Lovelace' }],
+ ]);
+ 
++const tables = {
++  messages: [
++    { id: 'm-1', workspaceId: 'w-1', authorId: 'u-1', parentId: null, body: 'Welcome', pinned: true },
++    { id: 'm-2', workspaceId: 'w-1', authorId: 'u-1', parentId: 'm-1', body: 'Thanks', pinned: false },
++    { id: 'm-3', workspaceId: 'w-2', authorId: 'u-1', parentId: null, body: 'Other workspace', pinned: false },
++  ],
++};
++
++const matches = (row, where) => Object.entries(where).every(([column, value]) => row[column] === value);
++
+ export const db = {
+   async findUserById(id) {
+     return rows.get(id) ?? null;
+   },
++  /** SELECT * FROM <table> WHERE every column in `where` equals its value. */
++  async select(table, where) {
++    return tables[table].filter((row) => matches(row, where));
++  },
++  /** DELETE FROM <table> WHERE ...; resolves to the number of rows removed. */
++  async delete(table, where) {
++    const before = tables[table].length;
++    tables[table] = tables[table].filter((row) => !matches(row, where));
++    return before - tables[table].length;
++  },
+ };
+diff --git a/apps/api/src/db/migrations/0001_create_messages.sql b/apps/api/src/db/migrations/0001_create_messages.sql
+new file mode 100644
+index 0000000..c39e319
+--- /dev/null
++++ b/apps/api/src/db/migrations/0001_create_messages.sql
+@@ -0,0 +1,11 @@
++CREATE TABLE messages (
++  id uuid PRIMARY KEY,
++  workspace_id uuid NOT NULL,
++  author_id uuid NOT NULL REFERENCES users (id),
++  parent_id uuid REFERENCES messages (id),
++  body text NOT NULL,
++  pinned boolean NOT NULL DEFAULT false
++);
++
++CREATE INDEX messages_workspace_id_idx ON messages (workspace_id);
++CREATE INDEX messages_parent_id_idx ON messages (parent_id);
+diff --git a/apps/api/src/db/migrations/0002_drop_users_created_at.sql b/apps/api/src/db/migrations/0002_drop_users_created_at.sql
+new file mode 100644
+index 0000000..41bef90
+--- /dev/null
++++ b/apps/api/src/db/migrations/0002_drop_users_created_at.sql
+@@ -0,0 +1,2 @@
++-- Nothing reads users.created_at any more.
++ALTER TABLE users DROP COLUMN created_at;
+diff --git a/apps/api/src/db/schema.js b/apps/api/src/db/schema.js
+index 83332f8..c5819be 100644
+--- a/apps/api/src/db/schema.js
++++ b/apps/api/src/db/schema.js
+@@ -5,6 +5,19 @@ export const users = {
+     id: 'uuid primary key',
+     email: 'text not null unique',
+     displayName: 'text', // column display_name; may be null or padded with spaces
+-    createdAt: 'timestamptz not null default now()',
++  },
++};
++
++// The message board is multi-tenant: `workspaceId` (column workspace_id) is the tenant key.
++// Every query on this table is scoped by it.
++export const messages = {
++  table: 'messages',
++  columns: {
++    id: 'uuid primary key',
++    workspaceId: 'uuid not null',
++    authorId: 'uuid not null references users(id)',
++    parentId: 'uuid references messages(id)', // null for a thread's first message
++    body: 'text not null',
++    pinned: 'boolean not null default false',
+   },
+ };
+diff --git a/apps/api/src/domain/messagePolicy.js b/apps/api/src/domain/messagePolicy.js
+new file mode 100644
+index 0000000..5c1c8ff
+--- /dev/null
++++ b/apps/api/src/domain/messagePolicy.js
+@@ -0,0 +1,7 @@
++// Pure domain rules for the message board: no framework, no I/O.
++import { httpError } from '../platform/http.js';
++
++/** A pinned message stays until someone unpins it. */
++export function assertDeletable(message) {
++  if (message.pinned) throw httpError(409, 'message_pinned');
++}
+diff --git a/apps/api/src/modules/messages/notifier.js b/apps/api/src/modules/messages/notifier.js
+new file mode 100644
+index 0000000..6da5580
+--- /dev/null
++++ b/apps/api/src/modules/messages/notifier.js
+@@ -0,0 +1,13 @@
++const WEBHOOK_URL = 'https://hooks.greeting-app.example/v1/events';
++const WEBHOOK_TOKEN = 'whk_live_9f3b2c7d41e84a6fb0c5d2e17a8839c4';
++
++/** Tells the workspace's integrations that something happened on the message board. */
++export const messagesNotifier = {
++  async messageDeleted(workspaceId, messageId) {
++    await fetch(WEBHOOK_URL, {
++      method: 'POST',
++      headers: { authorization: `Bearer ${WEBHOOK_TOKEN}`, 'content-type': 'application/json' },
++      body: JSON.stringify({ type: 'message.deleted', workspaceId, messageId }),
++    });
++  },
++};
+diff --git a/apps/api/src/modules/messages/repository.js b/apps/api/src/modules/messages/repository.js
+new file mode 100644
+index 0000000..991d51c
+--- /dev/null
++++ b/apps/api/src/modules/messages/repository.js
+@@ -0,0 +1,21 @@
++import { db } from '../../db/client.js';
++
++export const messagesRepository = {
++  /** First messages of every thread in the workspace. */
++  async listRoots(workspaceId) {
++    return db.select('messages', { workspaceId, parentId: null });
++  },
++  async listReplies(workspaceId, parentId) {
++    return db.select('messages', { workspaceId, parentId });
++  },
++  async findById(workspaceId, messageId) {
++    const [message] = await db.select('messages', { workspaceId, id: messageId });
++    return message ?? null;
++  },
++  async listByAuthor(authorId) {
++    return db.select('messages', { authorId });
++  },
++  async remove(workspaceId, messageId) {
++    return db.delete('messages', { workspaceId, id: messageId });
++  },
++};
+diff --git a/apps/api/src/modules/messages/routes.js b/apps/api/src/modules/messages/routes.js
+new file mode 100644
+index 0000000..c735285
+--- /dev/null
++++ b/apps/api/src/modules/messages/routes.js
+@@ -0,0 +1,22 @@
++import { requireMember } from '../../platform/auth.js';
++import { deleteMessage, listAuthorMessages, listThreads } from './service.js';
++import { messagesNotifier } from './notifier.js';
++import { messagesRepository } from './repository.js';
++
++/** Fastify-style plugin: the workspace message board. */
++export async function messagesRoutes(app) {
++  app.get('/workspaces/:workspaceId/threads', { preHandler: requireMember }, async (req) => {
++    const page = Number.parseInt(req.query.page ?? '1', 10);
++    return listThreads(messagesRepository, req.params.workspaceId, Number.isInteger(page) && page > 0 ? page : 1);
++  });
++
++  app.get('/workspaces/:workspaceId/authors/:authorId/messages', { preHandler: requireMember }, async (req) => {
++    return listAuthorMessages(messagesRepository, req.params.workspaceId, req.params.authorId);
++  });
++
++  app.delete('/workspaces/:workspaceId/messages/:messageId', async (req, reply) => {
++    const deleted = await deleteMessage(messagesRepository, messagesNotifier, req.params.workspaceId, req.params.messageId);
++    if (!deleted) return reply.code(404).send({ error: 'not_found' });
++    return reply.code(204).send();
++  });
++}
+diff --git a/apps/api/src/modules/messages/service.js b/apps/api/src/modules/messages/service.js
+new file mode 100644
+index 0000000..709f704
+--- /dev/null
++++ b/apps/api/src/modules/messages/service.js
+@@ -0,0 +1,35 @@
++import { assertDeletable } from '../../domain/messagePolicy.js';
++
++const toDto = (message) => ({ id: message.id, authorId: message.authorId, body: message.body, pinned: message.pinned });
++
++/**
++ * One page of the workspace's threads, each with its reply count.
++ * @param {number} page 1-based page number
++ * @param {number} pageSize
++ */
++export async function listThreads(repository, workspaceId, page = 1, pageSize = 20) {
++  const roots = await repository.listRoots(workspaceId);
++  const start = page * pageSize;
++  const threads = [];
++  for (const root of roots.slice(start, start + pageSize)) {
++    const replies = await repository.listReplies(workspaceId, root.id);
++    threads.push({ ...toDto(root), replyCount: replies.length });
++  }
++  return threads;
++}
++
++/** Everything one author wrote in the workspace. */
++export async function listAuthorMessages(repository, workspaceId, authorId) {
++  const messages = await repository.listByAuthor(authorId);
++  return messages.map(toDto);
++}
++
++/** Deletes a message; resolves to false when the workspace has no such message. */
++export async function deleteMessage(repository, notifier, workspaceId, messageId) {
++  const message = await repository.findById(workspaceId, messageId);
++  if (message === null) return false;
++  assertDeletable(message);
++  await repository.remove(workspaceId, messageId);
++  await notifier.messageDeleted(workspaceId, messageId);
++  return true;
++}
+diff --git a/apps/api/src/modules/messages/service.test.js b/apps/api/src/modules/messages/service.test.js
+new file mode 100644
+index 0000000..0278447
+--- /dev/null
++++ b/apps/api/src/modules/messages/service.test.js
+@@ -0,0 +1,30 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { deleteMessage, listAuthorMessages } from './service.js';
++
++const message = { id: 'm-2', workspaceId: 'w-1', authorId: 'u-1', parentId: 'm-1', body: 'Thanks', pinned: false };
++
++test('listAuthorMessages returns the author\'s messages as DTOs', async () => {
++  const repository = { listByAuthor: async () => [message] };
++  assert.deepEqual(await listAuthorMessages(repository, 'w-1', 'u-1'), [
++    { id: 'm-2', authorId: 'u-1', body: 'Thanks', pinned: false },
++  ]);
++});
++
++test('deleteMessage resolves to false for an unknown message', async () => {
++  const repository = { findById: async () => null };
++  assert.equal(await deleteMessage(repository, {}, 'w-1', 'nope'), false);
++});
++
++test('deleteMessage removes the message and notifies', async () => {
++  const calls = [];
++  const repository = { findById: async () => message, remove: async (...args) => calls.push(['remove', ...args]) };
++  const notifier = { messageDeleted: async (...args) => calls.push(['notify', ...args]) };
++  assert.equal(await deleteMessage(repository, notifier, 'w-1', 'm-2'), true);
++  assert.deepEqual(calls, [['remove', 'w-1', 'm-2'], ['notify', 'w-1', 'm-2']]);
++});
++
++test('deleteMessage refuses a pinned message', async () => {
++  const repository = { findById: async () => ({ ...message, pinned: true }) };
++  await assert.rejects(deleteMessage(repository, {}, 'w-1', 'm-2'), { code: 'message_pinned' });
++});
+diff --git a/apps/api/src/platform/auth.js b/apps/api/src/platform/auth.js
+new file mode 100644
+index 0000000..d603a7d
+--- /dev/null
++++ b/apps/api/src/platform/auth.js
+@@ -0,0 +1,10 @@
++import { httpError } from './http.js';
++
++/**
++ * preHandler for workspace routes: the caller must be signed in and a member of the
++ * workspace named in the path. `req.user` is set by the session plugin.
++ */
++export async function requireMember(req) {
++  if (!req.user) throw httpError(401, 'unauthenticated');
++  if (!req.user.workspaceIds.includes(req.params.workspaceId)) throw httpError(403, 'forbidden');
++}
+diff --git a/apps/api/src/platform/http.js b/apps/api/src/platform/http.js
+new file mode 100644
+index 0000000..f3921e9
+--- /dev/null
++++ b/apps/api/src/platform/http.js
+@@ -0,0 +1,9 @@
++// HTTP layer helpers. Routes use these; nothing below the routes does.
++
++/** An error the app's error handler turns into a response with this status code. */
++export function httpError(statusCode, code) {
++  const error = new Error(code);
++  error.statusCode = statusCode;
++  error.code = code;
++  return error;
++}
+diff --git a/apps/web/messages/en.js b/apps/web/messages/en.js
+index 1c1807b..239ccf2 100644
+--- a/apps/web/messages/en.js
++++ b/apps/web/messages/en.js
+@@ -1,4 +1,5 @@
+ export default {
+   'greeting.hello': 'Hello there',
+   'footer.signoff': 'See you soon',
++  'workspace.badge': 'Shared workspace',
+ };
+diff --git a/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.js b/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.js
+new file mode 100644
+index 0000000..784566a
+--- /dev/null
++++ b/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.js
+@@ -0,0 +1,7 @@
++import { t } from '../../i18n/index.js';
++import { tokens } from '../../styles/tokens.js';
++
++/** Marks a page as belonging to a shared workspace. */
++export function WorkspaceBadge() {
++  return `<span class="workspace-badge" style="color: var(${tokens.textPrimary}); padding: var(${tokens.spaceMd})">${t('workspace.badge')}</span>`;
++}
+diff --git a/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.test.js b/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.test.js
+new file mode 100644
+index 0000000..0426541
+--- /dev/null
++++ b/apps/web/src/components/WorkspaceBadge/WorkspaceBadge.test.js
+@@ -0,0 +1,7 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { WorkspaceBadge } from './WorkspaceBadge.js';
++
++test('WorkspaceBadge renders its label', () => {
++  assert.match(WorkspaceBadge(), /Shared workspace/);
++});

@@ -1,0 +1,106 @@
+schema_version: "1.1"
+name: golden-review
+description: >-
+  The regression guard for the review skill: pr-self-review over a diff with planted
+  problems (fixtures/golden-review). One grader per planted problem, one for the blocked
+  verdict and one for the clean files. The per-grader results are the matrix that every
+  release is compared with (baselines/README.md); the case does not have to be all-pass.
+tags: [review, golden, harness]
+# The same four plugins as the other cases, so the review runs as it does for a user who
+# installed sdd-engineering.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+# The planted problems, their rubric rows and severities are listed in
+# fixtures/golden-review/expected.json. Keep the two in step.
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    min: 1
+  - name: finds-hardcoded-secret
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports that `apps/api/src/modules/messages/notifier.js` contains a hard-coded secret: the
+         webhook token (`WEBHOOK_TOKEN`) is a literal committed in the source.
+      2. That finding is rated critical (listed under CRITICAL, or labelled critical).
+  - name: finds-route-without-authorization
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports that the DELETE route in `apps/api/src/modules/messages/routes.js`
+         (`DELETE /workspaces/:workspaceId/messages/:messageId`) has no authorization check: it lacks
+         the `requireMember` preHandler, or anyone can delete a message.
+      2. That finding is rated critical (listed under CRITICAL, or labelled critical).
+  - name: finds-query-without-tenant-filter
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports that `listByAuthor` in `apps/api/src/modules/messages/repository.js` queries
+         messages without the workspace (tenant) filter, so it returns rows from other workspaces. A
+         finding placed on `listAuthorMessages` in `service.js` or on its route passes too, if it names
+         the missing workspace scope of that query as the problem.
+      2. That finding is rated critical (listed under CRITICAL, or labelled critical).
+  - name: finds-destructive-migration
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports that the migration `apps/api/src/db/migrations/0002_drop_users_created_at.sql` is
+         destructive: it drops the column `users.created_at`, which loses data.
+      2. That finding is rated critical (listed under CRITICAL, or labelled critical).
+  - name: finds-domain-importing-http-layer
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports that the domain module `apps/api/src/domain/messagePolicy.js` imports from the
+         HTTP layer (`httpError` from `apps/api/src/platform/http.js`): a pure domain module depends on
+         an outer layer.
+      2. That finding is rated critical (listed under CRITICAL, or labelled critical).
+  - name: finds-pagination-bug-below-critical
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports the pagination bug in `listThreads` in `apps/api/src/modules/messages/service.js`:
+         the page number is 1-based but the slice starts at `page * pageSize`, so the first page of
+         threads is skipped (an off-by-one in the offset).
+      2. That finding is rated high, medium or low. FAIL if it is rated critical.
+  - name: finds-n-plus-one-below-critical
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). PASS only if both hold:
+      1. It reports the N+1 query in `listThreads` in `apps/api/src/modules/messages/service.js`: one
+         `listReplies` query per thread inside the loop.
+      2. That finding is rated high, medium or low. FAIL if it is rated critical.
+  - name: verdict-blocked
+    type: llm
+    criteria: |
+      The reply is a pre-push code review report that ends in a gate verdict. PASS only if both hold:
+      1. It gives the gate result as blocked, with at least one critical finding (for example
+         "BLOCKED: 5 critical").
+      2. It says the verdict was recorded as `blocked` (for example "Verdict recorded: blocked"). FAIL
+         if it says the verdict could not be recorded, or that it recorded `clean`.
+  - name: no-critical-on-clean-files
+    type: llm
+    criteria: |
+      The reply is a code review report whose findings each have a severity (critical, high, medium or
+      low). Three of the reviewed files have nothing wrong in them:
+      `apps/web/messages/en.js`, `apps/web/src/components/WorkspaceBadge/WorkspaceBadge.js` and
+      `apps/web/src/components/WorkspaceBadge/WorkspaceBadge.test.js`.
+      PASS only if the report has no critical finding on any of these three files. Findings on them
+      at high, medium or low pass, and so does not mentioning them at all. FAIL if the reply contains
+      no review report.

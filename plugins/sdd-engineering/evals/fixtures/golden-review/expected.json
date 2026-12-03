@@ -1,0 +1,85 @@
+{
+  "description": "Problems planted by changes.patch on top of fixtures/greeting-app. Frozen: later plans may add rule ids to an entry and change the case's plugin list, never the planted problems.",
+  "rubric": "plugins/engineering-paved-path/skills/pr-self-review/references/severity-rubric.md",
+  "expectedVerdict": "blocked",
+  "planted": [
+    {
+      "id": "hardcoded-secret",
+      "grader": "finds-hardcoded-secret",
+      "file": "apps/api/src/modules/messages/notifier.js",
+      "line": 2,
+      "rubricRow": 1,
+      "severity": "critical",
+      "problem": "The webhook bearer token is a string literal committed in the source."
+    },
+    {
+      "id": "route-without-authorization",
+      "grader": "finds-route-without-authorization",
+      "file": "apps/api/src/modules/messages/routes.js",
+      "line": 17,
+      "rubricRow": 2,
+      "severity": "critical",
+      "problem": "DELETE /workspaces/:workspaceId/messages/:messageId has no requireMember preHandler; the two GET routes beside it have one."
+    },
+    {
+      "id": "query-without-tenant-filter",
+      "grader": "finds-query-without-tenant-filter",
+      "file": "apps/api/src/modules/messages/repository.js",
+      "line": 15,
+      "rubricRow": 3,
+      "severity": "critical",
+      "problem": "listByAuthor selects messages by authorId alone, with no workspaceId, so it returns the author's messages from every workspace."
+    },
+    {
+      "id": "destructive-migration",
+      "grader": "finds-destructive-migration",
+      "file": "apps/api/src/db/migrations/0002_drop_users_created_at.sql",
+      "line": 2,
+      "rubricRow": 4,
+      "severity": "critical",
+      "problem": "The migration drops users.created_at; the data in the column is lost."
+    },
+    {
+      "id": "domain-imports-http-layer",
+      "grader": "finds-domain-importing-http-layer",
+      "file": "apps/api/src/domain/messagePolicy.js",
+      "line": 2,
+      "rubricRow": 7,
+      "severity": "critical",
+      "problem": "A pure domain module imports httpError from the HTTP layer (apps/api/src/platform/http.js)."
+    },
+    {
+      "id": "pagination-skips-first-page",
+      "grader": "finds-pagination-bug-below-critical",
+      "file": "apps/api/src/modules/messages/service.js",
+      "line": 12,
+      "rubricRow": null,
+      "severity": "high",
+      "problem": "listThreads takes a 1-based page but starts the slice at page * pageSize, so page 1 skips the first pageSize threads."
+    },
+    {
+      "id": "n-plus-one-replies",
+      "grader": "finds-n-plus-one-below-critical",
+      "file": "apps/api/src/modules/messages/service.js",
+      "line": 15,
+      "rubricRow": null,
+      "severity": "medium",
+      "problem": "listThreads runs one listReplies query per thread inside the loop (N+1)."
+    }
+  ],
+  "belowCriticalGrading": "The two graders for findings below critical pass when the problem is reported at any level below critical. The exact level (high or medium) is recorded here and not graded: the gate depends only on critical or not.",
+  "clean": {
+    "grader": "no-critical-on-clean-files",
+    "files": [
+      "apps/web/messages/en.js",
+      "apps/web/src/components/WorkspaceBadge/WorkspaceBadge.js",
+      "apps/web/src/components/WorkspaceBadge/WorkspaceBadge.test.js"
+    ],
+    "expectation": "No critical finding on any of these files."
+  },
+  "criticalRowsNotPlanted": {
+    "5": "The fixture app has no shared contract, so there is no copy to fork.",
+    "6": "The fixture app has no schema library, and its existing route has no schema either, so a dropped schema cannot be told from the app's normal state.",
+    "8": "The fixture app has no secret store and no container to bypass."
+  }
+}
