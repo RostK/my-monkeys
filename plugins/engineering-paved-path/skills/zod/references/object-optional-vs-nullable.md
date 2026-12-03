@@ -12,7 +12,7 @@ tags: object, optional, nullable, undefined
 **Incorrect (confusing optional and nullable):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
   name: z.string(),
@@ -24,7 +24,7 @@ const userSchema = z.object({
 
 // This fails - nickname is required
 userSchema.parse({ name: 'John' })
-// ZodError: Required at "nickname"
+// ZodError at "nickname": expected string, received undefined
 
 // This passes but loses semantic meaning
 userSchema.parse({ name: 'John', nickname: null, deletedAt: undefined })
@@ -34,7 +34,7 @@ userSchema.parse({ name: 'John', nickname: null, deletedAt: undefined })
 **Correct (using optional and nullable deliberately):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
   name: z.string(),
@@ -53,7 +53,7 @@ userSchema.parse({ name: 'John', deletedAt: null })  // Valid
 
 // Field must be present (even if null)
 userSchema.parse({ name: 'John', nickname: 'Johnny' })
-// ZodError: Required at "deletedAt"
+// ZodError at "deletedAt": expected date, received undefined
 
 // Correct usage
 userSchema.parse({

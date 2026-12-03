@@ -12,7 +12,7 @@ Validating large arrays (thousands of items) can become a performance bottleneck
 **Baseline performance:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const itemSchema = z.object({
   id: z.string(),
@@ -29,7 +29,7 @@ arraySchema.parse(largeArray)
 **Early exit on first error:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 function validateArrayFastFail<T>(
   schema: z.ZodType<T>,
@@ -58,14 +58,14 @@ function validateSample<T>(
   schema: z.ZodType<T>,
   items: unknown[],
   sampleSize: number = 100
-): { valid: boolean; sampleErrors?: z.ZodIssue[] } {
+): { valid: boolean; sampleErrors?: z.core.$ZodIssue[] } {
   // Validate random sample
   const indices = new Set<number>()
   while (indices.size < Math.min(sampleSize, items.length)) {
     indices.add(Math.floor(Math.random() * items.length))
   }
 
-  const errors: z.ZodIssue[] = []
+  const errors: z.core.$ZodIssue[] = []
 
   for (const i of indices) {
     const result = schema.safeParse(items[i])
@@ -91,9 +91,9 @@ async function validateInBatches<T>(
   items: unknown[],
   batchSize: number = 1000,
   onProgress?: (percent: number) => void
-): Promise<z.SafeParseReturnType<unknown, T[]>> {
+): Promise<{ success: true; data: T[] } | { success: false; error: z.ZodError }> {
   const validated: T[] = []
-  const errors: z.ZodIssue[] = []
+  const errors: z.core.$ZodIssue[] = []
 
   for (let i = 0; i < items.length; i += batchSize) {
     const batch = items.slice(i, i + batchSize)

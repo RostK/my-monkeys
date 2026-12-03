@@ -12,11 +12,11 @@ When incoming data needs normalization before validation (trimming whitespace, p
 **Incorrect (validation fails on unnormalized data):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   config: z.object({
     theme: z.string(),
   }),
@@ -30,13 +30,13 @@ const formData = {
 }
 
 userSchema.parse(formData)
-// ZodError: Expected object, received string at "config"
+// ZodError at "config": expected object, received string
 ```
 
 **Correct (using preprocess):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Preprocess normalizes before validation
 const trimmedString = z.preprocess(
@@ -46,7 +46,7 @@ const trimmedString = z.preprocess(
 
 const lowercaseEmail = z.preprocess(
   (val) => (typeof val === 'string' ? val.toLowerCase().trim() : val),
-  z.string().email()
+  z.email()
 )
 
 const jsonObject = z.preprocess(

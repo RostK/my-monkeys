@@ -7,12 +7,12 @@ tags: compose, lazy, recursive, trees
 
 ## Use z.lazy() for Recursive Schemas
 
-TypeScript can't infer recursive Zod schema types automatically. Use `z.lazy()` to defer schema evaluation and manually provide the type annotation. This enables tree structures, nested comments, and other self-referential data.
+A schema cannot reference itself before it is defined. Use `z.lazy()` to defer schema evaluation and manually provide the type annotation. This enables tree structures, nested comments, and other self-referential data. For recursive object keys, Zod 4 also accepts a getter, which keeps type inference (see below).
 
 **Incorrect (direct self-reference):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // This fails - categorySchema used before it's defined
 const categorySchema = z.object({
@@ -25,7 +25,7 @@ const categorySchema = z.object({
 **Correct (using z.lazy with type annotation):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Define the type manually
 interface Category {
@@ -98,9 +98,27 @@ interface MenuItem {
 
 const menuItemSchema: z.ZodType<MenuItem> = z.object({
   label: z.string(),
-  href: z.string().url().optional(),
+  href: z.url().optional(),
   children: z.lazy(() => z.array(menuItemSchema)).optional(),
 })
+```
+
+**Getter syntax for recursive object keys:**
+
+```typescript
+// A getter defers the reference the same way, and the type is inferred
+const categorySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  get children() {
+    return z.array(categorySchema)
+  },
+})
+
+type Category = z.infer<typeof categorySchema>
+// { id: string; name: string; children: Category[] }
+
+// If TypeScript reports a circularity error, annotate the getter's return type
 ```
 
 **JSON Schema (any valid JSON):**
@@ -121,9 +139,11 @@ const jsonValueSchema: z.ZodType<JSONValue> = z.lazy(() =>
     z.boolean(),
     z.null(),
     z.array(jsonValueSchema),
-    z.record(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
   ])
 )
+
+// Built in: z.json() returns this schema
 ```
 
 **Performance consideration:**
@@ -138,6 +158,7 @@ const jsonValueSchema: z.ZodType<JSONValue> = z.lazy(() =>
 
 **When NOT to use this pattern:**
 - Non-recursive schemas (lazy adds unnecessary indirection)
+- Recursive object keys where the getter syntax infers the type for you
 - When you can flatten the structure instead
 
 Reference: [Zod API - Recursive Types](https://zod.dev/api#recursive-types)

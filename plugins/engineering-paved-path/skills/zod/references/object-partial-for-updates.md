@@ -12,12 +12,12 @@ When handling PATCH/PUT updates, you need a schema where all fields are optional
 **Incorrect (duplicating schemas):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Base schema
 const userSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   age: z.number().int().positive(),
   role: z.enum(['admin', 'user']),
 })
@@ -25,7 +25,7 @@ const userSchema = z.object({
 // Manually duplicated for updates - will drift!
 const updateUserSchema = z.object({
   name: z.string().min(1).optional(),
-  email: z.string().email().optional(),
+  email: z.email().optional(),
   age: z.number().int().positive().optional(),
   // Forgot to add role - schemas out of sync!
 })
@@ -37,12 +37,12 @@ const updateUserSchema = z.object({
 **Correct (using partial):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Base schema - single source of truth
 const userSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   age: z.number().int().positive(),
   role: z.enum(['admin', 'user']),
 })
@@ -75,7 +75,7 @@ type UpdateUser = z.infer<typeof updateUserSchema>
 // age and role still required
 ```
 
-**Deep partial for nested objects:**
+**Partial for nested objects:**
 
 ```typescript
 const addressSchema = z.object({
@@ -94,8 +94,10 @@ const shallowPartial = userSchema.partial()
 // { name?: string; address?: { street: string; city: string; country: string } }
 // If address is provided, all its fields are still required!
 
-// Use deepPartial for nested optionality
-const deepPartialSchema = userSchema.deepPartial()
+// There is no one-call deep version: apply .partial() at each level that needs it
+const nestedPartialSchema = userSchema
+  .extend({ address: addressSchema.partial() })
+  .partial()
 // { name?: string; address?: { street?: string; city?: string; country?: string } }
 ```
 
@@ -103,9 +105,9 @@ const deepPartialSchema = userSchema.deepPartial()
 
 ```typescript
 const baseSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   createdAt: z.date(),
 })
 

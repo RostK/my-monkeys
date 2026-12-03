@@ -12,7 +12,7 @@ tags: refine, transform, coerce, conversion
 **Purpose of each method:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // coerce: Convert type BEFORE validation
 // Input: unknown -> Output: validated type
@@ -40,12 +40,12 @@ const schema = z.number().transform((n) => {
 **Correct (using appropriate method):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // VALIDATION: Use refine - returns boolean, data unchanged
 const positiveNumber = z.number().refine(
   (n) => n > 0,
-  { message: 'Must be positive' }
+  { error: 'Must be positive' }
 )
 
 positiveNumber.parse(5)  // 5
@@ -70,7 +70,7 @@ coercedNumber.parse(42)  // 42 (already number)
 // Input: string -> Coerce to number -> Validate positive -> Transform to dollars
 const priceSchema = z.coerce
   .number()
-  .refine((n) => n >= 0, 'Price cannot be negative')
+  .refine((n) => n >= 0, { error: 'Price cannot be negative' })
   .transform((cents) => `$${(cents / 100).toFixed(2)}`)
 
 priceSchema.parse('1999')  // "$19.99"
@@ -100,6 +100,6 @@ const schema = z
 
 **When NOT to use this pattern:**
 - Simple type coercion: use `z.coerce.*`
-- Simple validation: use built-in methods like `.min()`, `.email()`
+- Simple validation: use built-ins like `.min()` and `z.email()`
 
 Reference: [Zod API - transform](https://zod.dev/api#transform)

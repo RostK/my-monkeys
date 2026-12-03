@@ -12,7 +12,7 @@ Zod 4 uses JIT (Just-In-Time) compilation to speed up repeated parsing, but this
 **Incorrect (schema creation in hot path):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 async function validateBatch(items: unknown[]) {
   const results = []
@@ -36,7 +36,7 @@ async function validateBatch(items: unknown[]) {
 **Correct (pre-created schema):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Schema created ONCE
 const itemSchema = z.object({
@@ -55,7 +55,7 @@ async function validateBatch(items: unknown[]) {
 **Dynamic schemas with caching:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Cache for dynamically-configured schemas
 const schemaCache = new WeakMap<object, z.ZodType>()
@@ -83,19 +83,19 @@ function getSchemaForConfig(config: { fields: string[] }) {
 **Lazy schema creation:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Schema created only when first used
-let _userSchema: z.ZodObject<any> | null = null
+let _userSchema: z.ZodObject | null = null
 
 function getUserSchema() {
   if (!_userSchema) {
     _userSchema = z.object({
-      id: z.string().uuid(),
-      email: z.string().email(),
+      id: z.uuid(),
+      email: z.email(),
       profile: z.object({
         name: z.string(),
-        avatar: z.string().url().optional(),
+        avatar: z.url().optional(),
       }),
     })
   }

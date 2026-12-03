@@ -12,14 +12,14 @@ When using `.refine()` on object schemas for cross-field validation, add a `path
 **Incorrect (error at object level):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const formSchema = z.object({
   password: z.string().min(8),
   confirmPassword: z.string(),
 }).refine(
   (data) => data.password === data.confirmPassword,
-  { message: 'Passwords do not match' }  // No path specified
+  { error: 'Passwords do not match' }  // No path specified
 )
 
 const result = formSchema.safeParse({
@@ -28,7 +28,7 @@ const result = formSchema.safeParse({
 })
 
 if (!result.success) {
-  const flattened = result.error.flatten()
+  const flattened = z.flattenError(result.error)
   // {
   //   formErrors: ['Passwords do not match'],  // At form level!
   //   fieldErrors: {}  // Empty - no field association
@@ -41,7 +41,7 @@ if (!result.success) {
 **Correct (error with path):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const formSchema = z.object({
   password: z.string().min(8),
@@ -49,7 +49,7 @@ const formSchema = z.object({
 }).refine(
   (data) => data.password === data.confirmPassword,
   {
-    message: 'Passwords do not match',
+    error: 'Passwords do not match',
     path: ['confirmPassword'],  // Error appears on this field
   }
 )
@@ -60,7 +60,7 @@ const result = formSchema.safeParse({
 })
 
 if (!result.success) {
-  const flattened = result.error.flatten()
+  const flattened = z.flattenError(result.error)
   // {
   //   formErrors: [],
   //   fieldErrors: {
@@ -82,21 +82,21 @@ const dateRangeSchema = z.object({
   maxDays: z.number().optional(),
 }).refine(
   (data) => data.endDate >= data.startDate,
-  { message: 'End date must be after start date', path: ['endDate'] }
+  { error: 'End date must be after start date', path: ['endDate'] }
 ).refine(
   (data) => {
     if (!data.minDays) return true
     const days = (data.endDate.getTime() - data.startDate.getTime()) / 86400000
     return days >= data.minDays
   },
-  { message: 'Date range is too short', path: ['endDate'] }
+  { error: 'Date range is too short', path: ['endDate'] }
 ).refine(
   (data) => {
     if (!data.maxDays) return true
     const days = (data.endDate.getTime() - data.startDate.getTime()) / 86400000
     return days <= data.maxDays
   },
-  { message: 'Date range is too long', path: ['endDate'] }
+  { error: 'Date range is too long', path: ['endDate'] }
 )
 ```
 
@@ -118,14 +118,14 @@ const orderSchema = z.object({
     // If sameAsBilling but addresses differ, show errors on shipping
     if (data.shippingAddress.street !== data.billingAddress.street) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Must match billing address',
-        path: ['shippingAddress', 'street'],  // Nested path
+        path: ['shippingAddress', 'street'],  // Nested path, relative to the refined object
       })
     }
     if (data.shippingAddress.city !== data.billingAddress.city) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Must match billing address',
         path: ['shippingAddress', 'city'],
       })

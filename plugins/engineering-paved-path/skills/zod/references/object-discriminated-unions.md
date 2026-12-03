@@ -12,7 +12,7 @@ When a field's type depends on another field's value (e.g., `type: 'success'` me
 **Incorrect (regular union - no automatic narrowing):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const successSchema = z.object({
   type: z.literal('success'),
@@ -21,7 +21,7 @@ const successSchema = z.object({
 
 const errorSchema = z.object({
   type: z.literal('error'),
-  message: z.string(),
+  reason: z.string(),
 })
 
 // Regular union - Zod tries each option in order
@@ -41,7 +41,7 @@ function handleResponse(response: Response) {
 **Correct (discriminated union):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const successSchema = z.object({
   type: z.literal('success'),
@@ -50,7 +50,7 @@ const successSchema = z.object({
 
 const errorSchema = z.object({
   type: z.literal('error'),
-  message: z.string(),
+  reason: z.string(),
 })
 
 // Discriminated union - Zod uses 'type' field for O(1) dispatch
@@ -66,7 +66,7 @@ function handleResponse(response: Response) {
   if (response.type === 'success') {
     response.data.id  // Works - TypeScript knows data exists
   } else {
-    response.message  // Works - TypeScript knows message exists
+    response.reason  // Works - TypeScript knows reason exists
   }
 }
 ```
@@ -90,7 +90,7 @@ const event = z.discriminatedUnion('type', [
 
 // Database records with polymorphic types
 const notification = z.discriminatedUnion('channel', [
-  z.object({ channel: z.literal('email'), address: z.string().email() }),
+  z.object({ channel: z.literal('email'), address: z.email() }),
   z.object({ channel: z.literal('sms'), phoneNumber: z.string() }),
   z.object({ channel: z.literal('push'), deviceToken: z.string() }),
 ])

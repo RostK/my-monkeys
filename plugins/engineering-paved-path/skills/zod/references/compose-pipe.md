@@ -12,15 +12,15 @@ When data needs to pass through multiple validation stages (coerce string to num
 **Incorrect (unclear transformation chain):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // All transforms in one long chain - hard to understand stages
 const priceSchema = z
   .string()
   .transform((s) => parseFloat(s.replace(/[$,]/g, '')))
-  .refine((n) => !isNaN(n), 'Invalid number')
-  .refine((n) => n >= 0, 'Must be positive')
-  .refine((n) => n <= 1000000, 'Too large')
+  .refine((n) => !isNaN(n), { error: 'Invalid number' })
+  .refine((n) => n >= 0, { error: 'Must be positive' })
+  .refine((n) => n <= 1000000, { error: 'Too large' })
   .transform((n) => Math.round(n * 100))
 
 // What type is n at each stage? Hard to tell
@@ -29,18 +29,22 @@ const priceSchema = z
 **Correct (using pipe for clear stages):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Stage 1: Coerce string to number
-const parsePrice = z.string().transform((s) => {
+const parsePrice = z.string().transform((s, ctx) => {
   const cleaned = s.replace(/[$,]/g, '')
   const parsed = parseFloat(cleaned)
-  if (isNaN(parsed)) throw new Error('Invalid number')
+  if (isNaN(parsed)) {
+    // Report an issue instead of throwing - thrown errors are not caught by Zod
+    ctx.issues.push({ code: 'custom', message: 'Invalid number', input: s })
+    return z.NEVER
+  }
   return parsed
 })
 
 // Stage 2: Validate number constraints
-const validPrice = z.number().min(0, 'Must be positive').max(1000000, 'Too large')
+const validPrice = z.number().min(0, { error: 'Must be positive' }).max(1000000, { error: 'Too large' })
 
 // Stage 3: Transform to cents
 const centsPrice = z.number().transform((n) => Math.round(n * 100))
@@ -57,13 +61,14 @@ const priceSchema = parsePrice.pipe(validPrice).pipe(centsPrice)
 **Coercion with validation:**
 
 ```typescript
-// Without pipe - validation runs on raw input
-const schema1 = z.coerce.number().min(1)
-schema1.parse('')  // Passes! Empty string coerces to 0, but then... wait, 0 < 1
+// Without pipe - coercion accepts any input, so there is no check on the raw string
+const schema1 = z.coerce.number().min(0)
+schema1.parse('')  // Passes! Empty string coerces to 0
 
-// With pipe - validation runs on coerced value
-const schema2 = z.coerce.number().pipe(z.number().min(1))
-schema2.parse('')  // Fails correctly: 0 is less than 1
+// With pipe - stage 1 validates the raw string, stage 2 coerces and validates the number
+const schema2 = z.string().min(1).pipe(z.coerce.number().min(0))
+schema2.parse('')  // Fails correctly: the empty string never reaches coercion
+schema2.parse('42')  // 42
 ```
 
 **Complex data transformation:**
@@ -77,7 +82,7 @@ const emailArraySchema = z
   // Stage 1: Split CSV
   .transform((s) => s.split(',').map((e) => e.trim()))
   // Stage 2: Validate as email array
-  .pipe(z.array(z.string().email()))
+  .pipe(z.array(z.email()))
   // Stage 3: Transform to objects
   .pipe(
     z.array(z.string()).transform((emails) =>

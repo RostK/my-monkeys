@@ -12,7 +12,7 @@ When parsing data that might have some invalid fields but you want to accept wha
 **Incorrect (all-or-nothing parsing):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userPrefsSchema = z.object({
   theme: z.enum(['light', 'dark']),
@@ -30,14 +30,14 @@ const stored = {
 }
 
 userPrefsSchema.parse(stored)
-// ZodError: Invalid enum value at "theme"
+// ZodError: invalid option at "theme"
 // User loses ALL their preferences because one field is bad
 ```
 
 **Correct (fault-tolerant with catch):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userPrefsSchema = z.object({
   theme: z.enum(['light', 'dark']).catch('light'),
@@ -86,7 +86,7 @@ const productSchema = z.object({
   // Legacy field that might be missing or wrong format
   legacyCode: z.string().catch('UNKNOWN'),
   // External data that might be malformed
-  metadata: z.record(z.string()).catch({}),
+  metadata: z.record(z.string(), z.string()).catch({}),
 })
 
 // API returns partial data
@@ -123,8 +123,7 @@ z.string().catch('fallback')
 
 ```typescript
 // Catch only specific validation failures
-const schema = z.string()
-  .email()
+const schema = z.email()
   .catch('invalid@example.com')  // Fallback if not valid email
 
 // Chain for complex defaults

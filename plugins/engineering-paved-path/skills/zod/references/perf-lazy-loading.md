@@ -50,7 +50,7 @@ async function handleAnalyticsData(data: unknown) {
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { z } from 'zod'
+import type * as z from "zod"
 
 export default function ReportsPage() {
   const [schema, setSchema] = useState<z.ZodType | null>(null)
@@ -72,7 +72,7 @@ export default function ReportsPage() {
 
 ```typescript
 // schemas/reports.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 export const reportsSchema = z.object({
   // Large complex schema
