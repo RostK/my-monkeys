@@ -5,6 +5,8 @@ metadata:
   tags: fastify, nodejs, typescript, backend, api, server, http
 ---
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 ## When to use
 
 Use this skill when you need to:

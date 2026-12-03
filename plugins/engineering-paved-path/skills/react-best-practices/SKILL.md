@@ -5,6 +5,8 @@ description: "Modern React best practices and anti-pattern catalog (2025-26). Us
 
 # React Best Practices & Anti-Patterns
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 Modern React conventions (2025-26). Covers what to do and what to avoid. For code examples, see [examples.md](examples.md).
 
 ## Severity Levels

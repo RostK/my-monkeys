@@ -5,6 +5,8 @@ description: Use this skill when designing or reviewing a PostgreSQL-specific sc
 
 # PostgreSQL Table Design
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 ## Core Rules
 
 - Define a **PRIMARY KEY** for reference tables (users, orders, etc.). Not always needed for time-series/event/log data. When used, prefer `BIGINT GENERATED ALWAYS AS IDENTITY`; use `UUID` only when global uniqueness/opacity is needed.
