@@ -61,6 +61,18 @@ test('parseSkillEvals turns each eval into a case with one llm grader per expect
   assert.match(cases[0].graders[1].criteria, /Do the thing\.[\s\S]*Does B/);
 });
 
+test('parseSkillEvals appends an eval\'s own regex graders after the expectations', () => {
+  const [c] = parseSkillEvals(JSON.stringify({
+    skill_name: 'demo',
+    evals: [{ id: 0, name: 'first', prompt: 'Where does it go?', expectations: ['Does A'],
+      graders: [{ name: 'names-ports-dir', type: 'regex', pattern: 'core/ports/' }] }],
+  }));
+  assert.deepEqual(c.graders.map((g) => [g.name, g.type]), [['expectation-1', 'llm'], ['names-ports-dir', 'regex']]);
+  const grade = (answer) => gradeDeterministic(c.graders[1], { calls: new Map(), answer, workspace: '.' }).ok;
+  assert.equal(grade('Put the port in packages/core/ports/slack.port.ts'), true);
+  assert.equal(grade('Put the port in adapters.ts'), false);
+});
+
 test('readTrace takes the answer, the cost and the model ids from the trace', () => {
   const trace = [
     line({ type: 'system', subtype: 'init', model: 'claude-main-1', claude_code_version: '9.9.9' }),
