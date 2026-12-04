@@ -37,8 +37,10 @@
 // neither read nor written.
 //
 // Matching: a gated command matches only at a command position (see
-// COMMAND_POSITION). `git push` inside an argument, or handed as a string to
-// another shell (`bash -c "git push"`), is not gated: a guardrail, not a lock.
+// COMMAND_POSITION), with git's own options allowed before the subcommand
+// (`git -C <dir> push`). `git push` inside an argument, handed as a string to
+// another shell (`bash -c "git push"`), or run through a wrapper (`sudo`, `env`,
+// `xargs`) is not gated: a guardrail, not a lock.
 //
 // Fail-open: any unexpected error of the hook's own exits 0, so a hook bug never
 // hard-bricks pushing.
@@ -57,8 +59,20 @@ const DEFAULT_MODE = "enforce";
 // (`;`, `&`, `&&`, `|`, `||`, `(`, `$(`, a backtick, a newline), then optional
 // whitespace, then any number of NAME=value assignments.
 // Kept as one constant: the configurable gated list (SPEC-04) reuses it.
+// After the separator, shell words that are themselves followed by a command may
+// stand before it: `then`, `do`, `else`, `time`, `!` and `{` (as in
+// `if ok; then git push; fi` or `{ git push; }`). They count only at a command
+// position, so the same words inside an argument change nothing.
 const COMMAND_POSITION =
-  "(?:^|\\$\\(|[;&|(`\\n])\\s*(?:[A-Za-z_][A-Za-z0-9_]*=(?:\"[^\"]*\"|'[^']*'|[^\\s\"'])*\\s+)*";
+  "(?:^|\\$\\(|[;&|(`\\n])\\s*(?:(?:then|do|else|time|!|\\{)\\s+)*" +
+  "(?:[A-Za-z_][A-Za-z0-9_]*=(?:\"[^\"]*\"|'[^']*'|[^\\s\"'])*\\s+)*";
+
+// git's own options may sit between `git` and the subcommand: `git -C <dir> push`,
+// `git -c key=value push`, `git --no-pager push`. The ones listed by name take
+// their value as a separate word; any other word starting with `-` is one option.
+const GIT_GLOBAL_OPTIONS =
+  "(?:\\s+(?:(?:-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--config-env)\\s+" +
+  "(?:\"[^\"]*\"|'[^']*'|\\S+)|-\\S+))*";
 
 // Outbound commands that must not ship un-reviewed code, as token lists.
 const GATED_COMMANDS = [
@@ -66,9 +80,10 @@ const GATED_COMMANDS = [
   ["gh", "pr", "create"],
   ["gh", "pr", "merge"],
 ];
-const GATED = GATED_COMMANDS.map(
-  (tokens) => new RegExp(COMMAND_POSITION + tokens.join("\\s+") + "\\b"),
-);
+const GATED = GATED_COMMANDS.map(([program, ...rest]) => {
+  const options = program === "git" ? GIT_GLOBAL_OPTIONS : "";
+  return new RegExp(COMMAND_POSITION + [program + options, ...rest].join("\\s+") + "\\b");
+});
 
 /** The mode and, when the variable holds an unrecognised value, that value. */
 function readMode() {

@@ -4,6 +4,62 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**BREAKING: `git push`, `gh pr create` and `gh pr merge` are now denied on an un-reviewed, stale or
+blocked diff.** The push gate was documented in 1.x but never registered, so it never ran. It is now
+registered for the `Bash` and `PowerShell` tools and its default mode is `enforce`. To get the old
+behaviour back, set `PR_SELF_REVIEW_GATE=off` in the environment Claude Code is started with; set
+`PR_SELF_REVIEW_GATE=ask` to be asked instead of denied. A headless or automated session (`claude -p`
+in CI, a bot that pushes) has no one to run the review and must set `off`.
+
+This is the draft of the `[2.0.0]` entry (SPEC-03 AC-29). The release renames the heading, adds the
+date and removes this sentence.
+
+### Changed
+- **Push gate (`pr-self-review`).**
+  - Three modes through `PR_SELF_REVIEW_GATE`: `enforce` (default), `ask`, `off`. An unrecognised
+    value behaves as `enforce`. A prefix on the command itself (`PR_SELF_REVIEW_GATE=off git push`)
+    has no effect; the variable is read from the environment Claude Code was started with.
+  - The reviewed scope is identified by content, not by diff text. Committing reviewed changes
+    unchanged keeps the review valid; any content change makes it stale.
+  - The base is `PR_SELF_REVIEW_BASE` when set, otherwise the first of `main`, `origin/main` and the
+    remote's default branch that exists. When none exists the gate says so instead of allowing.
+  - The verdict is stored at `<git-dir>/claude/pr-self-review-state.json`, one per worktree, and
+    nothing is written in the working tree. A `.claude/.pr-self-review-state.json` left by 1.x is no
+    longer read and can be deleted.
+  - A gated command matches only where a shell would run it: at the start, after a separator, after
+    `then` / `do` / `else` / `{`, and with git's own options before the subcommand
+    (`git -C <dir> push`). `git push` inside a commit message or another argument no longer matches.
+  - `record` refuses a verdict or a critical count it cannot read, instead of storing it as clean.
+- **Project instructions win.** Every skill now opens with the same line: `CLAUDE.md`, `AGENTS.md`
+  and `.claude/rules/` win on conflict, and the skill fills gaps. `pr-self-review` reads them before
+  routing, and a finding that contradicts an applicable project rule is not a finding. A leaked
+  secret and an endpoint missing authorization stay critical whatever a project rule says.
+- **`zod` targets Zod 4.** Every rule and example uses the Zod 4 API. Code written for Zod 3 is
+  mapped in `references/migrating-from-zod-3.md`.
+- **`security` teaches a stack-neutral method.** Stack-specific code moved to three example files:
+  Express with MongoDB and JWT, Fastify with Drizzle and Postgres, and Next.js App Router.
+- **`onion-architecture` states the pattern by role** (composition root, port, adapter, repository,
+  tenant key). One application's file layout is now a worked example, not the rule. A barrel file is
+  no longer required for module registration.
+- **`frontend-ui-architecture`** presents the per-feature entry file as an option, and defers to a
+  project rule that forbids barrel files.
+
+### Fixed
+- `security`, Express example: the stored upload extension comes from the validated file type, not
+  from the client's filename; `jwt.verify` pins the accepted algorithm; token claims carry no
+  personal data.
+- `zod`: two examples that did not type-check, and several statements that were wrong for Zod 4.
+
+### Known limits
+- A command run through a wrapper (`sudo git push`, `bash -c "git push"`, `xargs`) is not gated. The
+  gate is a guardrail, not a lock.
+- Work committed directly on the base branch is not gated: with `main` as the base, a commit on
+  `main` is already part of the base. Work on a branch, or set `PR_SELF_REVIEW_BASE=origin/main`.
+- There is no per-finding waiver. A critical the team accepts still blocks in `enforce`; use `ask`.
+- With `git -C <dir> push`, the review that counts is the one recorded for the project directory.
+
 ## [1.0.1] - 2026-10-21
 
 ### Fixed
