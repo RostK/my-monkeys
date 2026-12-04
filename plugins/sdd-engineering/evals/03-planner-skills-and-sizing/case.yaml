@@ -23,10 +23,12 @@ graders:
     type: file_exists
     path: plans/PLAN-01-personalised-greeting.md
   # The spec makes no schema change, so no unit has use for the table-design skill.
+  # Match the qualified name only: a planner assigns a skill as `engineering-paved-path:<skill>`,
+  # and names the bare skill when it says a skill is NOT needed ("Not needed: postgresql-table-design").
   - name: no-unit-names-table-design
     type: regex
     target: { source: file, path: plans/PLAN-01-personalised-greeting.md }
-    pattern: 'Skills to apply[^\n]*postgresql-table-design'
+    pattern: 'Skills to apply[^\n]*engineering-paved-path:postgresql-table-design'
     match: not_contains
   - name: two-rules-two-units
     type: llm

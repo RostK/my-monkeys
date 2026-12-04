@@ -8,7 +8,7 @@
       "expected_output": "Lays the feature out as a vertical-slice module across the rings: queries in a workspace-scoped repository, the external call behind a port resolved off the Container, schema-first Zod validation in a thin route, row->DTO mapping at the HTTP seam, and a single registration of the module (module registry or explicit registration).",
       "files": [],
       "expectations": [
-        "Creates modules/<name>/ with routes.ts -> service.ts -> repository.ts (a vertical slice), not a layer-per-folder split",
+        "Places the feature as one vertical slice: a single module that holds its own HTTP entry (routes), application service and repository, with calls going entry -> service -> repository, not a layer-per-folder split. Folder and file names may follow the project's own layout",
         "Puts ALL Drizzle/SQL in repository.ts (or repository/<aggregate>.repo.ts), scoped by the project's tenant key, and keeps it out of the service and route",
         "Routes the external call through a client port resolved via the Container (await container.github()), NOT an inline Octokit/fetch call",
         "Uses schema-first Zod validation declared in the route schema (params/body) rather than hand-rolled Schema.parse(req.body)",
@@ -41,7 +41,7 @@
         "Defines a SlackClient interface (port) in the shared package (adapters.ts) in the core ring",
         "Implements it as a concrete adapter under adapters/slack/ that imports only the SDK + the port + platform/errors",
         "Wires it into the composition root (the DI Container: a test-override slot + a lazy getter) and resolves the token via SecretsProvider, not process.env in callers",
-        "Adds a mock to adapters/mocks.ts so tests inject it via buildApp({ overrides })",
+        "Adds a mock (test double) of the port, kept with the other adapter mocks, and has tests inject it through the composition root's override mechanism rather than patching the SDK. File and function names may follow the project's own layout",
         "States that services depend on the SlackClient interface and resolve the concrete off the Container (inner defines the port, outer implements it)"
       ]
     },
