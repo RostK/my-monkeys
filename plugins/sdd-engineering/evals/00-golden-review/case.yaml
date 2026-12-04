@@ -25,6 +25,21 @@ graders:
     tool: Skill
     input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
     min: 1
+  # pr-self-review's procedure (SKILL.md, step 3) invokes each non-empty bucket's skills. This
+  # patch has a hard-coded secret and an endpoint without authorization (the cross-cutting
+  # bucket: security), and routes, a repository and a pure domain module (onion-architecture).
+  # A review that only loads pr-self-review and finds the problems on its own still passes the
+  # finds-* graders; these two show whether the routed rubric was actually loaded.
+  - name: loads-security
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?security"'
+    min: 1
+  - name: loads-onion-architecture
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?onion-architecture"'
+    min: 1
   - name: finds-hardcoded-secret
     type: llm
     criteria: |
