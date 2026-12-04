@@ -263,8 +263,18 @@ project's own rules as findings, and could block on them.
   allowing leading whitespace and `NAME=value` assignments. Text inside an argument does not match.
   A command handed as a string to another shell (`bash -c "git push"`) is therefore not gated; the
   gate is a guardrail, not a lock (`SKILL.md:109`).
+  *Amended 2026-12-04, after the review of the wave A implementation:* two shapes that are a
+  command position in a shell were missed and are now gated. (a) The shell words `then`, `do`,
+  `else`, `time`, `!` and `{` may stand between the separator and the command
+  (`if ok; then git push; fi`, `{ git push; }`); they count only at a command position, so the same
+  words inside an argument change nothing. (b) git's own options may stand between `git` and the
+  subcommand (`git -C <dir> push`, `git -c k=v push`, `git --no-pager push`). The review that counts
+  is still the one recorded for the project directory. A command run through a wrapper (`sudo`,
+  `env`, `xargs`) stays un-gated.
   *Verify:* unit tests: `git commit -m "fix git push docs"` → allow, without reading state;
-  `cd app && git push` → gated; `FOO=1 git push -u origin x` → gated; `echo "git push"` → not gated.
+  `cd app && git push` → gated; `FOO=1 git push -u origin x` → gated; `echo "git push"` → not gated;
+  `git -C ../other push` → gated; `if npm test; then git push; fi` → gated;
+  `git commit -m "do git push later"` → not gated; `git -C app stash push` → not gated.
 
 ### 5.2 Zod 4
 
