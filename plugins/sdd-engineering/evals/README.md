@@ -62,7 +62,10 @@ Runner options: `--model <id>` sets the main-thread model (without it, your logi
 `--out <file>` writes pass or fail per case, run and grader as JSON, with the model ids read from
 the traces; `--keep` leaves the workspace and trace. A path ending in `.json` is a skill's
 skill-creator `evals.json`: each eval runs in an empty repository with the skill's plugin loaded,
-and each expectation is graded as an `llm` grader. Set `CLAUDE_BIN` if `claude` is not on `PATH`.
+and each expectation is graded as an `llm` grader. An eval may add `graders` (deterministic, in the
+`case.yaml` shape) and a `scaffold`: a bash script, relative to the `evals.json`, that runs in that
+empty repository before the prompt is sent, so a scenario about "this diff" has a real one (see
+`pr-self-review/evals/scaffolds/`). Set `CLAUDE_BIN` if `claude` is not on `PATH`.
 The runner's own tests: `npm run test:evals-runner`.
 
 **Cost.** Both paths run on your normal Claude Code login and count against your plan's usage.

@@ -20,7 +20,8 @@
 //   Claude Code version read from the traces (see baselines/README.md).
 // --keep leaves the workspace and its stream-json trace in the temp directory.
 // A path ending in .json is a skill's skill-creator evals.json: each eval runs in an empty
-//   repository with the skill's plugin loaded, and each expectation is graded as an llm grader.
+//   repository (plus the files its `scaffold` writes, if it names one) with the skill's plugin
+//   loaded, and each expectation is graded as an llm grader.
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -136,11 +137,15 @@ export function focusText(focus, { answer, workspace }) {
 // An eval may also carry `graders`: deterministic graders in the case.yaml shape (`regex`
 // against the final reply, `tool_used` to prove the skill was loaded at all). They run
 // after the expectations, under their own names.
+// An eval may name a `scaffold`: a bash script, relative to the evals.json, that runs in the
+// empty repository before the prompt is sent, so a scenario about "this diff" or "this
+// handler" has real files to read. It gets the same arguments as a case's scaffold.sh.
 export function parseSkillEvals(text) {
   const doc = JSON.parse(text);
   return doc.evals.map((e) => ({
     name: `${doc.skill_name}/${e.name}`,
     prompt: e.prompt,
+    scaffold: e.scaffold ?? null,
     tools: ['Read', 'Glob', 'Grep', 'Agent', 'Skill', 'Bash'],
     maxTurns: 30,
     graders: e.expectations.map((expectation, i) => ({
@@ -150,6 +155,18 @@ export function parseSkillEvals(text) {
         '\n\nPASS only if the reply shows that the following holds:\n' + expectation,
     })).concat(e.graders ?? []),
   }));
+}
+
+// A skill eval starts from an empty repository, backdated and with an existing, excluded
+// .claude/, for the reasons fixtures/lib.sh and 00-golden-review give. Its scaffold, if it
+// names one, then builds on that `main` commit.
+export function emptyRepository(cwd) {
+  const date = '2026-01-05T09:00:00Z';
+  execFileSync('git', ['init', '-q', '-b', 'main'], { cwd });
+  writeFileSync(join(cwd, '.git', 'info', 'exclude'), '.claude/\n', { flag: 'a' });
+  mkdirSync(join(cwd, '.claude'));
+  execFileSync('git', ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'empty'],
+    { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
 }
 
 // Reads one run's stream-json trace: the tool calls, the main thread's last text, the cost,
@@ -267,7 +284,8 @@ function main() {
     if (path.endsWith('.json')) {
       const pluginDir = resolve(dirname(path), '../../..'); // <plugin>/skills/<skill>/evals/evals.json
       for (const e of parseSkillEvals(readFileSync(path, 'utf8'))) {
-        cases.push({ label: e.name, name: e.name, spec: { ...e, plugins: [pluginDir] }, prompt: e.prompt, scaffold: null });
+        cases.push({ label: e.name, name: e.name, spec: { ...e, plugins: [pluginDir] }, prompt: e.prompt,
+          emptyRepo: true, scaffold: e.scaffold ? resolve(dirname(path), e.scaffold) : null });
       }
     } else {
       const spec = parseCase(readFileSync(join(path, 'case.yaml'), 'utf8'));
@@ -282,26 +300,15 @@ function main() {
     }
   }
 
-  // A skill eval has no scaffold. It gets an empty repository, backdated and with an
-  // existing, excluded .claude/, for the reasons fixtures/lib.sh and 00-golden-review give.
-  function emptyRepository(cwd) {
-    const date = '2026-01-05T09:00:00Z';
-    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd });
-    writeFileSync(join(cwd, '.git', 'info', 'exclude'), '.claude/\n', { flag: 'a' });
-    mkdirSync(join(cwd, '.claude'));
-    execFileSync('git', ['-c', 'user.name=eval', '-c', 'user.email=eval@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'empty'],
-      { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
-  }
-
   let failed = 0;
   const caseResults = [];
-  for (const { label, name, spec, prompt, scaffold } of cases) {
+  for (const { label, name, spec, prompt, scaffold, emptyRepo } of cases) {
     const caseResult = { case: name, graderNames: spec.graders.map((g) => g.name), runs: [] };
     caseResults.push(caseResult);
     for (let run = 1; run <= runs; run++) {
       const workspace = mkdtempSync(join(tmpdir(), 'sdd-eval-'));
+      if (emptyRepo) emptyRepository(workspace);
       if (scaffold) execFileSync('bash', [scaffold], { cwd: workspace, stdio: 'inherit' });
-      else emptyRepository(workspace);
       // No --no-session-persistence here: engineering-paved-path's insights Stop hook dates the
       // session by its transcript, and with no transcript it nudges, and the nudge's reply
       // replaces the answer the graders read.
