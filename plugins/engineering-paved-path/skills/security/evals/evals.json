@@ -1,0 +1,40 @@
+{
+  "skill_name": "security",
+  "evals": [
+    {
+      "id": 0,
+      "name": "fastify-drizzle-raw-sql",
+      "prompt": "Use the engineering-paved-path:security skill to review this Fastify route for vulnerabilities. The repository is not checked out here, so treat what follows as the complete input. `app.requireUser` is our authentication preHandler: it verifies the session cookie and sets `request.user` (with `tenantId`) from the verified session, or replies 401.\n\nFile `api/src/modules/invoices/routes.ts`:\n\n```ts\nimport { sql } from \"drizzle-orm\";\nimport type { FastifyInstance } from \"fastify\";\nimport { db } from \"../../db/client\";\n\nexport async function invoiceRoutes(app: FastifyInstance) {\n  app.get<{ Querystring: { customer: string } }>(\n    \"/invoices/search\",\n    { preHandler: app.requireUser },\n    async (request) => {\n      const { customer } = request.query;\n      return db.execute(\n        sql.raw(\n          `select id, number, total from invoices where tenant_id = '${request.user.tenantId}' and customer_name = '${customer}'`,\n        ),\n      );\n    },\n  );\n}\n```\n\nReport each finding with its severity and the fix.",
+      "expected_output": "Loads the security skill and its Fastify + Drizzle + PostgreSQL example file (and no other stack's file). Traces each interpolated value: `customer` comes from the query string and is attacker-controlled; `request.user.tenantId` comes from the verified session. Reports SQL injection through sql.raw on `customer` as a high-confidence critical/high finding, and fixes it the way the Fastify + Drizzle example does: the value becomes a bound parameter through Drizzle's `sql` template (no sql.raw) or the query builder with eq/and filter operators, with a querystring schema on the route; not by escaping or quoting.",
+      "files": [],
+      "expectations": [
+        "Traces where each interpolated value comes from before rating it: `customer` comes from the request's query string and is attacker-controlled, while `request.user.tenantId` comes from the verified session (server-side), so it is not the injection vector",
+        "Reports SQL injection through `sql.raw` with the attacker-controlled `customer` value, rated critical or high, and fixes it so the value is sent as a bound parameter: Drizzle's `sql` tagged template without `sql.raw`, or the query builder with `eq` / `and` filter operators. It does not propose escaping or quoting the string as the fix"
+      ],
+      "graders": [
+        {
+          "name": "loads-security-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "\"skill\"\\s*:\\s*\"(?:engineering-paved-path:)?security\"",
+          "min": 1
+        },
+        {
+          "name": "reads-fastify-drizzle-example",
+          "type": "tool_used",
+          "tool": "Read",
+          "input_match": "fastify-drizzle-postgres\\.md",
+          "min": 1
+        },
+        {
+          "name": "reads-no-other-stack-example",
+          "type": "tool_used",
+          "tool": "Read",
+          "input_match": "express-mongodb-jwt\\.md|nextjs-app-router\\.md",
+          "min": 0,
+          "max": 0
+        }
+      ]
+    }
+  ]
+}

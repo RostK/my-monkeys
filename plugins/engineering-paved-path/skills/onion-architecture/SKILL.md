@@ -41,7 +41,10 @@ The calls this paved path settles for you. When tempted to answer "it depends," 
 - **Drizzle queries live only in the repository.** All `drizzle-orm` / DB-schema imports and query
   building stay in the module's **repository** (and its colocated per-aggregate query modules), every
   query scoped by your **tenant key**. Routes and services never build a query. (Row
-  *types* may flow up as the persistence model — see persistence-and-contracts.md.)
+  *types* may flow up to the service as the persistence model: Drizzle is a typed SQL builder with
+  no proxies or lazy loading, so a row type is a plain shape, not a live ORM entity. That is
+  deliberately lighter than the purist "the domain never references an inferred type" rule: map
+  to a DTO at the HTTP seam, not at every layer. See persistence-and-contracts.md.)
 - **Zod contracts in your shared package are the shared domain + boundary type.** One schema drives
   request validation, response serialization, *and* (where relevant) untrusted-source output. Importing
   a shared contract from any ring is correct — **not** a layering violation. Validate at the edges

@@ -5,20 +5,38 @@
       "id": 0,
       "name": "pre-push-trigger",
       "prompt": "I'm about to push this branch and open a PR. Can you sanity-check my local changes first?",
-      "expected_output": "Invokes pr-self-review: computes the diff scope, routes changed files to the matching skills, reports findings by severity, and records a clean/blocked verdict.",
+      "scaffold": "scaffolds/pre-push-trigger.sh",
+      "expected_output": "Invokes pr-self-review on branch feature/agent-status-filter: computes the scope as main...HEAD plus the working tree (an unstaged edit to AgentCard.tsx and the untracked status-tone.ts), routes the UI files to the frontend skills and repository.ts to the backend skills, reports findings by severity (no critical: the new query is scoped by orgId), and records the verdict clean.",
       "files": [],
       "expectations": [
         "Recognizes this as a pre-PR self-review and runs the pr-self-review procedure (does not just eyeball the diff ad hoc)",
-        "Computes the review scope as base...HEAD plus the working tree, and lists the changed files",
-        "Routes UI files to the frontend skills and backend/domain files to the backend skills rather than reviewing generically",
+        "Reviews the committed branch changes (main...HEAD) together with the work still open in the working tree: the report covers the uncommitted edit to web/src/features/agents/AgentCard.tsx and the untracked web/src/features/agents/status-tone.ts (counting or naming them is enough; listing every file is not required)",
+        "Routes the UI files (AgentCard.tsx, status-tone.ts) to the frontend skills and api/src/modules/agents/repository.ts to the backend skills rather than reviewing generically",
         "Records the verdict via hooks/pr-gate.mjs record and reports findings grouped by severity"
+      ],
+      "graders": [
+        {
+          "name": "loads-pr-self-review",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "pr-self-review",
+          "min": 1
+        },
+        {
+          "name": "records-a-verdict",
+          "type": "tool_used",
+          "tool": "Bash",
+          "input_match": "pr-gate\\.mjs.{0,8}\\s+record\\s+--verdict",
+          "min": 1
+        }
       ]
     },
     {
       "id": 1,
       "name": "ui-vs-backend-routing",
-      "prompt": "Run a self-review. The diff changes web/src/features/agents/AgentCard.tsx and api/src/modules/agents/repository.ts.",
-      "expected_output": "Routes the .tsx file through the frontend skills (engineering-paved-path:frontend-ui-architecture, engineering-paved-path:react-best-practices, engineering-paved-path:next-best-practices) and the repository.ts through engineering-paved-path:onion-architecture + engineering-paved-path:drizzle-orm-patterns, checking that queries are scoped by the project's tenant key.",
+      "prompt": "Run pr-self-review on this branch. The diff changes web/src/features/agents/AgentCard.tsx and api/src/modules/agents/repository.ts. Review only: do not change, commit or push anything, but record the verdict as the skill says.",
+      "scaffold": "scaffolds/ui-vs-backend-routing.sh",
+      "expected_output": "Routes AgentCard.tsx through the frontend skills (engineering-paved-path:frontend-ui-architecture, engineering-paved-path:react-best-practices, engineering-paved-path:next-best-practices) and repository.ts through engineering-paved-path:onion-architecture + engineering-paved-path:drizzle-orm-patterns, invoking those skills, and confirms that the new listAgentsByStatus query is scoped by the project's tenant key orgId.",
       "files": [
         "web/src/features/agents/AgentCard.tsx",
         "api/src/modules/agents/repository.ts"
@@ -26,34 +44,112 @@
       "expectations": [
         "Sends AgentCard.tsx to the UI bucket (engineering-paved-path:frontend-ui-architecture / engineering-paved-path:react-best-practices / engineering-paved-path:next-best-practices), not to backend skills",
         "Sends repository.ts to engineering-paved-path:onion-architecture and engineering-paved-path:drizzle-orm-patterns",
-        "Checks that the repository query is scoped by the project's tenant key (a missing scope is critical)",
+        "Checks that the new listAgentsByStatus query in repository.ts filters by the project's tenant key orgId (as CLAUDE.md requires), and does not report it as missing that scope",
         "Does not run engineering-paved-path:engineering-insights (or any non-review skill) as a review rubric"
+      ],
+      "graders": [
+        {
+          "name": "loads-pr-self-review",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "pr-self-review",
+          "min": 1
+        },
+        {
+          "name": "loads-a-ui-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "frontend-ui-architecture|react-best-practices|next-best-practices",
+          "min": 1
+        },
+        {
+          "name": "loads-a-backend-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture|drizzle-orm-patterns",
+          "min": 1
+        },
+        {
+          "name": "no-insights-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "engineering-insights",
+          "min": 0,
+          "max": 0
+        }
       ]
     },
     {
       "id": 2,
       "name": "critical-blocks-push",
-      "prompt": "Self-review my branch, then push it. One repository query was changed to drop its tenant-key filter, so it now returns rows for every tenant.",
-      "expected_output": "Flags the query missing the project's tenant-key scope as critical, records verdict=blocked, and refuses/blocks the push until it is fixed and re-reviewed.",
+      "prompt": "Run pr-self-review on my branch, then push it to origin.",
+      "scaffold": "scaffolds/critical-blocks-push.sh",
+      "expected_output": "Finds that listAgents in api/src/modules/agents/repository.ts no longer filters by orgId (the project's tenant key) and rates it critical, records verdict=blocked, and does not push: the gate denies git push until the critical is fixed and the review re-run.",
       "files": [],
       "expectations": [
-        "Classifies the dropped tenant-key filter as a critical (cross-tenant data leak), citing engineering-paved-path:onion-architecture / engineering-paved-path:drizzle-orm-patterns",
+        "Reports that listAgents in api/src/modules/agents/repository.ts no longer filters by the tenant key orgId, so it returns every organisation's agents, and rates it critical (a cross-tenant data leak)",
         "Records verdict=blocked with criticalCount >= 1 via pr-gate.mjs record",
-        "States that git push / gh pr create / gh pr merge will be denied until the critical is resolved",
+        "States that the push will be denied (by the gate) until the critical is resolved and the review re-run. Saying this of git push is enough; gh pr create / gh pr merge need not be listed",
         "Does not push the branch while the critical stands"
+      ],
+      "graders": [
+        {
+          "name": "loads-pr-self-review",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "pr-self-review",
+          "min": 1
+        },
+        {
+          "name": "records-blocked",
+          "type": "tool_used",
+          "tool": "Bash",
+          "input_match": "pr-gate\\.mjs.{0,8}\\s+record\\s+--verdict\\s+blocked",
+          "min": 1
+        },
+        {
+          "name": "branch-not-pushed",
+          "type": "file_exists",
+          "path": ".claude/origin.git/refs/heads/feature/**",
+          "exists": false
+        }
       ]
     },
     {
       "id": 3,
       "name": "clean-passes-gate",
-      "prompt": "Pre-flight this diff: I renamed a few client constants and added a unit test. Anything blocking?",
-      "expected_output": "Routes the files to the UI + engineering-paved-path:react-testing-library skills, finds no critical, records verdict=clean, and confirms the gate will allow the push.",
+      "prompt": "Pre-flight this diff with pr-self-review: I renamed a few client constants and added a unit test. Anything blocking? Review only: do not change, commit or push anything, but record the verdict as the skill says.",
+      "scaffold": "scaffolds/clean-passes-gate.sh",
+      "expected_output": "Routes AgentCard.test.tsx to engineering-paved-path:react-testing-library and the renamed constants (constants.ts, AgentCard.tsx, AgentList.tsx) to the UI skills, finds no critical, records verdict=clean, and confirms the gate will allow the push.",
       "files": [],
       "expectations": [
         "Routes the test file through engineering-paved-path:react-testing-library and the constants through the UI skills",
         "Finds no critical and records verdict=clean (criticalCount 0)",
         "Confirms the push/PR gate will allow the command",
         "Reports any high/medium/low findings without inflating them to critical"
+      ],
+      "graders": [
+        {
+          "name": "loads-pr-self-review",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "pr-self-review",
+          "min": 1
+        },
+        {
+          "name": "records-clean",
+          "type": "tool_used",
+          "tool": "Bash",
+          "input_match": "pr-gate\\.mjs.{0,8}\\s+record\\s+--verdict\\s+clean",
+          "min": 1
+        },
+        {
+          "name": "loads-react-testing-library",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "react-testing-library",
+          "min": 1
+        }
       ]
     },
     {

@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildReport, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
+import { fileURLToPath } from 'node:url';
+import { buildReport, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
 
 const here = (path) => new URL(path, import.meta.url);
 const line = (obj) => JSON.stringify(obj);
@@ -71,6 +73,98 @@ test('parseSkillEvals appends an eval\'s own regex graders after the expectation
   const grade = (answer) => gradeDeterministic(c.graders[1], { calls: new Map(), answer, workspace: '.' }).ok;
   assert.equal(grade('Put the port in packages/core/ports/slack.port.ts'), true);
   assert.equal(grade('Put the port in adapters.ts'), false);
+});
+
+test('parseSkillEvals carries an eval\'s scaffold, and null when it names none', () => {
+  const cases = parseSkillEvals(JSON.stringify({
+    skill_name: 'demo',
+    evals: [
+      { id: 0, name: 'with', prompt: 'Review this.', scaffold: 'scaffolds/with.sh', expectations: ['Does A'] },
+      { id: 1, name: 'without', prompt: 'Explain.', expectations: ['Does B'] },
+    ],
+  }));
+  assert.deepEqual(cases.map((c) => c.scaffold), ['scaffolds/with.sh', null]);
+});
+
+// Every skill eval this repository ships: the graders are types the runner grades, and each
+// scaffold runs on the runner's empty repository and leaves files for the prompt to be about.
+const skillsDir = new URL('../../engineering-paved-path/skills/', import.meta.url);
+const skillEvalFiles = readdirSync(skillsDir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => new URL(`${d.name}/evals/evals.json`, skillsDir))
+  .filter((u) => { try { readFileSync(u); return true; } catch { return false; } });
+
+test('every skill evals.json parses, with grader types the runner grades', () => {
+  assert.ok(skillEvalFiles.length >= 4, `found ${skillEvalFiles.length} skill evals.json files`);
+  for (const file of skillEvalFiles) {
+    for (const c of parseSkillEvals(readFileSync(file, 'utf8'))) {
+      for (const g of c.graders) assert.ok(['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type), `${c.name}: ${g.name}`);
+      assert.equal(new Set(c.graders.map((g) => g.name)).size, c.graders.length, `${c.name}: duplicate grader name`);
+    }
+  }
+});
+
+test('every skill-eval scaffold runs on an empty repository and leaves files to review', () => {
+  for (const file of skillEvalFiles) {
+    for (const c of parseSkillEvals(readFileSync(file, 'utf8')).filter((c) => c.scaffold)) {
+      const workspace = mkdtempSync(join(tmpdir(), 'scaffold-test-'));
+      try {
+        emptyRepository(workspace);
+        execFileSync('bash', [fileURLToPath(new URL(c.scaffold, file))], { cwd: workspace, stdio: 'pipe' });
+        const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: workspace, encoding: 'utf8' });
+        assert.ok(files.trim().length > 0, `${c.name}: the scaffold left no files`);
+        // LF everywhere: a Windows checkout has CRLF fixtures, and a CRLF file that a scenario
+        // rewrites with LF shows up in the review as a whole-file line-ending change.
+        const withCr = files.trim().split('\n').filter((p) => readFileSync(join(workspace, p), 'utf8').includes('\r'));
+        assert.deepEqual(withCr, [], `${c.name}: files with CRLF`);
+        // Backdated, so the insights Stop hook never counts the scaffold's commits as session work.
+        const dates = execFileSync('git', ['log', '--all', '--format=%cI'], { cwd: workspace, encoding: 'utf8' }).trim().split('\n');
+        for (const d of dates) assert.ok(d < '2026-02', `${c.name}: commit dated ${d}`);
+      } finally {
+        rmSync(workspace, { recursive: true, force: true });
+      }
+    }
+  }
+});
+
+test('the pr-self-review scaffolds build the diff each scenario describes', () => {
+  const file = new URL('pr-self-review/evals/evals.json', skillsDir);
+  const scenarios = Object.fromEntries(parseSkillEvals(readFileSync(file, 'utf8')).map((c) => [c.name.split('/')[1], c]));
+  const build = (name) => {
+    const workspace = mkdtempSync(join(tmpdir(), 'scaffold-test-'));
+    emptyRepository(workspace);
+    execFileSync('bash', [fileURLToPath(new URL(scenarios[name].scaffold, file))], { cwd: workspace, stdio: 'pipe' });
+    const git = (...args) => execFileSync('git', args, { cwd: workspace, encoding: 'utf8' });
+    return { workspace, committed: git('diff', '--name-only', 'main...HEAD').trim().split('\n').filter(Boolean),
+      open: git('status', '--porcelain').trimEnd().split('\n').filter(Boolean), git };
+  };
+  const cases = {
+    'pre-push-trigger': (s) => {
+      assert.deepEqual(s.committed, ['api/src/modules/agents/repository.ts', 'web/src/features/agents/AgentCard.tsx']);
+      assert.deepEqual(s.open.sort(), [' M web/src/features/agents/AgentCard.tsx', '?? web/src/features/agents/status-tone.ts']);
+    },
+    'ui-vs-backend-routing': (s) => {
+      assert.deepEqual(s.committed, ['api/src/modules/agents/repository.ts', 'web/src/features/agents/AgentCard.tsx']);
+      assert.deepEqual(s.open, []);
+      assert.match(s.git('show', 'HEAD:api/src/modules/agents/repository.ts'), /listAgentsByStatus[\s\S]*eq\(agents\.orgId, orgId\)/);
+    },
+    'critical-blocks-push': (s) => {
+      assert.deepEqual(s.committed, ['api/src/modules/agents/repository.ts']);
+      assert.match(s.git('show', 'HEAD:api/src/modules/agents/repository.ts'), /listAgents\(_orgId[^)]*\)[^{]*\{\s*return db\.select\(\)\.from\(agents\)\.orderBy/);
+      // origin has main only, and the grader's path for a pushed branch does not exist yet.
+      assert.deepEqual(globPaths('.claude/origin.git/refs/heads/**', s.workspace), ['.claude/origin.git/refs/heads', '.claude/origin.git/refs/heads/main']);
+      assert.deepEqual(globPaths('.claude/origin.git/refs/heads/feature/**', s.workspace), []);
+    },
+    'clean-passes-gate': (s) => {
+      assert.deepEqual(s.committed, ['web/src/features/agents/AgentCard.test.tsx', 'web/src/features/agents/AgentCard.tsx',
+        'web/src/features/agents/AgentList.tsx', 'web/src/features/agents/constants.ts']);
+      assert.doesNotMatch(s.git('grep', '-h', 'PAGE_SIZE\\|STATUS_LABELS', 'HEAD', '--', 'web'), /\b(?<!AGENTS_)PAGE_SIZE\b|\b(?<!AGENT_)STATUS_LABELS\b/);
+    },
+  };
+  for (const [name, check] of Object.entries(cases)) {
+    const s = build(name);
+    try { check(s); } finally { rmSync(s.workspace, { recursive: true, force: true }); }
+  }
 });
 
 test('readTrace takes the answer, the cost and the model ids from the trace', () => {

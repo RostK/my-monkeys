@@ -9,16 +9,18 @@ unchanged.
 ## [T1] Greet the visitor by name in the banner  ·  track: ui
 
 - **Files**:
-  - `apps/web/src/components/GreetingBanner/GreetingBanner.js` — modify: take `{ name }` and
-    greet the visitor by name; keep the current greeting when the name is missing or blank.
-  - `apps/web/src/components/GreetingBanner/GreetingBanner.test.js` — modify: cover the named
+  - `apps/web/src/components/GreetingBanner/greeting.js` — modify: `greetingMessage({ name })`
+    greets the visitor by name; keep the current greeting when the name is missing or blank.
+  - `apps/web/src/components/GreetingBanner/greeting.test.js` — modify: cover the named
     greeting and the fallback.
+  - `apps/web/src/components/GreetingBanner/GreetingBanner.tsx` — modify: take a `name` prop
+    and pass it to `greetingMessage`.
   - `apps/web/messages/en.js` — modify: add `greeting.helloName` ("Hello, {name}").
 - **Known pitfalls**: "User-facing strings go through `t()` … never hardcode them." — `README.md:8`
 - **Definition of done**: `npm test` green (the new tests fail before the change);
   `npm run typecheck` clean.
 - **Depends on**: none
 - **Acceptance criteria**: AC-1 — When a visitor with a display name views a page, the greeting
-  banner shall greet them by that name. Verify: unit — `GreetingBanner.test.js`.
+  banner shall greet them by that name. Verify: unit — `greeting.test.js`.
 - **Learnings excerpt**: none recorded for these files.
 - **Collisions**: none; no sibling units.

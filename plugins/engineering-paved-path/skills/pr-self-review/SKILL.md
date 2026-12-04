@@ -193,7 +193,8 @@ Verdict recorded: <clean|blocked>. <Next step.>
 
 If blocked, state plainly that while the gate mode is `enforce` (the default) `git push` /
 `gh pr create` / `gh pr merge` will be denied until every critical is resolved and the review
-re-run; in `ask` the user is asked to confirm instead.
+re-run; in `ask` the user is asked to confirm instead. If clean, state that the gate will let
+`git push` / `gh pr create` / `gh pr merge` through for this content, until it changes.
 
 ## Boundaries
 

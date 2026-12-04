@@ -19,16 +19,41 @@
     {
       "id": 1,
       "name": "layering-violation-review",
-      "prompt": "Review this route handler for layering problems: it imports `{ eq } from 'drizzle-orm'` and `* as t from '../../db/schema.js'` and runs `db.select().from(t.items)...` directly, it does `new OctokitGitHubClient(process.env.GITHUB_TOKEN)` inside the handler, and it returns the Drizzle row straight as JSON. What's wrong and how should it be restructured?",
-      "expected_output": "Flags every inward/cross-ring violation and gives the onion-correct restructure: move the query to a workspace-scoped repository, resolve the external client via the Container port (secret via SecretsProvider), and map the row to a contract DTO before returning.",
+      "prompt": "Use the engineering-paved-path:onion-architecture skill for this. Review the route handlers in api/src/modules/items/routes.ts for layering problems. What's wrong and how should it be restructured? Name the file each problem is in and the file each fix goes in. Review only: do not change any files.",
+      "scaffold": "scaffolds/layering-violation-review.sh",
+      "expected_output": "Finds the three violations in the second handler of api/src/modules/items/routes.ts (a Drizzle query in the route, `new OctokitGitHubClient(process.env.GITHUB_TOKEN!)`, the raw row returned) and restructures it the onion way: the query moves into api/src/modules/items/repository.ts scoped by workspaceId, the GitHub client comes from the Container (api/src/platform/container.ts, which already resolves GITHUB_TOKEN through its SecretsProvider), and the row is mapped to a contract DTO (helpers.ts) before returning. The first handler, which goes through ItemsService, is the pattern to follow.",
       "files": [],
       "expectations": [
         "Flags the Drizzle query in the route as a violation and moves it into the module's repository",
         "Flags `new OctokitGitHubClient(...)` as bypassing the composition root (the DI Container) and replaces it with the client resolved from the composition root behind its port",
-        "Flags reading process.env for the token in the handler and has the secret resolved in one place by the composition root or its secrets provider, noting secrets are never logged",
+        "Flags reading process.env for the token in the handler and has the secret resolved in one place by the composition root or its secrets provider",
         "Flags returning the raw Drizzle row and maps it to a Zod-contract DTO at the HTTP seam",
         "Frames the fixes in terms of the inward dependency rule (presentation must not import infrastructure/Drizzle)",
         "Does NOT recommend adding an ESLint boundaries plugin (eslint-plugin-boundaries / dependency-cruiser) unprompted"
+      ],
+      "graders": [
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-handler-file",
+          "type": "regex",
+          "pattern": "modules/items/routes\\.ts"
+        },
+        {
+          "name": "names-repository-file",
+          "type": "regex",
+          "pattern": "modules/items/repository\\.ts"
+        },
+        {
+          "name": "names-composition-root-file",
+          "type": "regex",
+          "pattern": "platform/container\\.ts"
+        }
       ]
     },
     {
@@ -53,7 +78,7 @@
       "files": [],
       "expectations": [
         "States that importing the shared package's Zod contracts from the service (or any ring, including the core) is correct and NOT a layering violation",
-        "Explains this stack is in the schema-as-source-of-truth camp (one schema drives request validation, response serialization, and untrusted-source output)",
+        "States that the same shared Zod contract is used for both request validation and response serialization (one schema for both, not a second hand-written type). The exact phrase \"single source of truth\" or \"schema-as-source-of-truth\" is not required, and recommending a row -> DTO mapping at the HTTP seam does not contradict it",
         "Says Drizzle QUERIES must stay in the repository, but row $inferSelect types MAY flow up to the service as the persistence model",
         "Prescribes mapping row -> contract DTO only at the seam where the shape diverges (the HTTP boundary, e.g. helpers.ts), not a mapper at every layer",
         "Rejects the purist 'domain must never reference an inferred type / map everywhere' stance as stricter than this paved path, citing Drizzle being a typed SQL builder (no proxies/lazy loading)",

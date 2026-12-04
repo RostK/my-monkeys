@@ -13,7 +13,7 @@ Three runs each of:
 | Set | How it runs |
 |---|---|
 | Cases `00`–`06` | `run-outside-harness.mjs` |
-| The skill evals of `frontend-ui-architecture`, `onion-architecture` and `pr-self-review` (`plugins/engineering-paved-path/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>` |
+| The skill evals of `frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security` (`plugins/engineering-paved-path/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>`, plus each eval's own named graders |
 
 **The whole set goes through one runner.** Baselines are recorded on the maintainer's Windows
 machine, where `claude plugin eval` refuses any case that grants Bash: it needs an OS sandbox, and
@@ -99,12 +99,13 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget
   --model <main> --judge-model <judge> --out cases.json \
   plugins/sdd-engineering/evals/0*/
 
-# The three skill evals.
+# The four skill evals.
 node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 2 \
   --model <main> --judge-model <judge> --out skills.json \
   plugins/engineering-paved-path/skills/frontend-ui-architecture/evals/evals.json \
   plugins/engineering-paved-path/skills/onion-architecture/evals/evals.json \
-  plugins/engineering-paved-path/skills/pr-self-review/evals/evals.json
+  plugins/engineering-paved-path/skills/pr-self-review/evals/evals.json \
+  plugins/engineering-paved-path/skills/security/evals/evals.json
 ```
 
 The golden case must produce a full matrix (a result for every grader) in 3 of 3 runs. If a run
