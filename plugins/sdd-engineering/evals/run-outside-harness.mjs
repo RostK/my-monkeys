@@ -169,6 +169,15 @@ export function emptyRepository(cwd) {
     { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
 }
 
+// Reads a judge's reply as one vote. The judge is asked for PASS or FAIL on the first line, but
+// it sometimes writes FAIL, reasons its way to the opposite, and then states PASS on a line of
+// its own. The last verdict that starts a line is the one it stands by, so that one counts. A
+// reply with no verdict at the start of any line is a FAIL.
+export function verdictOf(reply) {
+  const verdicts = [...String(reply).matchAll(/^[\s*]*(PASS|FAIL)\b/gm)];
+  return verdicts.length ? verdicts[verdicts.length - 1][1] : 'FAIL';
+}
+
 // Reads one run's stream-json trace: the tool calls, the main thread's last text, the cost,
 // and the model ids actually used (the main thread, and each subagent by its subagent_type).
 export function readTrace(stdout) {
@@ -272,7 +281,7 @@ function main() {
         for (const id of Object.keys(doc.modelUsage ?? {})) judgeModels.add(id);
         judgeCost += doc.total_cost_usd ?? 0;
       } catch { /* not JSON: grade the raw text */ }
-      votes.push(/^\s*PASS\b/.test(reply) ? 'PASS' : 'FAIL');
+      votes.push(verdictOf(reply));
     }
     return votes;
   }

@@ -47,6 +47,8 @@ date and removes this sentence.
   project rule that forbids barrel files.
 
 ### Fixed
+- `pr-self-review` loads the routed skills for every review. A small diff used to be reviewed
+  without them. The report now lists the skills it loaded.
 - `security`, Express example: the stored upload extension comes from the validated file type, not
   from the client's filename; `jwt.verify` pins the accepted algorithm; token claims carry no
   personal data.

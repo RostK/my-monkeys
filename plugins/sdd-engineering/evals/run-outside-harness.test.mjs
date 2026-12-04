@@ -6,7 +6,20 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace } from './run-outside-harness.mjs';
+import { buildReport, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, verdictOf } from './run-outside-harness.mjs';
+
+test('verdictOf takes the judge\'s last verdict, and FAIL when it gives none', () => {
+  assert.equal(verdictOf('PASS: it reports the bug and rates it HIGH.'), 'PASS');
+  assert.equal(verdictOf('FAIL: the finding is rated critical.'), 'FAIL');
+  // The judge starts with FAIL, corrects itself, and states its verdict again (seen 2026-12-04).
+  assert.equal(verdictOf('FAIL: it is rated HIGH... however this is a PASS case.\n\nPASS: it reports the bug and rates it HIGH.'), 'PASS');
+  assert.equal(verdictOf('PASS: looks right.\n\nFAIL: on a second read the severity is critical.'), 'FAIL');
+  // A verdict word inside a sentence is not a verdict.
+  assert.equal(verdictOf('FAIL: the rubric says PASS only if both hold, and the second does not.'), 'FAIL');
+  assert.equal(verdictOf('**PASS**\nBoth conditions hold.'), 'PASS');
+  assert.equal(verdictOf('The reply looks fine to me.'), 'FAIL');
+  assert.equal(verdictOf(''), 'FAIL');
+});
 
 const here = (path) => new URL(path, import.meta.url);
 const line = (obj) => JSON.stringify(obj);
