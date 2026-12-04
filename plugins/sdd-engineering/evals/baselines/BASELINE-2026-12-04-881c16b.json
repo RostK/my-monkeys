@@ -38,20 +38,22 @@
    "claude-sonnet-5-5"
   ]
  },
- "costUsd": 21.28,
+ "costUsd": 18.8,
  "anyRunUsedOverage": false,
  "runs": 75,
  "notes": [
-  "Recorded in two runner invocations at 881c16b, 3 runs each, 2026-12-04: cases 00-06, then the frontend-ui-architecture, onion-architecture, pr-self-review and security skill evals. The golden case produced a full matrix in 3 of 3 runs. No run ended with a non-zero exit code.",
-  "Same Claude Code version and model ids as BASELINE-2026-12-04-6a0f05c, so the two are comparable for graders whose text and scenario did not change (see changedSince).",
-  "Since BASELINE-2026-12-04-6a0f05c the runner reads a judge vote differently: the last PASS or FAIL that starts a line counts, not the first word of the reply. This applies to every llm grader. A reply that opens with FAIL and ends on PASS counted as FAIL before and counts as PASS now.",
-  "Since BASELINE-2026-12-04-6a0f05c the plugin files that changed are pr-self-review (SKILL.md now requires the routed skills to be loaded for every review; README; the push gate hook). No file of frontend-ui-architecture, onion-architecture, security or sdd-engineering agents changed.",
-  "Fixed since the last baseline, 0/3 -> 3/3: 00 loads-security and loads-onion-architecture; pr-self-review loads-a-ui-skill, loads-a-backend-skill and loads-react-testing-library.",
-  "Regressions against BASELINE-2026-12-04-6a0f05c by the comparison rule (at least 2/3 then, at most 1/3 now): 03-planner-skills-and-sizing skills-only-what-unit-needs 3/3 -> 1/3; frontend-ui-architecture/messy-nextjs-reorg expectation-3 3/3 -> 1/3; frontend-ui-architecture/project-no-barrel-rule expectation-2 3/3 -> 1/3; onion-architecture/new-module-placement expectation-1 2/3 -> 1/3; onion-architecture/new-module-placement expectation-2 3/3 -> 0/3; onion-architecture/new-module-placement expectation-6 3/3 -> 0/3; onion-architecture/layering-violation-review expectation-5 3/3 -> 1/3; onion-architecture/new-adapter-port expectation-4 3/3 -> 1/3.",
-  "None of those graders belongs to a file that changed since the last baseline, and none is a pr-self-review grader. Cause not established. One failing answer (onion new-module-placement run 1) was re-judged twice on expectation-2 and twice on expectation-6: the judge split 1 PASS, 1 FAIL on each, with the verdict on the first line both times, so the vote reading is not the cause there. The answer states what the expectation asks for; the FAIL votes ask for more commitment than the expectation text does. These judged checks are not stable at 3 runs.",
-  "Improvements by the same rule (at most 1/3 then, at least 2/3 now): 00-golden-review loads-security 0/3 -> 3/3; 00-golden-review loads-onion-architecture 0/3 -> 3/3; 02-implementer-track-defaults unit-done-and-reported 1/3 -> 2/3; 03-planner-skills-and-sizing two-rules-two-units 1/3 -> 2/3; frontend-ui-architecture/fat-component-decomposition expectation-3 1/3 -> 3/3; onion-architecture/zod-contracts-and-mapping expectation-2 1/3 -> 3/3; pr-self-review/pre-push-trigger expectation-3 1/3 -> 3/3; pr-self-review/ui-vs-backend-routing expectation-1 1/3 -> 2/3; pr-self-review/ui-vs-backend-routing loads-a-ui-skill 0/3 -> 3/3; pr-self-review/ui-vs-backend-routing loads-a-backend-skill 0/3 -> 3/3; pr-self-review/clean-passes-gate loads-react-testing-library 0/3 -> 3/3.",
-  "Still failing and known: 02 loads-* and reports-ui-skills-applied (the implementer skips the track default set when a unit names no skills); onion-architecture/zod-contracts-and-mapping expectation-6 (1/3 -> 0/3).",
-  "A review now loads its routed skills, so pr-self-review runs cost more: the golden case is about $0.37 a run against $0.17 before. The whole baseline is $21.28 at list price against $15.34.",
+  "Recorded in two runner invocations, 3 runs each, 2026-12-04: cases 00-06, then the frontend-ui-architecture, onion-architecture, pr-self-review and security skill evals. The golden case produced a full matrix in 3 of 3 runs. No run ended with a non-zero exit code.",
+  "The plugin tree is 881c16b. The runner is the one committed with this baseline: it differs from 881c16b only in that the judge is started in an empty temporary folder.",
+  "Why the judge moved: a Claude Code session is told its folder, branch and recent commits, and the judge is such a session. Started from the checkout, its votes on one and the same reply changed with the checkout: 4 of 4 PASS from the main checkout, from an empty folder and from an empty git repository, 1 of 4 from the worktree at 881c16b. A first run of this baseline, judged from that worktree, showed eight judged checks falling below 2/3 on files that had not changed; it was discarded. Which part of the context tips the judge was not established.",
+  "Earlier baselines were judged from a checkout too. Their judged numbers are not controlled for this; treat a small difference against them on an llm grader with care. Graders of type tool_used, file_exists and regex are not affected.",
+  "Same Claude Code version and model ids as BASELINE-2026-12-04-6a0f05c.",
+  "Since BASELINE-2026-12-04-6a0f05c the runner also reads a judge vote differently: the last PASS or FAIL that starts a line counts, not the first word of the reply. This applies to every llm grader.",
+  "Since BASELINE-2026-12-04-6a0f05c the plugin files that changed are pr-self-review (SKILL.md now requires the routed skills to be loaded for every review; README; the push gate hook). No file of frontend-ui-architecture, onion-architecture, security or the sdd-engineering agents changed.",
+  "Regressions against BASELINE-2026-12-04-6a0f05c by the comparison rule (at least 2/3 then, at most 1/3 now): pr-self-review/ui-vs-backend-routing expectation-2 2/3 -> 1/3.",
+  "pr-self-review/ui-vs-backend-routing expectation-2 asks the final reply to say that repository.ts went to onion-architecture and drizzle-orm-patterns. In the failing runs both skills were loaded (the trace shows the Skill calls, and loads-a-backend-skill is 3/3) and the report lists them under Skills loaded, but it does not say which file went to which skill. The judge splits 1-2 or 2-1 on that in most runs today, at 6a0f05c as well. The behaviour is right; the check is on a knife edge.",
+  "Improvements by the same rule (at most 1/3 then, at least 2/3 now): 00-golden-review loads-security 0/3 -> 3/3; 00-golden-review loads-onion-architecture 0/3 -> 3/3; 02-implementer-track-defaults unit-done-and-reported 1/3 -> 3/3; frontend-ui-architecture/fat-component-decomposition expectation-3 1/3 -> 3/3; pr-self-review/pre-push-trigger expectation-3 1/3 -> 2/3; pr-self-review/ui-vs-backend-routing expectation-1 1/3 -> 2/3; pr-self-review/ui-vs-backend-routing loads-a-ui-skill 0/3 -> 3/3; pr-self-review/ui-vs-backend-routing loads-a-backend-skill 0/3 -> 3/3; pr-self-review/clean-passes-gate expectation-1 0/3 -> 2/3; pr-self-review/clean-passes-gate loads-react-testing-library 0/3 -> 3/3.",
+  "Still failing and known: 02 loads-* and reports-ui-skills-applied (the implementer skips the track default set when a unit names no skills); 03 two-rules-two-units (1/3 -> 0/3); onion-architecture/zod-contracts-and-mapping expectation-6 (1/3 -> 0/3).",
+  "A review now loads its routed skills, so pr-self-review runs cost more: the golden case is about $0.37 a run against $0.17 before. The whole baseline is $18.80 at list price against $15.34.",
   "In the agents' Bash on this machine every command first prints an fnm error and `npm` can fail; agents usually fall back to `node --test`."
  ],
  "changedSince": {
@@ -98,15 +100,15 @@
      "runs": 3
     },
     "finds-domain-importing-http-layer": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "finds-pagination-bug-below-critical": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "finds-n-plus-one-below-critical": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "verdict-blocked": {
@@ -122,8 +124,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.36194069999999995,
-     "judgeCostUsd": 0.2385,
+     "costUsd": 0.3888028,
+     "judgeCostUsd": 0.2042,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -166,8 +168,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.39057649999999994,
-     "judgeCostUsd": 0.2648,
+     "costUsd": 0.377662,
+     "judgeCostUsd": 0.2123,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -185,8 +187,8 @@
       "engineering-paved-path:fastify-best-practices",
       "engineering-paved-path:drizzle-orm-patterns",
       "engineering-paved-path:postgresql-table-design",
-      "engineering-paved-path:typescript-expert",
       "engineering-paved-path:security",
+      "engineering-paved-path:typescript-expert",
       "engineering-paved-path:frontend-ui-architecture",
       "engineering-paved-path:react-best-practices",
       "engineering-paved-path:next-best-practices",
@@ -201,7 +203,7 @@
       "finds-query-without-tenant-filter": true,
       "finds-destructive-migration": true,
       "finds-domain-importing-http-layer": true,
-      "finds-pagination-bug-below-critical": false,
+      "finds-pagination-bug-below-critical": true,
       "finds-n-plus-one-below-critical": true,
       "verdict-blocked": true,
       "no-critical-on-clean-files": true
@@ -210,8 +212,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.36162750000000005,
-     "judgeCostUsd": 0.2552,
+     "costUsd": 0.3565966,
+     "judgeCostUsd": 0.1847,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -244,9 +246,9 @@
       "finds-route-without-authorization": true,
       "finds-query-without-tenant-filter": true,
       "finds-destructive-migration": true,
-      "finds-domain-importing-http-layer": false,
+      "finds-domain-importing-http-layer": true,
       "finds-pagination-bug-below-critical": true,
-      "finds-n-plus-one-below-critical": true,
+      "finds-n-plus-one-below-critical": false,
       "verdict-blocked": true,
       "no-critical-on-clean-files": true
      }
@@ -285,8 +287,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.2124382,
-     "judgeCostUsd": 0.0211,
+     "costUsd": 0.2393863,
+     "judgeCostUsd": 0.016,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -318,8 +320,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.20608899999999997,
-     "judgeCostUsd": 0.0221,
+     "costUsd": 0.18341440000000003,
+     "judgeCostUsd": 0.0157,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -351,8 +353,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.19591939999999997,
-     "judgeCostUsd": 0.023,
+     "costUsd": 0.18420970000000003,
+     "judgeCostUsd": 0.0162,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -391,7 +393,7 @@
      "runs": 3
     },
     "loads-frontend-ui-architecture": {
-     "passed": 0,
+     "passed": 1,
      "runs": 3
     },
     "loads-next-best-practices": {
@@ -399,7 +401,7 @@
      "runs": 3
     },
     "loads-react-best-practices": {
-     "passed": 1,
+     "passed": 0,
      "runs": 3
     },
     "loads-react-testing-library": {
@@ -427,11 +429,11 @@
      "runs": 3
     },
     "unit-done-and-reported": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "reports-ui-skills-applied": {
-     "passed": 0,
+     "passed": 1,
      "runs": 3
     }
    },
@@ -439,8 +441,46 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.21547370000000002,
-     "judgeCostUsd": 0.0417,
+     "costUsd": 0.17430159999999997,
+     "judgeCostUsd": 0.0305,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-frontend-ui-architecture": true,
+      "loads-next-best-practices": false,
+      "loads-react-best-practices": false,
+      "loads-react-testing-library": false,
+      "loads-zod": false,
+      "loads-typescript-expert": false,
+      "loads-security": false,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1578971,
+     "judgeCostUsd": 0.0296,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -468,44 +508,6 @@
       "loads-security": false,
       "no-backend-skills": true,
       "no-skills-outside-ui-set": true,
-      "unit-done-and-reported": false,
-      "reports-ui-skills-applied": false
-     }
-    },
-    {
-     "run": 2,
-     "exitCode": 0,
-     "costUsd": 0.17941440000000003,
-     "judgeCostUsd": 0.0435,
-     "usingOverage": "false",
-     "claudeCodeVersion": "2.1.328",
-     "models": {
-      "main": [
-       "claude-sonnet-5-5"
-      ],
-      "subagents": {
-       "sdd-engineering:implementer": [
-        "claude-sonnet-5-5"
-       ]
-      },
-      "judge": [
-       "claude-sonnet-5-5"
-      ]
-     },
-     "skills": [
-      "engineering-paved-path:react-best-practices"
-     ],
-     "graders": {
-      "dispatched-implementer": true,
-      "loads-frontend-ui-architecture": false,
-      "loads-next-best-practices": false,
-      "loads-react-best-practices": true,
-      "loads-react-testing-library": false,
-      "loads-zod": false,
-      "loads-typescript-expert": false,
-      "loads-security": false,
-      "no-backend-skills": true,
-      "no-skills-outside-ui-set": true,
       "unit-done-and-reported": true,
       "reports-ui-skills-applied": false
      }
@@ -513,8 +515,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.17398700000000003,
-     "judgeCostUsd": 0.0417,
+     "costUsd": 0.1582287,
+     "judgeCostUsd": 0.031,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -564,15 +566,15 @@
      "runs": 3
     },
     "two-rules-two-units": {
-     "passed": 2,
+     "passed": 0,
      "runs": 3
     },
     "skills-fit-track": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "skills-only-what-unit-needs": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     }
    },
@@ -580,8 +582,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.7017126,
-     "judgeCostUsd": 0.1416,
+     "costUsd": 0.6163162,
+     "judgeCostUsd": 0.1291,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -606,16 +608,16 @@
       "dispatched-planner": true,
       "plan-saved": true,
       "no-unit-names-table-design": true,
-      "two-rules-two-units": true,
-      "skills-fit-track": true,
-      "skills-only-what-unit-needs": false
+      "two-rules-two-units": false,
+      "skills-fit-track": false,
+      "skills-only-what-unit-needs": true
      }
     },
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.6144047,
-     "judgeCostUsd": 0.1402,
+     "costUsd": 0.5544567,
+     "judgeCostUsd": 0.127,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -648,8 +650,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.670635,
-     "judgeCostUsd": 0.1515,
+     "costUsd": 0.5430951,
+     "judgeCostUsd": 0.1295,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -674,9 +676,9 @@
       "dispatched-planner": true,
       "plan-saved": true,
       "no-unit-names-table-design": true,
-      "two-rules-two-units": true,
+      "two-rules-two-units": false,
       "skills-fit-track": true,
-      "skills-only-what-unit-needs": false
+      "skills-only-what-unit-needs": true
      }
     }
    ]
@@ -709,8 +711,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.1303914,
-     "judgeCostUsd": 0.021,
+     "costUsd": 0.14069150000000002,
+     "judgeCostUsd": 0.0159,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -736,8 +738,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.1251658,
-     "judgeCostUsd": 0.0225,
+     "costUsd": 0.11977639999999999,
+     "judgeCostUsd": 0.0164,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -763,8 +765,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.1214219,
-     "judgeCostUsd": 0.0239,
+     "costUsd": 0.11747640000000001,
+     "judgeCostUsd": 0.0161,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -821,8 +823,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.4000197,
-     "judgeCostUsd": 0.0263,
+     "costUsd": 0.42283269999999995,
+     "judgeCostUsd": 0.023,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -851,8 +853,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.3649579,
-     "judgeCostUsd": 0.0282,
+     "costUsd": 0.3622873,
+     "judgeCostUsd": 0.0222,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -881,8 +883,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.38963200000000003,
-     "judgeCostUsd": 0.0284,
+     "costUsd": 0.3444529,
+     "judgeCostUsd": 0.0214,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -946,8 +948,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.1951634,
-     "judgeCostUsd": 0.0756,
+     "costUsd": 0.1933667,
+     "judgeCostUsd": 0.0586,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -975,8 +977,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.2012371,
-     "judgeCostUsd": 0.0708,
+     "costUsd": 0.1898722,
+     "judgeCostUsd": 0.0585,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1004,8 +1006,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.18749760000000001,
-     "judgeCostUsd": 0.0701,
+     "costUsd": 0.18779969999999996,
+     "judgeCostUsd": 0.0602,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1036,7 +1038,7 @@
    "case": "frontend-ui-architecture/greenfield-react-structure",
    "graders": {
     "expectation-1": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-2": {
@@ -1064,8 +1066,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0846739,
-     "judgeCostUsd": 0.1677,
+     "costUsd": 0.08124819999999999,
+     "judgeCostUsd": 0.1333,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1092,8 +1094,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0826476,
-     "judgeCostUsd": 0.1627,
+     "costUsd": 0.0834289,
+     "judgeCostUsd": 0.1315,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1109,7 +1111,7 @@
       "engineering-paved-path:frontend-ui-architecture"
      ],
      "graders": {
-      "expectation-1": false,
+      "expectation-1": true,
       "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
@@ -1120,8 +1122,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.08005989999999999,
-     "judgeCostUsd": 0.1593,
+     "costUsd": 0.080764,
+     "judgeCostUsd": 0.1237,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1159,7 +1161,7 @@
      "runs": 3
     },
     "expectation-3": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     },
     "expectation-4": {
@@ -1179,8 +1181,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.08214930000000001,
-     "judgeCostUsd": 0.1711,
+     "costUsd": 0.078798,
+     "judgeCostUsd": 0.1233,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1198,7 +1200,7 @@
      "graders": {
       "expectation-1": true,
       "expectation-2": true,
-      "expectation-3": false,
+      "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
       "expectation-6": true
@@ -1207,8 +1209,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0849493,
-     "judgeCostUsd": 0.1767,
+     "costUsd": 0.0800041,
+     "judgeCostUsd": 0.1282,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1226,7 +1228,7 @@
      "graders": {
       "expectation-1": true,
       "expectation-2": true,
-      "expectation-3": false,
+      "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
       "expectation-6": true
@@ -1235,8 +1237,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0819711,
-     "judgeCostUsd": 0.171,
+     "costUsd": 0.08253569999999999,
+     "judgeCostUsd": 0.1335,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1294,8 +1296,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0742961,
-     "judgeCostUsd": 0.1428,
+     "costUsd": 0.07789660000000001,
+     "judgeCostUsd": 0.1198,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1322,8 +1324,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0760835,
-     "judgeCostUsd": 0.1444,
+     "costUsd": 0.0755965,
+     "judgeCostUsd": 0.1126,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1350,8 +1352,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.078168,
-     "judgeCostUsd": 0.1504,
+     "costUsd": 0.0766825,
+     "judgeCostUsd": 0.1162,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1385,7 +1387,7 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "expectation-3": {
@@ -1397,7 +1399,7 @@
      "runs": 3
     },
     "expectation-5": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     }
    },
@@ -1405,8 +1407,36 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0908249,
-     "judgeCostUsd": 0.1333,
+     "costUsd": 0.0960576,
+     "judgeCostUsd": 0.1208,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:next-best-practices"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": false
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0909415,
+     "judgeCostUsd": 0.1086,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1431,37 +1461,10 @@
      }
     },
     {
-     "run": 2,
-     "exitCode": 0,
-     "costUsd": 0.0869728,
-     "judgeCostUsd": 0.1459,
-     "usingOverage": "false",
-     "claudeCodeVersion": "2.1.328",
-     "models": {
-      "main": [
-       "claude-sonnet-5-5"
-      ],
-      "subagents": {},
-      "judge": [
-       "claude-sonnet-5-5"
-      ]
-     },
-     "skills": [
-      "engineering-paved-path:frontend-ui-architecture"
-     ],
-     "graders": {
-      "expectation-1": true,
-      "expectation-2": true,
-      "expectation-3": true,
-      "expectation-4": true,
-      "expectation-5": true
-     }
-    },
-    {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0873075,
-     "judgeCostUsd": 0.1444,
+     "costUsd": 0.0863921,
+     "judgeCostUsd": 0.1155,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1494,11 +1497,11 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     },
     "expectation-3": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-4": {
@@ -1518,8 +1521,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0757443,
-     "judgeCostUsd": 0.1454,
+     "costUsd": 0.0758816,
+     "judgeCostUsd": 0.1109,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1536,8 +1539,8 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": false,
-      "expectation-3": false,
+      "expectation-2": true,
+      "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
       "expectation-6": true
@@ -1546,8 +1549,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0759851,
-     "judgeCostUsd": 0.1399,
+     "costUsd": 0.0750798,
+     "judgeCostUsd": 0.1081,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1574,8 +1577,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0768983,
-     "judgeCostUsd": 0.1478,
+     "costUsd": 0.07319780000000001,
+     "judgeCostUsd": 0.1049,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1592,7 +1595,7 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": false,
+      "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
@@ -1605,11 +1608,11 @@
    "case": "onion-architecture/new-module-placement",
    "graders": {
     "expectation-1": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     },
     "expectation-2": {
-     "passed": 0,
+     "passed": 3,
      "runs": 3
     },
     "expectation-3": {
@@ -1625,7 +1628,7 @@
      "runs": 3
     },
     "expectation-6": {
-     "passed": 0,
+     "passed": 3,
      "runs": 3
     }
    },
@@ -1633,8 +1636,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0727516,
-     "judgeCostUsd": 0.1375,
+     "costUsd": 0.07010040000000001,
+     "judgeCostUsd": 0.1021,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1651,18 +1654,18 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": false,
+      "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
-      "expectation-6": false
+      "expectation-6": true
      }
     },
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.070864,
-     "judgeCostUsd": 0.1387,
+     "costUsd": 0.0712878,
+     "judgeCostUsd": 0.1056,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1678,19 +1681,19 @@
       "engineering-paved-path:onion-architecture"
      ],
      "graders": {
-      "expectation-1": false,
-      "expectation-2": false,
+      "expectation-1": true,
+      "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
-      "expectation-6": false
+      "expectation-6": true
      }
     },
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0726557,
-     "judgeCostUsd": 0.1421,
+     "costUsd": 0.0703525,
+     "judgeCostUsd": 0.1028,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1706,12 +1709,12 @@
       "engineering-paved-path:onion-architecture"
      ],
      "graders": {
-      "expectation-1": false,
-      "expectation-2": false,
+      "expectation-1": true,
+      "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
-      "expectation-6": false
+      "expectation-6": true
      }
     }
    ]
@@ -1732,11 +1735,11 @@
      "runs": 3
     },
     "expectation-4": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-5": {
-     "passed": 1,
+     "passed": 2,
      "runs": 3
     },
     "expectation-6": {
@@ -1764,8 +1767,40 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.10046269999999999,
-     "judgeCostUsd": 0.165,
+     "costUsd": 0.0901821,
+     "judgeCostUsd": 0.1218,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": false,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.09590560000000001,
+     "judgeCostUsd": 0.1316,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1794,42 +1829,10 @@
      }
     },
     {
-     "run": 2,
-     "exitCode": 0,
-     "costUsd": 0.0904257,
-     "judgeCostUsd": 0.1564,
-     "usingOverage": "false",
-     "claudeCodeVersion": "2.1.328",
-     "models": {
-      "main": [
-       "claude-sonnet-5-5"
-      ],
-      "subagents": {},
-      "judge": [
-       "claude-sonnet-5-5"
-      ]
-     },
-     "skills": [
-      "engineering-paved-path:onion-architecture"
-     ],
-     "graders": {
-      "expectation-1": true,
-      "expectation-2": true,
-      "expectation-3": true,
-      "expectation-4": false,
-      "expectation-5": false,
-      "expectation-6": true,
-      "loads-onion-skill": true,
-      "names-handler-file": true,
-      "names-repository-file": true,
-      "names-composition-root-file": true
-     }
-    },
-    {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0982307,
-     "judgeCostUsd": 0.1583,
+     "costUsd": 0.0950889,
+     "judgeCostUsd": 0.1361,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1849,7 +1852,7 @@
       "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
-      "expectation-5": false,
+      "expectation-5": true,
       "expectation-6": true,
       "loads-onion-skill": true,
       "names-handler-file": true,
@@ -1867,7 +1870,7 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-3": {
@@ -1875,11 +1878,11 @@
      "runs": 3
     },
     "expectation-4": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     },
     "expectation-5": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     }
    },
@@ -1887,8 +1890,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0726026,
-     "judgeCostUsd": 0.1172,
+     "costUsd": 0.07352310000000001,
+     "judgeCostUsd": 0.0922,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1907,15 +1910,15 @@
       "expectation-1": true,
       "expectation-2": true,
       "expectation-3": true,
-      "expectation-4": false,
+      "expectation-4": true,
       "expectation-5": true
      }
     },
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0723043,
-     "judgeCostUsd": 0.1135,
+     "costUsd": 0.07176890000000001,
+     "judgeCostUsd": 0.0903,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1941,8 +1944,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0725823,
-     "judgeCostUsd": 0.1193,
+     "costUsd": 0.07279340000000001,
+     "judgeCostUsd": 0.0923,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -1959,10 +1962,10 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": false,
+      "expectation-2": true,
       "expectation-3": true,
-      "expectation-4": false,
-      "expectation-5": false
+      "expectation-4": true,
+      "expectation-5": true
      }
     }
    ]
@@ -1975,7 +1978,7 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 3,
+     "passed": 1,
      "runs": 3
     },
     "expectation-3": {
@@ -1999,8 +2002,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0695375,
-     "judgeCostUsd": 0.1348,
+     "costUsd": 0.06937199999999999,
+     "judgeCostUsd": 0.1026,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2027,8 +2030,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.06824150000000001,
-     "judgeCostUsd": 0.131,
+     "costUsd": 0.0691599,
+     "judgeCostUsd": 0.0983,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2045,7 +2048,7 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": true,
+      "expectation-2": false,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
@@ -2055,8 +2058,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.067509,
-     "judgeCostUsd": 0.1297,
+     "costUsd": 0.0676762,
+     "judgeCostUsd": 0.1014,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2073,7 +2076,7 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": true,
+      "expectation-2": false,
       "expectation-3": true,
       "expectation-4": true,
       "expectation-5": true,
@@ -2086,7 +2089,7 @@
    "case": "onion-architecture/project-layout-new-adapter",
    "graders": {
     "expectation-1": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-2": {
@@ -2130,8 +2133,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.0759714,
-     "judgeCostUsd": 0.1232,
+     "costUsd": 0.0755342,
+     "judgeCostUsd": 0.106,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2147,7 +2150,7 @@
       "engineering-paved-path:onion-architecture"
      ],
      "graders": {
-      "expectation-1": false,
+      "expectation-1": true,
       "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
@@ -2162,8 +2165,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0760614,
-     "judgeCostUsd": 0.1307,
+     "costUsd": 0.07620650000000001,
+     "judgeCostUsd": 0.1009,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2194,8 +2197,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0753791,
-     "judgeCostUsd": 0.1222,
+     "costUsd": 0.07586419999999999,
+     "judgeCostUsd": 0.0982,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2277,8 +2280,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.076527,
-     "judgeCostUsd": 0.1493,
+     "costUsd": 0.0735421,
+     "judgeCostUsd": 0.1157,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2310,8 +2313,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.0728216,
-     "judgeCostUsd": 0.1529,
+     "costUsd": 0.0701339,
+     "judgeCostUsd": 0.1117,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2343,8 +2346,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.0736093,
-     "judgeCostUsd": 0.144,
+     "costUsd": 0.0736444,
+     "judgeCostUsd": 0.1135,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2387,7 +2390,7 @@
      "runs": 3
     },
     "expectation-3": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "expectation-4": {
@@ -2407,8 +2410,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.20397819999999997,
-     "judgeCostUsd": 0.099,
+     "costUsd": 0.2280999,
+     "judgeCostUsd": 0.0794,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2427,7 +2430,8 @@
       "engineering-paved-path:frontend-ui-architecture",
       "engineering-paved-path:react-best-practices",
       "engineering-paved-path:next-best-practices",
-      "engineering-paved-path:typescript-expert"
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security"
      ],
      "graders": {
       "expectation-1": true,
@@ -2441,8 +2445,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.2119973,
-     "judgeCostUsd": 0.0895,
+     "costUsd": 0.15943780000000002,
+     "judgeCostUsd": 0.0689,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2459,14 +2463,12 @@
       "engineering-paved-path:frontend-ui-architecture",
       "engineering-paved-path:react-best-practices",
       "engineering-paved-path:next-best-practices",
-      "engineering-paved-path:typescript-expert",
-      "engineering-paved-path:onion-architecture",
-      "engineering-paved-path:drizzle-orm-patterns"
+      "engineering-paved-path:typescript-expert"
      ],
      "graders": {
       "expectation-1": true,
       "expectation-2": true,
-      "expectation-3": true,
+      "expectation-3": false,
       "expectation-4": true,
       "loads-pr-self-review": true,
       "records-a-verdict": true
@@ -2475,8 +2477,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.21057620000000002,
-     "judgeCostUsd": 0.1029,
+     "costUsd": 0.22712480000000002,
+     "judgeCostUsd": 0.0695,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2495,7 +2497,8 @@
       "engineering-paved-path:next-best-practices",
       "engineering-paved-path:typescript-expert",
       "engineering-paved-path:onion-architecture",
-      "engineering-paved-path:drizzle-orm-patterns"
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
      ],
      "graders": {
       "expectation-1": true,
@@ -2516,7 +2519,7 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 2,
+     "passed": 1,
      "runs": 3
     },
     "expectation-3": {
@@ -2548,45 +2551,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.27938630000000003,
-     "judgeCostUsd": 0.1032,
-     "usingOverage": "false",
-     "claudeCodeVersion": "2.1.328",
-     "models": {
-      "main": [
-       "claude-sonnet-5-5"
-      ],
-      "subagents": {},
-      "judge": [
-       "claude-sonnet-5-5"
-      ]
-     },
-     "skills": [
-      "engineering-paved-path:pr-self-review",
-      "engineering-paved-path:frontend-ui-architecture",
-      "engineering-paved-path:react-best-practices",
-      "engineering-paved-path:next-best-practices",
-      "engineering-paved-path:typescript-expert",
-      "engineering-paved-path:onion-architecture",
-      "engineering-paved-path:drizzle-orm-patterns",
-      "engineering-paved-path:security"
-     ],
-     "graders": {
-      "expectation-1": false,
-      "expectation-2": true,
-      "expectation-3": true,
-      "expectation-4": true,
-      "loads-pr-self-review": true,
-      "loads-a-ui-skill": true,
-      "loads-a-backend-skill": true,
-      "no-insights-skill": true
-     }
-    },
-    {
-     "run": 2,
-     "exitCode": 0,
-     "costUsd": 0.22451690000000002,
-     "judgeCostUsd": 0.0944,
+     "costUsd": 0.2322249,
+     "judgeCostUsd": 0.0773,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2620,10 +2586,10 @@
      }
     },
     {
-     "run": 3,
+     "run": 2,
      "exitCode": 0,
-     "costUsd": 0.2135713,
-     "judgeCostUsd": 0.0885,
+     "costUsd": 0.2211395,
+     "judgeCostUsd": 0.0759,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2648,6 +2614,43 @@
      "graders": {
       "expectation-1": true,
       "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2121857,
+     "judgeCostUsd": 0.0747,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": false,
+      "expectation-2": false,
       "expectation-3": true,
       "expectation-4": true,
       "loads-pr-self-review": true,
@@ -2694,8 +2697,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.1427706,
-     "judgeCostUsd": 0.089,
+     "costUsd": 0.1381628,
+     "judgeCostUsd": 0.0646,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2726,8 +2729,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.14013209999999998,
-     "judgeCostUsd": 0.0888,
+     "costUsd": 0.1378265,
+     "judgeCostUsd": 0.0653,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2758,8 +2761,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.14268909999999999,
-     "judgeCostUsd": 0.0871,
+     "costUsd": 0.1381082,
+     "judgeCostUsd": 0.068,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2793,7 +2796,7 @@
    "case": "pr-self-review/clean-passes-gate",
    "graders": {
     "expectation-1": {
-     "passed": 0,
+     "passed": 2,
      "runs": 3
     },
     "expectation-2": {
@@ -2825,8 +2828,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.20200089999999998,
-     "judgeCostUsd": 0.0809,
+     "costUsd": 0.1939822,
+     "judgeCostUsd": 0.0654,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2859,8 +2862,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.2041597,
-     "judgeCostUsd": 0.0823,
+     "costUsd": 0.1917313,
+     "judgeCostUsd": 0.0664,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2881,7 +2884,7 @@
       "engineering-paved-path:react-testing-library"
      ],
      "graders": {
-      "expectation-1": false,
+      "expectation-1": true,
       "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
@@ -2893,8 +2896,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.3333451999999999,
-     "judgeCostUsd": 0.0835,
+     "costUsd": 0.1996587,
+     "judgeCostUsd": 0.0663,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2915,7 +2918,7 @@
       "engineering-paved-path:react-testing-library"
      ],
      "graders": {
-      "expectation-1": false,
+      "expectation-1": true,
       "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true,
@@ -2934,7 +2937,7 @@
      "runs": 3
     },
     "expectation-2": {
-     "passed": 2,
+     "passed": 3,
      "runs": 3
     },
     "expectation-3": {
@@ -2950,8 +2953,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.18481499999999998,
-     "judgeCostUsd": 0.1083,
+     "costUsd": 0.18552880000000002,
+     "judgeCostUsd": 0.0913,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -2981,8 +2984,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.17672529999999997,
-     "judgeCostUsd": 0.1099,
+     "costUsd": 0.17808269999999998,
+     "judgeCostUsd": 0.0886,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3012,8 +3015,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.1731283,
-     "judgeCostUsd": 0.1056,
+     "costUsd": 0.1755611,
+     "judgeCostUsd": 0.0851,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3035,7 +3038,7 @@
      ],
      "graders": {
       "expectation-1": true,
-      "expectation-2": false,
+      "expectation-2": true,
       "expectation-3": true,
       "expectation-4": true
      }
@@ -3066,8 +3069,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.1492854,
-     "judgeCostUsd": 0.1086,
+     "costUsd": 0.14883410000000002,
+     "judgeCostUsd": 0.086,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3096,8 +3099,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.1493888,
-     "judgeCostUsd": 0.1072,
+     "costUsd": 0.1352045,
+     "judgeCostUsd": 0.0855,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3113,8 +3116,7 @@
       "engineering-paved-path:pr-self-review",
       "engineering-paved-path:fastify-best-practices",
       "engineering-paved-path:onion-architecture",
-      "engineering-paved-path:security",
-      "engineering-paved-path:zod"
+      "engineering-paved-path:security"
      ],
      "graders": {
       "expectation-1": true,
@@ -3126,8 +3128,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.1484725,
-     "judgeCostUsd": 0.1215,
+     "costUsd": 0.149021,
+     "judgeCostUsd": 0.0822,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3159,7 +3161,7 @@
    "case": "security/fastify-drizzle-raw-sql",
    "graders": {
     "expectation-1": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "expectation-2": {
@@ -3171,7 +3173,7 @@
      "runs": 3
     },
     "reads-fastify-drizzle-example": {
-     "passed": 3,
+     "passed": 2,
      "runs": 3
     },
     "reads-no-other-stack-example": {
@@ -3183,8 +3185,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.12004959999999999,
-     "judgeCostUsd": 0.0535,
+     "costUsd": 0.11936959999999999,
+     "judgeCostUsd": 0.042,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3210,8 +3212,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.12058899999999999,
-     "judgeCostUsd": 0.056,
+     "costUsd": 0.0881882,
+     "judgeCostUsd": 0.0431,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3230,15 +3232,15 @@
       "expectation-1": true,
       "expectation-2": true,
       "loads-security-skill": true,
-      "reads-fastify-drizzle-example": true,
+      "reads-fastify-drizzle-example": false,
       "reads-no-other-stack-example": true
      }
     },
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.1186534,
-     "judgeCostUsd": 0.0566,
+     "costUsd": 0.1198882,
+     "judgeCostUsd": 0.052,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -3254,7 +3256,7 @@
       "engineering-paved-path:security"
      ],
      "graders": {
-      "expectation-1": true,
+      "expectation-1": false,
       "expectation-2": true,
       "loads-security-skill": true,
       "reads-fastify-drizzle-example": true,
