@@ -12,7 +12,7 @@ Validate external data immediately when it enters your system—at API endpoints
 **Incorrect (validating deep in business logic):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // No validation at API boundary
 export async function POST(req: NextRequest) {
@@ -38,10 +38,10 @@ async function calculateTotals(data: unknown) {
 **Correct (validating at boundary):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const orderSchema = z.object({
-  customerId: z.string().uuid(),
+  customerId: z.uuid(),
   items: z.array(z.object({
     productId: z.string(),
     quantity: z.number().int().positive(),

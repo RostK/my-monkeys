@@ -12,7 +12,7 @@ tags: refine, superRefine, validation, custom
 **Incorrect (using refine for multiple checks):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // refine can only report one error at a time
 const passwordSchema = z.string().refine(
@@ -23,7 +23,7 @@ const passwordSchema = z.string().refine(
     if (!/[0-9]/.test(password)) return false
     return true
   },
-  { message: 'Password does not meet requirements' }
+  { error: 'Password does not meet requirements' }
 )
 
 passwordSchema.parse('weak')
@@ -34,33 +34,33 @@ passwordSchema.parse('weak')
 **Correct (using superRefine for multiple issues):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const passwordSchema = z.string().superRefine((password, ctx) => {
   if (password.length < 8) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must be at least 8 characters',
     })
   }
 
   if (!/[A-Z]/.test(password)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must contain an uppercase letter',
     })
   }
 
   if (!/[0-9]/.test(password)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must contain a number',
     })
   }
 
   if (!/[!@#$%^&*]/.test(password)) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'Password must contain a special character',
     })
   }
@@ -80,7 +80,7 @@ passwordSchema.safeParse('weak')
 // Simple boolean condition with one error message
 const adultSchema = z.number().refine(
   (age) => age >= 18,
-  { message: 'Must be 18 or older' }
+  { error: 'Must be 18 or older' }
 )
 
 // Cross-field validation with single outcome
@@ -89,16 +89,16 @@ const formSchema = z.object({
   confirmPassword: z.string(),
 }).refine(
   (data) => data.password === data.confirmPassword,
-  { message: 'Passwords must match', path: ['confirmPassword'] }
+  { error: 'Passwords must match', path: ['confirmPassword'] }
 )
 
 // Async validation
-const emailSchema = z.string().email().refine(
+const emailSchema = z.email().refine(
   async (email) => {
     const exists = await checkEmailExists(email)
     return !exists
   },
-  { message: 'Email already registered' }
+  { error: 'Email already registered' }
 )
 ```
 
@@ -124,7 +124,7 @@ const orderSchema = z.object({
 
     if (!available) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['items', i, 'quantity'],  // Specific path
         message: `Only ${available} units available`,
       })
@@ -136,7 +136,7 @@ const orderSchema = z.object({
     const valid = await validatePromoCode(order.promoCode)
     if (!valid) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['promoCode'],
         message: 'Invalid or expired promo code',
       })

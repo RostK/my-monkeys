@@ -12,7 +12,7 @@ tags: schema, unknown, any, type-safety
 **Incorrect (using z.any):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const eventSchema = z.object({
   type: z.string(),
@@ -31,7 +31,7 @@ function handleEvent(event: Event) {
 **Correct (using z.unknown):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const eventSchema = z.object({
   type: z.string(),
@@ -55,13 +55,13 @@ function handleEvent(event: Event) {
 **Better approach with discriminated unions:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userCreatedSchema = z.object({
   type: z.literal('user.created'),
   payload: z.object({
     userId: z.string(),
-    email: z.string().email(),
+    email: z.email(),
   }),
 })
 
@@ -85,4 +85,20 @@ const eventSchema = z.discriminatedUnion('type', [
 - When you're consuming a third-party API where you truly don't know the shape
 - When prototyping and will add proper types later
 
-Reference: [Zod API - unknown](https://zod.dev/api#unknown)
+**Key presence depends on the Zod 4 minor:**
+
+```typescript
+const schema = z.object({ payload: z.unknown() })
+
+schema.parse({ payload: undefined })  // passes on every 4.x
+schema.parse({})                      // v4.4.0 and later: fails, the key must be present
+                                      // v4.3 and earlier: passes
+
+// Say what you mean, and the schema behaves the same on every 4.x
+const optionalPayload = z.object({ payload: z.unknown().optional() })
+optionalPayload.parse({})  // passes
+```
+
+The same holds for a key typed `z.any()`. Add `.optional()` whenever the key may be absent.
+
+Reference: [Zod API - unknown](https://zod.dev/api#unknown), [Zod 4 changelog: z.unknown() optionality](https://zod.dev/v4/changelog#changes-zunknown-optionality)

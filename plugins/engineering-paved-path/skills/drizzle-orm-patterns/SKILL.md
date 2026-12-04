@@ -6,6 +6,8 @@ allowed-tools: Read, Write, Edit, Bash, Grep, Glob
 
 # Drizzle ORM Patterns
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 ## Overview
 
 Expert guide for building type-safe database applications with Drizzle ORM. Covers schema definition, relations, queries, transactions, and migrations for all supported databases.

@@ -28,7 +28,7 @@ console.log(user.name.toUpperCase())  // Crash if name is null/undefined
 **Correct (validate after JSON.parse):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const configSchema = z.object({
   database: z.object({
@@ -51,7 +51,7 @@ const config = configSchema.parse(rawConfig)
 const userSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
 })
 
 const response = await fetch('/api/user')

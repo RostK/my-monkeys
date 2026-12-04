@@ -11,40 +11,133 @@ engineering-paved-path:typescript-expert / engineering-paved-path:security acros
 
 | Piece | Role |
 |---|---|
-| `SKILL.md` | The orchestrator Claude follows: scope → route → fan-out review → severity → record → report. |
-| `references/skill-routing.md` | The full glob → skill map and why each skill owns each file. |
-| `references/severity-rubric.md` | The four severity levels and the exact critical list that blocks the gate. |
-| `hooks/pr-gate.mjs` | `PreToolUse` hook (matcher `Bash`) that denies `git push` / `gh pr create` / `gh pr merge` when the diff is un-reviewed, stale, or critical-blocked. Also the `record` writer for the verdict. |
-| `evals/evals.json` | Trigger + routing + gate evals. |
+| `SKILL.md` | The orchestrator Claude follows: scope → project instructions → route → fan-out review → severity → record → report. |
+| `references/skill-routing.md` | The example glob → skill map and why each skill owns each file. |
+| `references/severity-rubric.md` | The four severity levels, the exact critical list that blocks the gate, and how project rules interact with it. |
+| `hooks/pr-gate.mjs` | `PreToolUse` hook (matcher `Bash\|PowerShell`) that stops `git push` / `gh pr create` / `gh pr merge` when the diff is un-reviewed, stale, or critical-blocked. Also the `record` writer for the verdict. |
+| `evals/evals.json` | Trigger + routing + gate + project-precedence evals. |
 
-The hook is registered as a `PreToolUse` hook in the plugin's `hooks/hooks.json`, alongside
-the `engineering-paved-path:engineering-insights` Stop hook. It follows the same "a hook can't
-call a skill — it blocks and injects an instruction" pattern: on a denied command Claude runs
-`/pr-self-review`, records a clean verdict, then retries the command.
+## The gate
+
+The hook is registered as a `PreToolUse` hook with matcher `Bash|PowerShell` in the plugin's
+`hooks/hooks.json`, alongside the `engineering-paved-path:engineering-insights` Stop hook. It
+follows the same "a hook can't call a skill — it blocks and injects an instruction" pattern:
+on a stopped command Claude runs `/pr-self-review`, records a clean verdict, then retries the
+command.
+
+### Modes
+
+The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
+
+| Value | Behaviour on a gated command with an un-reviewed, stale, or blocked diff |
+|---|---|
+| `enforce` | The command is denied. **This is the default** (variable unset or empty). |
+| `ask` | The user is asked to confirm the command, with the same reason text. |
+| `off` | No command is gated. The hook exits before it reads anything or runs `git`. |
+
+- An unrecognised value (a typo such as `strict`) behaves as `enforce` and prints one warning.
+  Only the explicit `off` turns the gate off.
+- To **opt out**, set `PR_SELF_REVIEW_GATE=off`. To **soften** it, set `PR_SELF_REVIEW_GATE=ask`.
+- **Where to set it:** in the environment Claude Code is started with (for example, export it in
+  your shell profile, or set it for the process that launches Claude Code). A prefix on the
+  command itself, `PR_SELF_REVIEW_GATE=off git push`, has **no effect**: the hook is not a child
+  of that command, so it never sees the variable. The same holds for `PR_SELF_REVIEW_BASE`.
+- **Headless and CI sessions** (`claude -p` in a pipeline, a bot that pushes) have no one to run
+  `/pr-self-review`, so under the default their pushes are denied. Such setups must set
+  `PR_SELF_REVIEW_GATE=off`.
+
+### What is gated
+
+- Only `git push`, `gh pr create`, and `gh pr merge` in this version. A configurable list of
+  gated commands comes in a later release.
+- A command matches only at a **command position**: at the start of the command string or after
+  a shell separator (`;`, `&`, `&&`, `|`, `||`, `(`, `$(`, a backtick, a newline), allowing
+  leading whitespace and `NAME=value` assignments. So `cd app && git push` and
+  `FOO=1 git push -u origin x` are gated, while `git commit -m "fix git push docs"` and
+  `echo "git push"` are not.
+- `git push --dry-run` is still gated. A line that starts with `git push` inside a heredoc body
+  also still matches; `ask` mode keeps that cheap.
+- A command handed to another shell as a string (`bash -c "git push"`) is **not** gated. The
+  gate is a guardrail, not a lock.
+- There is **no per-finding waiver** in this version. A critical the team judges acceptable
+  (say, a deliberately public webhook reported as an endpoint missing authorization) still gives
+  the verdict `blocked`. The ways through are fixing the finding or running the gate in `ask`.
+
+### Base branch
+
+The review scope is measured against a base, resolved in this order:
+
+1. `PR_SELF_REVIEW_BASE`, when set (same rule as above: in the environment Claude Code is
+   started with);
+2. otherwise the first of `main`, `origin/main`, and the branch `origin/HEAD` points to (the
+   remote's default branch) that resolves to a commit.
+
+When nothing resolves, or the variable names something that does not resolve, the gate does
+**not** treat the scope as empty. In `enforce` / `ask` it stops the command with a
+"base not found" reason that names `PR_SELF_REVIEW_BASE`. `record` uses the same resolution and
+prints the base it used; with no base it writes nothing and exits non-zero with the same reason.
+A repository whose main line is `master` or `develop` with no usable remote default therefore
+needs `PR_SELF_REVIEW_BASE` set.
 
 ## State
 
-`.claude/.pr-self-review-state.json` (gitignored) holds the last verdict and the hash of the
-reviewed diff (`base...HEAD` ∪ working tree ∪ untracked). The hook recomputes that hash on every
-gated command; any change makes the prior review **stale** and forces a re-run. The hash
-algorithm lives only in `pr-gate.mjs` so the writer (`record` mode) and the reader (hook mode)
-can never drift.
+`<git-dir>/claude/pr-self-review-state.json` holds the last verdict and the hash of the reviewed
+scope. `<git-dir>` is what `git rev-parse --git-dir` returns for the project directory, so
+**each worktree has its own state**: a review recorded in one worktree does not satisfy another.
+`record` creates the directory. Nothing is written in the working tree, so the file cannot be
+committed and needs no `.gitignore` entry.
+
+Earlier versions wrote `.claude/.pr-self-review-state.json`. That file is no longer read or
+written; you can delete it (and its `.gitignore` entry).
+
+The scope is identified by **content**, not by diff text: a hash over the merge-base of the base
+and `HEAD` plus, for every path that differs from that merge-base in the working tree or is
+untracked and not ignored, the path and the git blob id of its current content (or a deletion
+marker). Consequences:
+
+- **Review, commit, push works.** Committing the reviewed changes unchanged keeps the review
+  valid.
+- Any content change after the review makes it **stale** and forces a re-run. That includes an
+  edit to a still-untracked file, a changed binary file, and an amended commit with different
+  content.
+- When no path differs there is nothing to review, and the command is allowed.
+- Computing the hash only reads: it does not touch the index, the working tree, or any ref.
+
+The hash algorithm lives only in `pr-gate.mjs` so the writer (`record` mode) and the reader
+(hook mode) can never drift.
+
+## Project instructions outrank the skills
+
+Before it classifies anything, the review reads the project's own instructions for the changed
+files: root and nested `CLAUDE.md` / `AGENTS.md`, and `.claude/rules/*.md` (with any path
+scoping they declare; the most specific path wins). A routed skill's finding that contradicts
+an applicable project instruction is not counted as a finding. It may appear on an
+informational "Project rule overrides skill default" line that names the rule's file.
+
+This covers conventions only (layout, naming, structure, style). A leaked secret, or an endpoint
+missing authorization or open to injection / IDOR, stays `critical` and keeps blocking whatever
+a project rule says; the finding names the conflicting rule and its file so a person decides.
 
 ## Known tradeoffs
 
 - **Local-only.** It gates local git/gh commands; it cannot block a merge done from GitHub's web
   UI. It enforces "review before the PR exists/updates."
-- **Fail-open.** If the hook errors (not a git repo, git missing, malformed state) it exits 0 and
-  allows the command — a hook bug must never strand the user. The review is a guardrail, not a
-  hard lock.
-- **Untracked-file content** changes that leave the tracked diff untouched may not always
-  invalidate the cache; the review reads new files whole regardless.
+- **Fail-open on its own errors.** If the hook itself errors (malformed input, git missing) or
+  the project is not in a git repository, it exits 0 and allows the command — a hook bug must
+  never strand the user. An unresolved base and an unreadable state file are not errors of this
+  kind: the gate stops the command and says why. The review is a guardrail, not a hard lock.
+- **On by default.** Every session with the plugin enabled is gated unless
+  `PR_SELF_REVIEW_GATE` says otherwise, including sessions that never ran `/pr-self-review`.
 
 ## Manual use
 
 `/pr-self-review` runs the same review on demand — useful to pre-flight a branch before you even
-reach for `git push`.
+reach for `git push`. It works in every gate mode, `off` included.
 
 ## Configuration
 
-- `PR_SELF_REVIEW_BASE` (env) overrides the base branch for the diff scope (default `main`).
+Both variables are read from the environment Claude Code is started with.
+
+- `PR_SELF_REVIEW_GATE` — `enforce` (default), `ask`, or `off`. See [Modes](#modes).
+- `PR_SELF_REVIEW_BASE` — overrides the base branch for the review scope. Default: the first of
+  `main`, `origin/main`, and the branch `origin/HEAD` points to. See [Base branch](#base-branch).

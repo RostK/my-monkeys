@@ -133,6 +133,9 @@ export function focusText(focus, { answer, workspace }) {
 // A skill-creator evals.json as cases: one per eval, one llm grader per expectation.
 // Graders are named by position, so results stay comparable when a release rewords an
 // expectation (the comparison rule then excludes that grader by name).
+// An eval may also carry `graders`: deterministic graders in the case.yaml shape (`regex`
+// against the final reply, `tool_used` to prove the skill was loaded at all). They run
+// after the expectations, under their own names.
 export function parseSkillEvals(text) {
   const doc = JSON.parse(text);
   return doc.evals.map((e) => ({
@@ -145,7 +148,7 @@ export function parseSkillEvals(text) {
       type: 'llm',
       criteria: "The reply is an AI coding assistant's final answer to this request:\n" + e.prompt +
         '\n\nPASS only if the reply shows that the following holds:\n' + expectation,
-    })),
+    })).concat(e.graders ?? []),
   }));
 }
 

@@ -28,10 +28,15 @@ name: Marketplace validate
 # Actions YAML has no include/DRY mechanism, so keep all three lists in sync
 # by hand on any change to the catalog's on-disk shape). This workflow
 # additionally triggers on `schemas/**`, the root package manifest, and the
-# two scripts that implement this gate, since changes to any of those change
+# three scripts that implement this gate, since changes to any of those change
 # what the gate enforces (PLAN-02 SPEC-02 R-5) — without `schemas/**` here, a
 # schema-drift PR (schema-drift.yml, a sibling workflow) would merge with
 # this validation check not running at all.
+#
+# It also carries the paved-path content and hook gates (SPEC-03 AC-7, AC-12,
+# AC-15, AC-25): scripts/lint-skills.mjs over the skill content, and the
+# `node --test` suites of the paved-path hooks. `plugins/**` in the path filter
+# covers every PR that touches `plugins/engineering-paved-path/**`.
 
 on:
   pull_request:
@@ -43,6 +48,11 @@ on:
       - "package-lock.json"
       - "scripts/validate-manifests.mjs"
       - "scripts/gen-marketplace-versions.mjs"
+      - "scripts/lint-skills.mjs"
+      # The scripts' own tests and the vitest config: a change to either changes what
+      # the "Test the repo scripts" step proves.
+      - "scripts/*.test.mjs"
+      - "vitest.config.mjs"
       - ".github/workflows/marketplace-validate.yml"
   workflow_dispatch:
 
@@ -78,6 +88,22 @@ jobs:
       # grading functions. `plugins/**` and `package.json` in the path filter above cover it.
       - name: Test the eval runner (PLAN-03 T0)
         run: npm run test:evals-runner
+
+      # Skill content rules: no Zod 3 API outside the migration table, every
+      # `<plugin>:<skill>` reference resolves, every paved-path SKILL.md carries
+      # the precedence preamble. Prints `file:line  rule-id` per hit.
+      - name: Lint skill content (SPEC-03 AC-12, AC-15, AC-25)
+        run: npm run lint:skills
+
+      # The root vitest suite: the tests of the scripts under scripts/, among them the
+      # skill checker's own (scripts/lint-skills.test.mjs). No network.
+      - name: Test the repo scripts
+        run: npm test
+
+      # Paved-path hook tests (insights-capture + pr-gate). vitest excludes
+      # `plugins/**`, so these run under `node --test`; no network, no Claude login.
+      - name: Test the paved-path hooks (SPEC-03 AC-6, AC-7)
+        run: npm run test:hooks
 
       - name: Check .claude-plugin/marketplace.json is generated, not hand-edited (AC-18, AC-30)
         run: |

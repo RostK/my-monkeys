@@ -5,6 +5,8 @@ description: "General-purpose React Testing Library guide with Vitest. Use when 
 
 # React Testing Library
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 General-purpose guide for testing React components and hooks with React Testing Library (RTL) and Vitest. Project-agnostic — works with any Vite + React setup.
 
 ## Philosophy: Fewer Tests, Real Scenarios

@@ -12,7 +12,7 @@ Zod provides specific schemas for each primitive type. Using the wrong schema (e
 **Incorrect (wrong primitive or any):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Using any loses all type safety
 const userSchema = z.object({
@@ -29,10 +29,10 @@ userSchema.parse({ id: null, age: "twenty", active: "yes" })
 **Correct (specific primitives):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
-  id: z.string().uuid(),  // Specific format validation
+  id: z.uuid(),  // Specific format validation
   age: z.number().int().positive(),  // Correct type with constraints
   active: z.boolean(),  // Exact boolean type
 })
@@ -43,7 +43,7 @@ userSchema.parse({ id: null, age: "twenty", active: "yes" })
 ```
 
 **Available primitive schemas:**
-- `z.string()` - strings with optional regex, min, max, email, url, uuid
+- `z.string()` - strings with optional regex, min, max; formats are their own schemas (`z.email()`, `z.url()`, `z.uuid()`)
 - `z.number()` - numbers with optional int, positive, negative, min, max
 - `z.bigint()` - BigInt values
 - `z.boolean()` - true/false only

@@ -12,7 +12,7 @@ When a field is optional but should have a default value when missing, use `.def
 **Incorrect (defaults spread across codebase):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const configSchema = z.object({
   timeout: z.number().optional(),
@@ -44,7 +44,7 @@ function createOtherClient(config: Config) {
 **Correct (defaults in schema):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const configSchema = z.object({
   timeout: z.number().default(5000),
@@ -118,14 +118,34 @@ z.string().nullable().default('fallback')
 // null -> null
 // undefined -> 'fallback'
 
-// .nullish().default() - both null and undefined get default
+// .nullish().default() - same: the default only replaces undefined
 z.string().nullish().default('fallback')
+// null -> null
+// undefined -> 'fallback'
+
+// To turn null into the default as well, transform it
+z.string().nullish().transform((v) => v ?? 'fallback')
 // null -> 'fallback'
 // undefined -> 'fallback'
+```
+
+**Default vs prefault:**
+
+```typescript
+// .default() short-circuits: the default is returned as-is, without being parsed
+// It must already be a valid OUTPUT value
+const a = z.string().trim().toUpperCase().default('  tuna  ')
+a.parse(undefined)  // '  tuna  '
+
+// .prefault() is a pre-parse default: the value goes through the schema
+// It must be a valid INPUT value
+const b = z.string().trim().toUpperCase().prefault('  tuna  ')
+b.parse(undefined)  // 'TUNA'
 ```
 
 **When NOT to use this pattern:**
 - When absence of value has different meaning than default
 - When defaults depend on other fields (use transform)
+- When the default must run through the schema's transforms or checks (use prefault)
 
 Reference: [Zod API - default](https://zod.dev/api#default)

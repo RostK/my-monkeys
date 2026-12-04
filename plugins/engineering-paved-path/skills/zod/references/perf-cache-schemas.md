@@ -12,13 +12,13 @@ Schema creation has overhead. Creating schemas inside render functions or on eve
 **Incorrect (creating schema every render):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 function UserForm() {
   // Schema created on EVERY render - wasteful
   const userSchema = z.object({
     name: z.string().min(1),
-    email: z.string().email(),
+    email: z.email(),
     age: z.number().int().positive(),
   })
 
@@ -34,12 +34,12 @@ function UserForm() {
 **Correct (module-level schema):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 // Schema created ONCE at module load
 const userSchema = z.object({
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   age: z.number().int().positive(),
 })
 
@@ -58,7 +58,7 @@ function UserForm() {
 **For dynamic schemas, use useMemo:**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 import { useMemo } from 'react'
 
 function DynamicForm({ minAge }: { minAge: number }) {
@@ -79,11 +79,11 @@ function DynamicForm({ minAge }: { minAge: number }) {
 
 ```typescript
 // schemas/user.ts - created once per process
-import { z } from 'zod'
+import * as z from "zod"
 
 export const userSchema = z.object({
-  id: z.string().uuid(),
-  email: z.string().email(),
+  id: z.uuid(),
+  email: z.email(),
 })
 
 // api/users.ts
@@ -113,7 +113,7 @@ users.forEach(user => {
 })
 
 // GOOD: Cache by key
-const schemaCache = new Map<string, z.ZodObject<any>>()
+const schemaCache = new Map<string, z.ZodObject>()
 
 function getUserSchema(role: string) {
   if (!schemaCache.has(role)) {

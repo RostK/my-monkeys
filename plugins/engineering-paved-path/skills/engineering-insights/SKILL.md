@@ -5,6 +5,8 @@ description: "Captures durable engineering learnings to the touched module's lea
 
 # Engineering Insights
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 Capture durable engineering learnings so knowledge **compounds** across sessions instead
 of evaporating when the context window ends. Each learning is appended to the
 `LEARNINGS.md` of the module it is about — so the next session working in that module

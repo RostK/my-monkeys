@@ -13,34 +13,34 @@ When the same schema pattern appears in multiple places, extract it into a share
 
 ```typescript
 // api/users.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 const userSchema = z.object({
-  id: z.string().uuid(),
-  email: z.string().email(),
+  id: z.uuid(),
+  email: z.email(),
   name: z.string().min(1),
   createdAt: z.date(),
 })
 
 // api/orders.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 const orderSchema = z.object({
-  id: z.string().uuid(),  // Duplicated
-  userId: z.string().uuid(),  // Same pattern
+  id: z.uuid(),  // Duplicated
+  userId: z.uuid(),  // Same pattern
   items: z.array(z.object({
-    productId: z.string().uuid(),  // Duplicated
+    productId: z.uuid(),  // Duplicated
     quantity: z.number().int().positive(),
   })),
   createdAt: z.date(),  // Duplicated
 })
 
 // api/comments.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 const commentSchema = z.object({
-  id: z.string().uuid(),  // Same duplication
-  userId: z.string().uuid(),
+  id: z.uuid(),  // Same duplication
+  userId: z.uuid(),
   content: z.string().min(1),
   createdAt: z.date(),  // Inconsistency risk
 })
@@ -50,10 +50,10 @@ const commentSchema = z.object({
 
 ```typescript
 // schemas/common.ts
-import { z } from 'zod'
+import * as z from "zod"
 
 // Reusable ID types
-export const uuid = z.string().uuid()
+export const uuid = z.uuid()
 export type UUID = z.infer<typeof uuid>
 
 // Timestamps
@@ -65,7 +65,7 @@ export const timestamps = z.object({
 // Base entity with ID
 export const baseEntity = z.object({
   id: uuid,
-}).merge(timestamps)
+}).extend(timestamps.shape)
 
 export type BaseEntity = z.infer<typeof baseEntity>
 
@@ -78,11 +78,11 @@ export const paginationParams = z.object({
 
 ```typescript
 // schemas/user.ts
-import { z } from 'zod'
+import * as z from "zod"
 import { baseEntity, uuid } from './common'
 
 export const userSchema = baseEntity.extend({
-  email: z.string().email(),
+  email: z.email(),
   name: z.string().min(1),
 })
 
@@ -91,7 +91,7 @@ export type User = z.infer<typeof userSchema>
 
 ```typescript
 // schemas/order.ts
-import { z } from 'zod'
+import * as z from "zod"
 import { baseEntity, uuid } from './common'
 
 const orderItemSchema = z.object({

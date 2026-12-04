@@ -12,7 +12,7 @@ When validating nested objects or arrays, `issue.path` tells you exactly where t
 **Incorrect (ignoring path information):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const orderSchema = z.object({
   customer: z.object({
@@ -45,7 +45,7 @@ if (!result.success) {
 **Correct (using path information):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const orderSchema = z.object({
   customer: z.object({
@@ -113,18 +113,18 @@ result.error.issues.forEach(issue => {
 // Highlight items at indices: Set { 0 }
 ```
 
-**Using path with format():**
+**Using path with z.treeifyError():**
 
 ```typescript
-const formatted = result.error.format()
+const tree = z.treeifyError(result.error)
 
-// Access errors at any path level
-formatted.customer?.address?.city?._errors  // ['City required']
-formatted.items?.[0]?.quantity?._errors  // ['Quantity must be positive']
+// The tree mirrors each path: `properties` for object keys, `items` for array indices
+tree.properties?.customer?.properties?.address?.properties?.city?.errors  // ['City required']
+tree.properties?.items?.items?.[0]?.properties?.quantity?.errors  // ['Quantity must be positive']
 ```
 
 **When NOT to use this pattern:**
 - Flat objects where field name is obvious
 - When using form libraries that handle path mapping
 
-Reference: [Zod Error Handling](https://zod.dev/error-handling)
+Reference: [Zod - Formatting Errors](https://zod.dev/error-formatting)

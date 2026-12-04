@@ -10,10 +10,13 @@
     "check:marketplace": "node scripts/gen-marketplace-versions.mjs --check",
     "schemas:check": "node scripts/vendor-schemas.mjs --check",
     "schemas:update": "node scripts/vendor-schemas.mjs --write",
+    "lint:skills": "node scripts/lint-skills.mjs",
     "test": "vitest run",
     "test:telemetry": "node --test plugins/sdd-engineering/scripts/capture-telemetry.test.mjs",
     "test:evals-runner": "node --test plugins/sdd-engineering/evals/run-outside-harness.test.mjs",
-    "test:insights-hook": "node --test plugins/engineering-paved-path/skills/engineering-insights/hooks/insights-capture.test.mjs"
+    "test:insights-hook": "node --test plugins/engineering-paved-path/skills/engineering-insights/hooks/insights-capture.test.mjs",
+    "test:pr-gate": "node --test plugins/engineering-paved-path/skills/pr-self-review/hooks/pr-gate.test.mjs",
+    "test:hooks": "npm run test:insights-hook && npm run test:pr-gate"
   },
   "devDependencies": {
     "ajv": "^8.20.0",

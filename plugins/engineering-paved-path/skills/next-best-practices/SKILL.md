@@ -6,6 +6,8 @@ user-invocable: false
 
 # Next.js Best Practices
 
+Project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win on conflict; this skill fills gaps.
+
 Apply these rules when writing or reviewing Next.js code.
 
 ## File Conventions

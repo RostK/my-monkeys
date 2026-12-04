@@ -12,7 +12,7 @@ When a field should only accept specific values (status, role, type), use `z.enu
 **Incorrect (plain string for fixed values):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const orderSchema = z.object({
   id: z.string(),
@@ -40,7 +40,7 @@ function processOrder(order: Order) {
 **Correct (using z.enum):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const OrderStatus = z.enum(['pending', 'processing', 'shipped', 'delivered'])
 const Priority = z.enum(['low', 'medium', 'high'])
@@ -57,8 +57,8 @@ type Order = z.infer<typeof orderSchema>
 // Typos are caught at validation
 orderSchema.parse({
   id: '123',
-  status: 'pendng',  // ZodError: Invalid enum value
-  priority: 'super-urgent',  // ZodError: Invalid enum value
+  status: 'pendng',  // ZodError: Invalid option
+  priority: 'super-urgent',  // ZodError: Invalid option
 })
 
 // Extract enum values for reuse
@@ -75,9 +75,9 @@ enum Role {
   Guest = 'guest',
 }
 
-// Use z.nativeEnum for TS enums
+// z.enum() accepts a TypeScript enum directly
 const userSchema = z.object({
-  role: z.nativeEnum(Role),
+  role: z.enum(Role),
 })
 ```
 

@@ -1,52 +1,57 @@
 ---
 title: Provide Custom Error Messages
 impact: HIGH
-impactDescription: Default messages like "Expected string, received number" confuse users; custom messages like "Email is required" are actionable
+impactDescription: Default messages like "Invalid input: expected string, received number" confuse users; custom messages set with the `error` parameter, like "Email is required", are actionable
 tags: error, messages, user-experience, validation
 ---
 
 ## Provide Custom Error Messages
 
-Zod's default error messages are technical and confusing for end users. Provide custom messages that are clear, specific, and actionable. This dramatically improves user experience when validation fails.
+Zod's default error messages are technical and confusing for end users. Provide custom messages that are clear, specific, and actionable. In Zod 4 every schema and every check takes its custom text through one parameter, `error`, which is either a string or a function that returns one. This dramatically improves user experience when validation fails.
 
 **Incorrect (default error messages):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const signupSchema = z.object({
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(8),
   age: z.number().min(18),
 })
 
 signupSchema.parse({ email: 'bad', password: '123', age: 15 })
 // ZodError issues:
-// - "Invalid email"
-// - "String must contain at least 8 character(s)"
-// - "Number must be greater than or equal to 18"
-// Users see: "String must contain at least 8 character(s)" - what string?
+// - "Invalid email address"
+// - "Too small: expected string to have >=8 characters"
+// - "Too small: expected number to be >=18"
+// Users see: "Too small: expected string to have >=8 characters" - what string?
 ```
 
 **Correct (custom error messages):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const signupSchema = z.object({
-  email: z.string({
-    required_error: 'Email is required',
-    invalid_type_error: 'Email must be text',
-  }).email('Please enter a valid email address'),
+  // A function tells "missing" apart from "present but invalid"
+  email: z.email({
+    error: (issue) =>
+      issue.input === undefined
+        ? 'Email is required'
+        : 'Please enter a valid email address',
+  }),
 
-  password: z.string({
-    required_error: 'Password is required',
-  }).min(8, 'Password must be at least 8 characters'),
+  password: z
+    .string({ error: 'Password is required' })
+    .min(8, { error: 'Password must be at least 8 characters' }),
 
-  age: z.number({
-    required_error: 'Age is required',
-    invalid_type_error: 'Age must be a number',
-  }).min(18, 'You must be at least 18 years old'),
+  age: z
+    .number({
+      error: (issue) =>
+        issue.input === undefined ? 'Age is required' : 'Age must be a number',
+    })
+    .min(18, { error: 'You must be at least 18 years old' }),
 })
 
 signupSchema.parse({ email: 'bad', password: '123', age: 15 })
@@ -56,54 +61,61 @@ signupSchema.parse({ email: 'bad', password: '123', age: 15 })
 // - "You must be at least 18 years old"
 ```
 
-**Message types and when they trigger:**
+**Forms of the `error` parameter and when each message is used:**
 
 ```typescript
-const schema = z.string({
-  // When field is undefined
-  required_error: 'This field is required',
+const schema = z
+  .string({
+    // Runs when the value is not a string at all
+    error: (issue) =>
+      issue.input === undefined
+        ? 'This field is required'  // Field is missing
+        : 'This field must be text',  // Wrong type (e.g., number instead of string)
+  })
+  .min(1, { error: 'Cannot be empty' })  // When length < 1
+  .max(100, 'Too long')  // A bare string is shorthand for { error: 'Too long' }
+  .regex(/^[a-z0-9-]+$/, { error: 'Only lowercase letters, digits and dashes' })
 
-  // When field is wrong type (e.g., number instead of string)
-  invalid_type_error: 'This field must be text',
-
-  // Fallback for any other error
-  message: 'Invalid value',
+// The function receives the issue, so the text can use its details
+const password = z.string().min(8, {
+  error: (issue) => `Password must have ${issue.minimum} characters or more`,
 })
-.min(1, 'Cannot be empty')  // When length < 1
-.max(100, 'Too long')  // When length > 100
-.email('Invalid email format')  // When format fails
 ```
 
-**Using error maps for consistent messaging:**
+**Using one error function for consistent messaging:**
 
 ```typescript
-const customErrorMap: z.ZodErrorMap = (issue, ctx) => {
-  // Customize messages by error code
-  if (issue.code === z.ZodIssueCode.too_small) {
-    if (issue.type === 'string') {
-      return { message: `Must be at least ${issue.minimum} characters` }
+// Apply globally - runs for every schema that has no message of its own
+z.config({
+  customError: (issue) => {
+    // Customize messages by issue code
+    if (issue.code === 'too_small') {
+      if (issue.origin === 'string') {
+        return `Must be at least ${issue.minimum} characters`
+      }
+      if (issue.origin === 'number') {
+        return `Must be at least ${issue.minimum}`
+      }
     }
-    if (issue.type === 'number') {
-      return { message: `Must be at least ${issue.minimum}` }
+
+    if (issue.code === 'invalid_type') {
+      if (issue.expected === 'string') {
+        return 'Must be text'
+      }
     }
-  }
 
-  if (issue.code === z.ZodIssueCode.invalid_type) {
-    if (issue.expected === 'string') {
-      return { message: 'Must be text' }
-    }
-  }
+    // Returning undefined falls back to Zod's default message
+    return undefined
+  },
+})
 
-  // Default to Zod's message
-  return { message: ctx.defaultError }
-}
-
-// Apply globally
-z.setErrorMap(customErrorMap)
-
-// Or per-schema
-schema.parse(data, { errorMap: customErrorMap })
+// Or per parse
+schema.parse(data, {
+  error: (issue) => (issue.code === 'invalid_type' ? 'Wrong type' : undefined),
+})
 ```
+
+Precedence, highest first: the `error` on the failing check, the `error` on the schema, the `error` passed to `.parse()`, then the global `customError`. A message set on the schema always wins over a per-parse or global one.
 
 **Good error message principles:**
 - Say what's wrong: "Password too short" not "Invalid password"

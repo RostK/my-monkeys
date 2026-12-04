@@ -12,7 +12,7 @@ When you need an object that satisfies multiple schemas simultaneously (like com
 **Incorrect (manual combination):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const timestampsSchema = z.object({
   createdAt: z.date(),
@@ -27,14 +27,14 @@ const softDeleteSchema = z.object({
 const userSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
 })
 
 // Manual combination - verbose and error-prone
 const fullUserSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   createdAt: z.date(),
   updatedAt: z.date(),
   deletedAt: z.date().nullable(),
@@ -45,7 +45,7 @@ const fullUserSchema = z.object({
 **Correct (using intersection):**
 
 ```typescript
-import { z } from 'zod'
+import * as z from "zod"
 
 const timestampsSchema = z.object({
   createdAt: z.date(),
@@ -60,7 +60,7 @@ const softDeleteSchema = z.object({
 const userSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
 })
 
 // Using .and() for intersection
@@ -104,11 +104,12 @@ const tagged = z.object({
 })
 
 // Apply mixins to any schema
-function withAudit<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+// T extends z.ZodType, not z.ZodObject: .and() returns an intersection, so mixins must accept one to be stackable
+function withAudit<T extends z.ZodType>(schema: T) {
   return schema.and(auditable).and(timestampsSchema)
 }
 
-function withVersioning<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+function withVersioning<T extends z.ZodType>(schema: T) {
   return schema.and(versioned)
 }
 
@@ -122,23 +123,26 @@ const documentSchema = z.object({
 const fullDocumentSchema = withAudit(withVersioning(documentSchema))
 ```
 
-**Intersection vs Merge:**
+**Intersection vs extend:**
 
 ```typescript
-// .merge() - replaces fields from first with second
+// .extend() - replaces fields from first with second
 const a = z.object({ x: z.string(), y: z.number() })
 const b = z.object({ y: z.string() })  // y is string, not number
 
-a.merge(b)  // { x: string, y: string } - b's y wins
+a.extend(b.shape)  // { x: string, y: string } - b's y wins
 
 // .and() - requires fields to be compatible
 // If both have y with different types, intersection fails at runtime
 a.and(b)  // Validation will fail - y can't be both number and string
+
+// .and() returns an intersection schema, not an object schema:
+// it has no .pick(), .omit(), .partial() or .extend()
 ```
 
 **When NOT to use this pattern:**
-- When schemas have overlapping fields with different types (use merge)
+- When schemas have overlapping fields with different types (use extend with the second schema's shape)
 - When you need to override fields (use extend)
-- Simple cases where extend works fine
+- When combining plain object schemas: extend or shape spread keeps object methods such as pick and omit
 
 Reference: [Zod API - intersection](https://zod.dev/api#intersection)

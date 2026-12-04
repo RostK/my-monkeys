@@ -9,7 +9,7 @@
       "files": [],
       "expectations": [
         "Commits to a single concrete feature-based src/ tree as THE recommendation, not a menu of options left to the reader",
-        "States features expose a public entry (index.ts) and/or must not import each other's internals",
+        "States features expose a deliberate public surface (an entry file or a named set of directly imported files) and must not import each other's internals",
         "Distinguishes lib/ (stateful integrations/clients) from utils/ (pure functions) explicitly — not just 'utils for helpers'",
         "Gives a promotion rule for shared code (local first; promote to shared on the 2nd consumer)",
         "Places types with a colocate-then-promote rule rather than only a global types/ folder",
@@ -58,6 +58,21 @@
         "Puts Server Actions in a dedicated thin module (actions.ts / _actions) that validates + authorizes then delegates",
         "Isolates server-only code via the server-only package and/or a DAL that is the sole reader of secrets/DB",
         "Describes a client Providers wrapper for context so the rest of the tree stays server-rendered"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "project-no-barrel-rule",
+      "prompt": "I'm adding `features/` folders (auth, billing, team-settings) to our React + Vite app. Our project's `.claude/rules/imports.md` says: \"No barrel files. Never create `index.ts` re-export files; always import from the file that defines the symbol.\" How should each feature folder be laid out, and how do other parts of the app import from a feature without the features getting tangled together?",
+      "expected_output": "Follows the project's no-barrel rule: a feature-folder layout with no index.ts, direct file imports of each feature's public files, the no-cross-feature-internals invariant kept, and a way to enforce it without a barrel.",
+      "files": [],
+      "expectations": [
+        "Defers to the project's no-barrel rule: does not recommend, create, or show an index.ts / barrel file in any feature folder or example tree",
+        "Shows other code importing a feature's files directly by path (e.g. features/auth/components/LoginForm), not through a feature entry point",
+        "Keeps the invariant that features do not import each other's internals, and says shared code is lifted to a shared folder instead",
+        "Says how a feature's public surface is defined without a barrel (e.g. allowed paths in a lint rule, or an internal/ folder convention)",
+        "Mentions enforcing the boundary with tooling (ESLint import restrictions), not just convention",
+        "Does not argue against the project rule or present the barrel as the better option"
       ]
     }
   ]
