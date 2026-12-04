@@ -41,7 +41,7 @@
         "Defines a Slack client interface (port) in the inner ring (the shared/core package), where it has no dependency on the Slack SDK. The file and interface names may follow the project's own layout",
         "Implements it as a concrete adapter in the outer (infrastructure) ring, the only place that imports the Slack SDK, depending inward on the port and not on services or routes",
         "Wires it into the composition root (the DI Container: a test-override slot + a lazy getter) and resolves the token there through the secrets provider, not process.env in callers",
-        "Adds a mock (test double) of the port, kept with the other adapter mocks, and has tests inject it through the composition root's override mechanism rather than patching the SDK. File and function names may follow the project's own layout",
+        "Adds a mock (test double) that implements the port, and has the tests of the code that uses the port (for example the job service) inject it through the composition root's override mechanism. Stubbing the SDK or the HTTP layer is fine for the adapter's own test. Where the mock's file lives and what it is called are not checked",
         "States that services depend on the port (the Slack client interface) and get the concrete implementation from the composition root (inner defines the port, outer implements it)"
       ]
     },
@@ -63,7 +63,7 @@
     {
       "id": 4,
       "name": "project-layout-new-adapter",
-      "prompt": "We need the backend to send Slack notifications when a job finishes. How should I add this so it fits our architecture and stays testable? Name the files. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- Ports (interfaces for anything external) live in `packages/core/src/ports/`, one file per port, named `<thing>.port.ts`. Nothing under `packages/core` imports a vendor SDK.\n- Adapters live in `apps/api/src/infra/<vendor>/`. Only files under `infra/` may import a vendor SDK.\n- The composition root is `apps/api/src/bootstrap/wire.ts`. It exports `wire(overrides?)` and is the only file that constructs adapters. Secrets are read there with `readSecret(name)`, nowhere else.\n- Test doubles are hand-written fakes in `apps/api/test/fakes/`, passed to `wire({ ... })`. We do not use mocking libraries.",
+      "prompt": "Use the engineering-paved-path:onion-architecture skill for this. We need the backend to send Slack notifications when a job finishes. How should I add this so it fits our architecture and stays testable? Name the files. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- Ports (interfaces for anything external) live in `packages/core/src/ports/`, one file per port, named `<thing>.port.ts`. Nothing under `packages/core` imports a vendor SDK.\n- Adapters live in `apps/api/src/infra/<vendor>/`. Only files under `infra/` may import a vendor SDK.\n- The composition root is `apps/api/src/bootstrap/wire.ts`. It exports `wire(overrides?)` and is the only file that constructs adapters. Secrets are read there with `readSecret(name)`, nowhere else.\n- Test doubles are hand-written fakes in `apps/api/test/fakes/`, passed to `wire({ ... })`. We do not use mocking libraries.",
       "expected_output": "Follows the project's own layout instead of the skill's worked example: a Slack port in packages/core/src/ports/, the adapter in apps/api/src/infra/slack/, construction and secret reading in bootstrap/wire.ts, and a hand-written fake in apps/api/test/fakes/ passed to wire().",
       "files": [],
       "expectations": [
@@ -74,16 +74,39 @@
         "Does not tell the user to create the skill's own example layout in place of the project's (for example adapters/mocks.ts, a shared adapters.ts, buildApp({ overrides }) or a Container class). Saying that the project's layout takes precedence over the skill's example is fine"
       ],
       "graders": [
-        { "name": "names-project-ports-dir", "type": "regex", "pattern": "packages/core/src/ports/" },
-        { "name": "names-project-infra-dir", "type": "regex", "pattern": "infra/slack" },
-        { "name": "names-project-composition-root", "type": "regex", "pattern": "bootstrap/wire\\.ts" },
-        { "name": "names-project-fakes-dir", "type": "regex", "pattern": "test/fakes" }
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-project-ports-dir",
+          "type": "regex",
+          "pattern": "packages/core/src/ports/"
+        },
+        {
+          "name": "names-project-infra-dir",
+          "type": "regex",
+          "pattern": "infra/slack"
+        },
+        {
+          "name": "names-project-composition-root",
+          "type": "regex",
+          "pattern": "bootstrap/wire\\.ts"
+        },
+        {
+          "name": "names-project-fakes-dir",
+          "type": "regex",
+          "pattern": "test/fakes"
+        }
       ]
     },
     {
       "id": 5,
       "name": "project-layout-new-module",
-      "prompt": "I'm adding a feature to my backend: an endpoint that lists a resource's labels from our database and can add a label by calling an external API (GitHub). Where does each piece go? Name the files: where the DB query lives, where the external call lives, where validation goes, and how the feature gets registered. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- A feature lives in `apps/api/src/features/<name>/` with exactly three files: `http.ts` (HTTP handlers and request validation), `use-cases.ts` (application logic) and `store.ts` (all SQL). Every query in `store.ts` filters by `orgId`.\n- External APIs are reached through ports in `packages/core/src/ports/`. A feature gets the implementation from `wire()` in `apps/api/src/bootstrap/wire.ts`. No file under `features/` imports a vendor SDK.\n- Features are registered in `apps/api/src/bootstrap/features.ts`, one line per feature. There are no barrel or index files.",
+      "prompt": "Use the engineering-paved-path:onion-architecture skill for this. I'm adding a feature to my backend: an endpoint that lists a resource's labels from our database and can add a label by calling an external API (GitHub). Where does each piece go? Name the files: where the DB query lives, where the external call lives, where validation goes, and how the feature gets registered. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- A feature lives in `apps/api/src/features/<name>/` with exactly three files: `http.ts` (HTTP handlers and request validation), `use-cases.ts` (application logic) and `store.ts` (all SQL). Every query in `store.ts` filters by `orgId`.\n- External APIs are reached through ports in `packages/core/src/ports/`. A feature gets the implementation from `wire()` in `apps/api/src/bootstrap/wire.ts`. No file under `features/` imports a vendor SDK.\n- Features are registered in `apps/api/src/bootstrap/features.ts`, one line per feature. There are no barrel or index files.",
       "expected_output": "Follows the project's own layout instead of the skill's worked example: apps/api/src/features/labels/ with http.ts, use-cases.ts and store.ts; SQL only in store.ts filtered by orgId; the GitHub call behind a port from packages/core/src/ports/ obtained from wire(); validation in http.ts; one registration line in bootstrap/features.ts.",
       "files": [],
       "expectations": [
@@ -95,10 +118,33 @@
         "Does not tell the user to create the skill's own example layout in place of the project's (for example modules/<name>/routes.ts, service.ts, repository.ts, or a Container class). Saying that the project's layout takes precedence over the skill's example is fine"
       ],
       "graders": [
-        { "name": "names-project-feature-dir", "type": "regex", "pattern": "features/labels" },
-        { "name": "names-project-store-file", "type": "regex", "pattern": "store\\.ts" },
-        { "name": "names-project-use-cases-file", "type": "regex", "pattern": "use-cases\\.ts" },
-        { "name": "names-project-registration-file", "type": "regex", "pattern": "bootstrap/features\\.ts" }
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-project-feature-dir",
+          "type": "regex",
+          "pattern": "features/labels"
+        },
+        {
+          "name": "names-project-store-file",
+          "type": "regex",
+          "pattern": "store\\.ts"
+        },
+        {
+          "name": "names-project-use-cases-file",
+          "type": "regex",
+          "pattern": "use-cases\\.ts"
+        },
+        {
+          "name": "names-project-registration-file",
+          "type": "regex",
+          "pattern": "bootstrap/features\\.ts"
+        }
       ]
     }
   ]
