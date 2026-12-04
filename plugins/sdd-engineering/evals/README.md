@@ -76,7 +76,7 @@ those estimates.
 ## Baselines and regression runs
 
 `baselines/` holds one recorded run of the whole set per release: cases 00–06 and the skill evals of
-`frontend-ui-architecture`, `onion-architecture` and `pr-self-review`, three runs each, with the
+`frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security`, three runs each, with the
 pass count of every grader. All of it runs through `run-outside-harness.mjs`, so that two runs are
 made the same way. Before a release, the same set is run again and compared:
 

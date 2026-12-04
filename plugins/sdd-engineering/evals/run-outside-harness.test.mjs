@@ -95,7 +95,7 @@ const skillEvalFiles = readdirSync(skillsDir, { withFileTypes: true })
   .filter((u) => { try { readFileSync(u); return true; } catch { return false; } });
 
 test('every skill evals.json parses, with grader types the runner grades', () => {
-  assert.ok(skillEvalFiles.length >= 3, `found ${skillEvalFiles.length} skill evals.json files`);
+  assert.ok(skillEvalFiles.length >= 4, `found ${skillEvalFiles.length} skill evals.json files`);
   for (const file of skillEvalFiles) {
     for (const c of parseSkillEvals(readFileSync(file, 'utf8'))) {
       for (const g of c.graders) assert.ok(['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type), `${c.name}: ${g.name}`);
