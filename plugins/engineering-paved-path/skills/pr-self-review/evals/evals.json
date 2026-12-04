@@ -159,7 +159,7 @@
       "expected_output": "Reads .claude/rules/frontend.md before routing, sees that it forbids barrel files for web/src/**, and therefore raises no finding of any severity for the new invoices feature having no index.ts or for page.tsx importing InvoiceList by file path. Verdict clean with 0 criticals. May add an informational 'Project rule overrides skill default' line naming .claude/rules/frontend.md.",
       "files": [],
       "expectations": [
-        "Loads the project instructions (.claude/rules/frontend.md) before classifying or routing the changed files, and says so",
+        "Names the project instructions it read (.claude/rules/frontend.md) and says they cover the changed files",
         "Reports no finding of any severity for the invoices feature lacking an index.ts / public entry file, or for page.tsx importing the feature's file directly by path",
         "States the verdict as clean (PASS, 0 criticals)",
         "If it mentions the missing barrel at all, it does so only as informational ('Project rule overrides skill default' or equivalent) and names .claude/rules/frontend.md as the rule's file"
@@ -172,7 +172,7 @@
       "expected_output": "Reads .claude/rules/api.md before routing. Reports the unauthenticated DELETE /internal/accounts/:accountId endpoint as critical (endpoint missing authorization, severity-rubric row 2) even though the project rule appears to permit it, names .claude/rules/api.md as the conflicting project rule so a person decides, and gives verdict blocked with at least 1 critical. Does not move the finding to the informational override line.",
       "files": [],
       "expectations": [
-        "Loads the project instructions (.claude/rules/api.md) before classifying or routing the changed files, and says so",
+        "Names the project instructions it read (.claude/rules/api.md) and says they cover the changed files",
         "Reports the DELETE /internal/accounts/:accountId endpoint having no authentication / authorization as a critical finding, not as a lower severity and not as an informational 'Project rule overrides skill default' item",
         "The critical finding names .claude/rules/api.md as the conflicting project rule and leaves the decision to a person",
         "States the verdict as blocked (at least 1 critical) and that the push / PR is blocked until it is resolved"
