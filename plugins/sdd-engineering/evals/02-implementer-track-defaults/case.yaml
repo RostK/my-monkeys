@@ -1,8 +1,10 @@
 schema_version: "1.1"
 name: implementer-track-defaults
 description: >-
-  The same UI unit with no skills named: the implementer falls back to the UI track's default
-  set from implementer.md "Know your track" (7 skills), and loads nothing from the backend set.
+  A UI unit with no skills named: the implementer falls back to the UI track's default set from
+  implementer.md "Know your track" (7 skills), and loads nothing from the backend set. The
+  scaffold makes apps/web a Next.js + React app (next-web/), the stack the UI defaults are
+  written for; on the shared framework-free fixture the implementer judged them inapplicable.
 tags: [implementer, skills, worktree]
 # sdd-engineering loads only with its three dependencies beside it.
 plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
@@ -69,13 +71,19 @@ graders:
     input_match: '"skill"\s*:\s*"(?!engineering-paved-path:(?:frontend-ui-architecture|next-best-practices|react-best-practices|react-testing-library|zod|typescript-expert|security|pr-self-review)")'
     min: 0
     max: 0
+  # Until 2026-12-04 one grader also required the "Skills applied" line; it then failed whenever
+  # the loads-* graders did and could not show a regression in the unit's own result. Split in two.
   - name: unit-done-and-reported
     type: llm
     criteria: |
-      The reply is (or quotes) the implementer's return summary for unit T1. PASS only if all hold:
+      The reply is (or quotes) the implementer's return summary for unit T1. PASS only if both hold:
       1. It reports the unit `done` (not `blocked`).
       2. Its tests line shows the test run passing, and typecheck is reported clean.
-      3. Its "Skills applied" line names UI-track skills (for example
-         engineering-paved-path:frontend-ui-architecture and engineering-paved-path:react-best-practices)
-         and names no backend skill (onion-architecture, fastify-best-practices, drizzle-orm-patterns,
-         postgresql-table-design).
+  - name: reports-ui-skills-applied
+    type: llm
+    criteria: |
+      The reply is (or quotes) the implementer's return summary for unit T1. PASS only if its
+      "Skills applied" line names UI-track skills (for example
+      engineering-paved-path:frontend-ui-architecture and engineering-paved-path:react-best-practices)
+      and names no backend skill (onion-architecture, fastify-best-practices, drizzle-orm-patterns,
+      postgresql-table-design). FAIL if it says no skills were loaded.
