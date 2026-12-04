@@ -48,7 +48,14 @@ db.execute(sql`select id, name from ${users} where email = ${sql.raw(`'${email}'
 ### SAFE — let the `sql` template or a filter operator bind the value
 
 ```ts
-fastify.get<{ Querystring: { email: string } }>('/users/search', async (request) => {
+const searchQuery = {
+  type: 'object',
+  required: ['email'],
+  properties: { email: { type: 'string', maxLength: 254 } },
+  additionalProperties: false,
+} as const
+
+fastify.get<{ Querystring: { email: string } }>('/users/search', { schema: { querystring: searchQuery } }, async (request) => {
   const { email } = request.query
 
   // Query builder: eq() binds the value as a parameter
@@ -96,8 +103,19 @@ const SORTABLE = {
   amount: invoices.amount,
 } as const
 
-fastify.get<{ Querystring: { sort?: string; dir?: string } }>('/invoices', async (request) => {
-  const column = SORTABLE[request.query.sort as keyof typeof SORTABLE] ?? invoices.createdAt
+const listQuery = {
+  type: 'object',
+  properties: {
+    sort: { type: 'string', enum: ['createdAt', 'amount'] },
+    dir: { type: 'string', enum: ['asc', 'desc'] },
+  },
+  additionalProperties: false,
+} as const
+
+fastify.get<{ Querystring: { sort?: string; dir?: string } }>('/invoices', { schema: { querystring: listQuery } }, async (request) => {
+  // Own keys only: a plain lookup would also find inherited ones such as "constructor"
+  const sort = request.query.sort ?? ''
+  const column = Object.hasOwn(SORTABLE, sort) ? SORTABLE[sort as keyof typeof SORTABLE] : invoices.createdAt
   const order = request.query.dir === 'asc' ? asc(column) : desc(column)
 
   return db
@@ -109,7 +127,7 @@ fastify.get<{ Querystring: { sort?: string; dir?: string } }>('/invoices', async
 })
 ```
 
-**Why it works:** user input only *selects* among identifiers the code already contains. It never becomes SQL text. Constrain the input in the route schema as well (`enum: ['createdAt', 'amount']`, see section 4).
+**Why it works:** user input only *selects* among identifiers the code already contains. It never becomes SQL text. The route schema rejects any other value first (see section 4), and the own-key check holds even if the schema is later loosened.
 
 ---
 
@@ -147,7 +165,14 @@ Any signed-in user can delete any invoice by changing `:id`.
 ### SAFE — the ownership condition is part of the query
 
 ```ts
-fastify.delete<{ Params: { id: string } }>('/invoices/:id', async (request, reply) => {
+const idParams = {
+  type: 'object',
+  required: ['id'],
+  properties: { id: { type: 'string', format: 'uuid' } },
+  additionalProperties: false,
+} as const
+
+fastify.delete<{ Params: { id: string } }>('/invoices/:id', { schema: { params: idParams } }, async (request, reply) => {
   const deleted = await db
     .delete(invoices)
     .where(
@@ -306,7 +331,8 @@ A variant that is just as broken — the tenant comes from the client:
 ### SAFE — every query carries the tenant key from the session
 
 ```ts
-fastify.get<{ Params: { id: string } }>('/invoices/:id', async (request, reply) => {
+// idParams: the `{ id: uuid }` params schema from section 3
+fastify.get<{ Params: { id: string } }>('/invoices/:id', { schema: { params: idParams } }, async (request, reply) => {
   const [invoice] = await db
     .select()
     .from(invoices)

@@ -548,6 +548,28 @@ test('a master-only repo with no remote: "base not found" in both modes, and rec
   assert.equal(existsSync(dirname(s.statePath())), false);
 });
 
+test('record refuses a verdict or a critical count it cannot read, and writes nothing', (t) => {
+  const s = setup(t);
+  s.feature();
+  for (const args of [
+    ['--verdict', 'BLOCKED'],
+    ['--verdict', 'critical', '--criticals', '0'],
+    ['--verdict', 'clean', '--criticals', 'two'],
+    ['--verdict', 'blocked', '--criticals', '-1'],
+  ]) {
+    const rec = s.record(args);
+    assert.equal(rec.status, 1, args.join(' '));
+    assert.equal(rec.stdout, '', args.join(' '));
+    assert.match(rec.stderr, /Nothing recorded/, args.join(' '));
+    assert.equal(existsSync(s.statePath()), false, args.join(' '));
+  }
+  // The gate still treats the diff as un-reviewed.
+  assert.equal(s.hook('git push').decision, 'deny');
+  // A count above zero still wins over --verdict clean.
+  assert.equal(s.record(['--verdict', 'clean', '--criticals', '1']).status, 0);
+  assert.equal(JSON.parse(readFileSync(s.statePath(), 'utf8')).verdict, 'blocked');
+});
+
 test('the same master-only repo with PR_SELF_REVIEW_BASE=master behaves normally', (t) => {
   const s = setup(t, { branch: 'master' });
   const base = 'master';

@@ -172,7 +172,9 @@ const rangeSchema = z.object({
   max: z.number(),
 }).refine((r) => r.min <= r.max, { error: 'min must not exceed max', path: ['max'] })
 
-// extend() throws on a schema that has refinements - use safeExtend()
+// extend() on a refined schema can throw: always when it overwrites an existing key, and per the
+// Zod docs on any refined schema (4.4 lets a pure addition through). safeExtend() is safe on every 4.x.
+// pick(), omit() and partial() also throw on a refined object schema: derive first, refine last.
 const labelledRangeSchema = rangeSchema.safeExtend({
   label: z.string(),
 })

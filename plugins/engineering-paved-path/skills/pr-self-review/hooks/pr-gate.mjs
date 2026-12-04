@@ -225,8 +225,23 @@ function record(argv) {
     const i = argv.indexOf(name);
     return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : def;
   };
-  const criticals = parseInt(flag("--criticals", "0"), 10) || 0;
-  const verdict = flag("--verdict", "clean") === "blocked" || criticals > 0 ? "blocked" : "clean";
+  // A verdict the gate cannot read must never be stored as clean: refuse it instead.
+  const rawVerdict = flag("--verdict", "clean");
+  const rawCriticals = flag("--criticals", "0");
+  if (rawVerdict !== "clean" && rawVerdict !== "blocked") {
+    process.stderr.write(
+      `pr-self-review: --verdict must be "clean" or "blocked", got ${JSON.stringify(rawVerdict)}. Nothing recorded.\n`,
+    );
+    return 1;
+  }
+  if (!/^\d+$/.test(rawCriticals)) {
+    process.stderr.write(
+      `pr-self-review: --criticals must be a whole number, got ${JSON.stringify(rawCriticals)}. Nothing recorded.\n`,
+    );
+    return 1;
+  }
+  const criticals = parseInt(rawCriticals, 10);
+  const verdict = rawVerdict === "blocked" || criticals > 0 ? "blocked" : "clean";
   let head = "";
   try { head = repo.git(["rev-parse", "HEAD"]).trim(); } catch { /* no commit */ }
   const state = {

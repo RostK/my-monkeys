@@ -133,6 +133,7 @@ Before flagging any issue, **trace the data flow** and confirm the input source.
 
 - **Login**: look up the active user, compare with the password-hash library's constant-time compare, return a generic "Invalid credentials" for both unknown user and wrong password (prevents enumeration)
 - **Session/token claims**: minimum viable — an identifier and what authorization needs. No PII
+- **Cookie-held sessions**: the cookie is `HttpOnly`, `Secure` and `SameSite=Lax` or `Strict`. A cookie is sent automatically, so every state-changing request also needs a CSRF defence (an `Origin` check or a CSRF token). A token sent in the `Authorization` header is not sent automatically and does not need one
 - **Auth barrier must be fail-closed**: the request continues only after successful verification. An error branch that does not stop the request is a fail-open vulnerability
 - **Rate limit login** (see A06)
 - **Password storage**: hash only when the password changes; never return the hash in any response

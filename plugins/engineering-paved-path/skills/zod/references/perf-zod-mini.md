@@ -1,7 +1,7 @@
 ---
 title: Use Zod Mini for Bundle-Sensitive Applications
 impact: LOW-MEDIUM
-impactDescription: Full Zod is ~17kb gzipped; Zod Mini is ~1.9kb - 85% smaller for frontend-critical bundles
+impactDescription: For a minimal script Zod Mini is ~1.9kb gzipped against ~5.4kb for regular Zod 4 (about 64% smaller); the full Zod API is ~17kb
 tags: perf, bundle, mini, tree-shaking
 ---
 

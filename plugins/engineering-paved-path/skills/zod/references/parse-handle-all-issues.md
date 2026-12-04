@@ -79,7 +79,7 @@ validateForm({})
 // Returns: {
 //   errors: {
 //     email: ['Invalid email'],
-//     password: ['Password must be 8+ characters'],
+//     password: ['Invalid input: expected string, received undefined'],
 //     confirmPassword: ['Invalid input: expected string, received undefined'],
 //     age: ['Invalid input: expected number, received undefined']
 //   }

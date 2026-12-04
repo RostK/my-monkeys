@@ -36,7 +36,7 @@ export const adminLogin = async (req, res) => {
   }
 
   const token = jwt.sign(
-    { userId: user._id, email: user.email, name: user.name, role: user.role },
+    { userId: user._id, role: user.role }, // an identifier and what authorization needs: no PII
     process.env.JWT_SECRET,
     { expiresIn: '7d', algorithm: 'HS256' }
   )
@@ -148,17 +148,17 @@ const decoded = jwt.decode(token) // decode() does NOT verify! Just parses base6
 ```javascript
 // Signing
 const token = jwt.sign(
-  { userId: user._id, email: user.email, name: user.name, role: user.role },
+  { userId: user._id, role: user.role }, // an identifier and what authorization needs: no PII
   process.env.JWT_SECRET, // 256+ bit secret from environment
   {
     expiresIn: '7d',
-    algorithm: 'HS256' // Pin algorithm to prevent confusion attacks
+    algorithm: 'HS256' // How this server signs. What it accepts is pinned in verify() below
   }
 )
 
 // Verification — jwt.verify() checks signature AND expiration
 try {
-  const decoded = jwt.verify(token, process.env.JWT_SECRET)
+  const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] })
   req.user = decoded
   next()
 } catch (err) {
@@ -169,7 +169,7 @@ try {
 }
 ```
 
-**Why it works:** `jwt.verify()` cryptographically validates the signature (unlike `jwt.decode()` which just parses). Pinning `algorithm: 'HS256'` prevents the "none" algorithm attack where an attacker forges tokens with no signature.
+**Why it works:** `jwt.verify()` cryptographically validates the signature (unlike `jwt.decode()` which just parses). Passing `algorithms: ['HS256']` to `jwt.verify()` pins what the server accepts, so a token cannot choose its own algorithm. With a shared secret, jsonwebtoken 9 already rejects `none` and accepts only the HS family; the pin matters most when verifying with a public key, where an unpinned check lets an attacker present an HMAC token signed with that public key. The `algorithm` option on `jwt.sign()` only sets how this server signs; it does not restrict verification.
 
 ---
 
@@ -192,26 +192,33 @@ const upload = multer({ storage }) // No file filter, no size limit
 
 ```javascript
 import multer from 'multer'
-import path from 'path'
 import crypto from 'crypto'
 import fs from 'fs'
 
 const uploadDir = 'uploads/blogs'
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true })
 
+// Allowlisted types and the extension the server stores for each.
+// The extension never comes from the client's filename.
+const EXTENSION_BY_TYPE = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/gif': '.gif',
+  'image/webp': '.webp'
+}
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => {
-    // Server-generated name — unpredictable, no traversal possible
+    // Server-generated name and extension — unpredictable, no traversal possible.
+    // fileFilter has already run, so the type is one of the allowlisted keys.
     const uniqueName = `blog-${Date.now()}-${crypto.randomInt(100000000, 999999999)}`
-    const ext = path.extname(file.originalname).toLowerCase()
-    cb(null, `${uniqueName}${ext}`)
+    cb(null, `${uniqueName}${EXTENSION_BY_TYPE[file.mimetype]}`)
   }
 })
 
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
-  if (allowedTypes.includes(file.mimetype)) {
+  if (Object.hasOwn(EXTENSION_BY_TYPE, file.mimetype)) {
     cb(null, true)
   } else {
     cb(new Error('Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.'), false)
@@ -228,7 +235,7 @@ export const upload = multer({
 })
 ```
 
-**Why it works:** Server-generated filenames eliminate path traversal. MIME type allowlisting blocks executables. Size limits prevent storage abuse. The `files: 1` limit prevents multipart abuse.
+**Why it works:** Server-generated filenames eliminate path traversal. The stored extension is chosen by the server from the allowlisted type, so a file named `x.html` sent as `image/png` is stored as `.png` and is never served as HTML. `file.mimetype` is still the client's claim: where the content matters, check the file's magic bytes after upload, and serve uploads with `X-Content-Type-Options: nosniff`. Size limits prevent storage abuse. The `files: 1` limit prevents multipart abuse.
 
 ---
 
@@ -240,7 +247,7 @@ export const upload = multer({
 export const auth = (req, res, next) => {
   const token = req.headers.authorization
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] })
     req.user = decoded
   } catch (err) {
     console.log('Auth error') // Logs but doesn't return!
@@ -263,7 +270,7 @@ export const auth = (req, res, next) => {
     : authHeader
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] })
     req.user = decoded
     next() // Only reaches here if verification succeeds
   } catch (err) {
@@ -592,8 +599,7 @@ export const addBlog = asyncHandler(async (req, res) => {
     description: description.trim(),
     category,
     image: `/uploads/blogs/${req.file.filename}`,
-    author: req.user.userId,
-    authorName: req.user.name
+    author: req.user.userId // identity from the verified token; load the display name from the user record when rendering
   })
   res.status(201).json({ success: true, blog })
 })
@@ -750,6 +756,6 @@ Quick reference for this stack. Moved here from `SKILL.md`, which now holds only
 
 ### Express
 - Middleware ordering matters — auth bypass if `router.use(auth)` placed after unprotected routes
-- `req.query` values are always strings — validate and cast types
+- `req.query` values may be strings, arrays (`?a=1&a=2`) or nested objects (`?email[$ne]=x` with the extended query parser) — validate the type before use
 - Error handler must have exactly 4 params — missing `next` breaks error handling
 - Set `trust proxy` behind reverse proxy — otherwise rate limiter gets wrong IP

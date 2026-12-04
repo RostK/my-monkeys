@@ -396,9 +396,12 @@ import { findUserBySlug } from '@/data/db'
 export type PublicProfile = { name: string; avatarUrl: string | null }
 
 export async function getPublicProfile(slug: string): Promise<PublicProfile | null> {
-  await getSession() // authorization rules for who may see what belong here
+  const session = await getSession()
   const user = await findUserBySlug(slug)
   if (!user) return null
+  // Authorization is decided here, next to the data, with the session in hand.
+  // This profile is public unless its owner made it private.
+  if (user.isPrivate && session?.userId !== user.id) return null
 
   // Return only the fields the UI needs
   return { name: user.name, avatarUrl: user.avatarUrl }
@@ -446,6 +449,6 @@ export function ProfileCard({ profile }: { profile: PublicProfile }) {
 - **Layouts are not an auth boundary.** They "don't re-render on navigation, meaning the user session won't be checked on every route change" ([Authentication](https://nextjs.org/docs/app/guides/authentication)).
 - **Proxy checks are optimistic.** Good for redirects; not a substitute for checks in actions, handlers, and the data layer ([Authentication](https://nextjs.org/docs/app/guides/authentication)). The file convention is `proxy.ts` in current docs; older projects name it `middleware.ts`.
 - **Closed-over variables in inline actions are sent to the client and back.** Next.js encrypts them, and the docs add: "We don't recommend relying on encryption alone to prevent sensitive values from being exposed on the client" ([Data Security](https://nextjs.org/docs/app/guides/data-security)).
-- **CSRF for Server Actions**: only `POST` invokes them, and Next.js compares the `Origin` header to the `Host` header. Behind a proxy, extra trusted hosts go in `serverActions.allowedOrigins`; treat a broad pattern there as a finding ([Data Security](https://nextjs.org/docs/app/guides/data-security)). The docs describe this check for Server Actions only; do not assume it covers Route Handlers. A cookie-authenticated, state-changing handler needs its own CSRF defence.
+- **CSRF for Server Actions**: only `POST` invokes them, and Next.js compares the `Origin` header to the `Host` header. Behind a proxy, extra trusted hosts go in `experimental.serverActions.allowedOrigins` in `next.config`; treat a broad pattern there as a finding ([Data Security](https://nextjs.org/docs/app/guides/data-security)). The docs describe this check for Server Actions only; do not assume it covers Route Handlers. A cookie-authenticated, state-changing handler needs its own CSRF defence.
 - **No mutations during render.** A `GET` page that logs out or writes based on `searchParams` is a CSRF vector; use a Server Action ([Data Security](https://nextjs.org/docs/app/guides/data-security)).
 - **`NEXT_PUBLIC_*` is frozen at build time** and present in every bundle; rotating the value in the environment does not remove it from already-built assets ([Environment Variables](https://nextjs.org/docs/app/guides/environment-variables)).

@@ -104,11 +104,12 @@ const tagged = z.object({
 })
 
 // Apply mixins to any schema
-function withAudit<T extends z.ZodObject>(schema: T) {
+// T extends z.ZodType, not z.ZodObject: .and() returns an intersection, so mixins must accept one to be stackable
+function withAudit<T extends z.ZodType>(schema: T) {
   return schema.and(auditable).and(timestampsSchema)
 }
 
-function withVersioning<T extends z.ZodObject>(schema: T) {
+function withVersioning<T extends z.ZodType>(schema: T) {
   return schema.and(versioned)
 }
 

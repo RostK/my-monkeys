@@ -28,8 +28,7 @@ const userSchema = z.object({
 
 // This throws an error!
 const user = userSchema.parse(formData)
-// Error: Async refinement encountered during synchronous parse operation.
-// Use .parseAsync instead.
+// Error: Encountered Promise during synchronous parse. Use .parseAsync() instead.
 ```
 
 **Correct (using parseAsync):**

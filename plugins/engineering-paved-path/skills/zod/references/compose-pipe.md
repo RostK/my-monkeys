@@ -66,7 +66,8 @@ const schema1 = z.coerce.number().min(0)
 schema1.parse('')  // Passes! Empty string coerces to 0
 
 // With pipe - stage 1 validates the raw string, stage 2 coerces and validates the number
-const schema2 = z.string().min(1).pipe(z.coerce.number().min(0))
+// z.coerce.number<string>() narrows the coercion's input type (unknown by default) so it fits the pipe
+const schema2 = z.string().min(1).pipe(z.coerce.number<string>().min(0))
 schema2.parse('')  // Fails correctly: the empty string never reaches coercion
 schema2.parse('42')  // 42
 ```

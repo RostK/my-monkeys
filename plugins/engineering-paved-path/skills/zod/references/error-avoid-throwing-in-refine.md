@@ -68,7 +68,7 @@ formSchema.safeParse({
   terms: false,
 })
 // Shows all errors:
-// - "Invalid email"
+// - "Invalid email address"
 // - "Passwords do not match"
 // - "Must accept terms"
 ```

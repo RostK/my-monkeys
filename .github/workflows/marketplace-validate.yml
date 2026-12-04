@@ -49,6 +49,10 @@ on:
       - "scripts/validate-manifests.mjs"
       - "scripts/gen-marketplace-versions.mjs"
       - "scripts/lint-skills.mjs"
+      # The scripts' own tests and the vitest config: a change to either changes what
+      # the "Test the repo scripts" step proves.
+      - "scripts/*.test.mjs"
+      - "vitest.config.mjs"
       - ".github/workflows/marketplace-validate.yml"
   workflow_dispatch:
 
@@ -90,6 +94,11 @@ jobs:
       # the precedence preamble. Prints `file:line  rule-id` per hit.
       - name: Lint skill content (SPEC-03 AC-12, AC-15, AC-25)
         run: npm run lint:skills
+
+      # The root vitest suite: the tests of the scripts under scripts/, among them the
+      # skill checker's own (scripts/lint-skills.test.mjs). No network.
+      - name: Test the repo scripts
+        run: npm test
 
       # Paved-path hook tests (insights-capture + pr-gate). vitest excludes
       # `plugins/**`, so these run under `node --test`; no network, no Claude login.

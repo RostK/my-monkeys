@@ -84,7 +84,7 @@ When implementing or modifying file upload functionality.
 
 ### Naming & Storage
 - [ ] Filename generated server-side (timestamp + random, not user-provided)
-- [ ] File extension extracted from original and lowercased
+- [ ] File extension chosen by the server from the validated type, never taken from the original filename
 - [ ] No path traversal possible (`../` in filename)
 - [ ] Upload directory path resolved and validated before operations
 
@@ -116,6 +116,7 @@ When modifying login, registration, or token handling.
 
 ### Session / Token Verification (auth barrier)
 - [ ] Credential read from one well-defined place (an `HttpOnly` cookie or the `Authorization: Bearer <token>` header)
+- [ ] If the credential is a cookie: it is `HttpOnly`, `Secure` and `SameSite=Lax` or `Strict`, and state-changing requests have a CSRF defence (an `Origin` check or a CSRF token)
 - [ ] Signature verified, not just decoded *(express-mongodb-jwt: `jwt.verify()`, NOT `jwt.decode()`)*
 - [ ] Expired token returns 401 with "Token expired" message
 - [ ] Invalid token returns 401 with "Invalid token" message
