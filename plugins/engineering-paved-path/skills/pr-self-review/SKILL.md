@@ -18,6 +18,10 @@ It does not contain review rules of its own. It is an **orchestrator**: it reads
 instructions, classifies the diff, and runs the existing skills against the files they own.
 Edit a routed skill and this review sharpens for free.
 
+That only holds when the routed skills are **actually loaded**. A review written from this file
+alone is your own opinion, not the project's rubric, however small the diff is. Invoke each
+routed skill with the Skill tool, and list the ones you loaded in the report.
+
 ## When it runs
 
 - **Manually** — `/pr-self-review` at any time to pre-flight the branch. This works in every
@@ -136,11 +140,15 @@ When invoked, copy this checklist and work through it:
          declares). Note which instruction applies to which files, with its file path.
          Most specific path wins.
 - [ ] 2. Classify each file into buckets via references/skill-routing.md.
-- [ ] 3. For each NON-EMPTY bucket, spawn a subagent (Task) that invokes the bucket's
-         skills and reviews ONLY that bucket's files against them. Pass it the project
-         instructions from step 1.5 that apply to those files. Run buckets in
-         parallel. Each returns findings: [{ file, line, severity, skill, title, why, fix }].
-         (Small diff / one bucket → review inline instead of fanning out.)
+- [ ] 3. Load the rubric, then review. Every skill of every NON-EMPTY bucket is invoked with
+         the Skill tool before its files are judged. There is no size exemption: a
+         three-line diff that touches an endpoint still loads engineering-paved-path:security.
+         - Several buckets → one subagent (Task) per bucket, in parallel. Each invokes its
+           bucket's skills and reviews ONLY that bucket's files against them. Pass it the
+           project instructions from step 1.5 that apply to those files.
+         - One bucket, or a diff of a few files → no subagents. Invoke the skills yourself,
+           in this thread, then review. Only the fan-out is skipped, never the skills.
+         Findings: [{ file, line, severity, skill, title, why, fix }].
 - [ ] 4. Merge findings; dedup the same issue reported by two skills; apply the project
          instructions (merge rules below), then the severity rubric. Count criticals.
 - [ ] 5. Record the verdict so the gate can read it (run the helper bundled with this skill):
@@ -174,6 +182,7 @@ afterward, the gate marks the review stale and asks for a re-run. If `record` ex
 ```
 PR Self-Review — <BLOCKED: N critical> | <PASS: 0 critical>
 Scope: <X files> across buckets: <UI, Backend, …>
+Skills loaded: <every routed skill invoked for this review>
 Project instructions read: <files, or "none found">
 
 CRITICAL (blocks push)
