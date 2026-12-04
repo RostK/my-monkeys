@@ -52,9 +52,14 @@ The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
   gated commands comes in a later release.
 - A command matches only at a **command position**: at the start of the command string or after
   a shell separator (`;`, `&`, `&&`, `|`, `||`, `(`, `$(`, a backtick, a newline), allowing
-  leading whitespace and `NAME=value` assignments. So `cd app && git push` and
-  `FOO=1 git push -u origin x` are gated, while `git commit -m "fix git push docs"` and
+  leading whitespace, the shell words `then`, `do`, `else`, `time`, `!` and `{`, and
+  `NAME=value` assignments. So `cd app && git push`, `FOO=1 git push -u origin x` and
+  `if npm test; then git push; fi` are gated, while `git commit -m "fix git push docs"` and
   `echo "git push"` are not.
+- git's own options may stand between `git` and `push`: `git -C ../app push`,
+  `git -c key=value push` and `git --no-pager push` are gated. The review that counts is still
+  the one recorded for the project directory, not for the directory `-C` names.
+- A command run through a wrapper (`sudo git push`, `env X=1 git push`, `xargs`) is not gated.
 - `git push --dry-run` is still gated. A line that starts with `git push` inside a heredoc body
   also still matches; `ask` mode keeps that cheap.
 - A command handed to another shell as a string (`bash -c "git push"`) is **not** gated. The

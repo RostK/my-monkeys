@@ -50,8 +50,10 @@ The gate has three modes, read from the environment variable `PR_SELF_REVIEW_GAT
   review, so it must set `PR_SELF_REVIEW_GATE=off`.
 - Only `git push`, `gh pr create`, and `gh pr merge` are gated in this version; a configurable
   list comes in a later release. A command matches only at a command position (the start of the
-  command, or after `;`, `&&`, `|`, `(` and the like). `git push` inside an argument is not
-  gated, and neither is a command handed to another shell as a string (`bash -c "git push"`).
+  command, or after `;`, `&&`, `|`, `(`, `then`, `do` and the like), and git's own options may
+  come first (`git -C <dir> push`). `git push` inside an argument is not gated, and neither is a
+  command handed to another shell as a string (`bash -c "git push"`) or run through a wrapper
+  such as `sudo`.
 - The verdict is stored at `<git-dir>/claude/pr-self-review-state.json` (`<git-dir>` as
   `git rev-parse --git-dir` gives it), so each worktree has its own and nothing is written in
   the working tree. A `.claude/.pr-self-review-state.json` left by an earlier version is no
@@ -209,6 +211,10 @@ re-run; in `ask` the user is asked to confirm instead. If clean, state that the 
   reach GitHub's web "Merge" button. The guarantee is *verify before the PR is opened/updated*.
 - **A guardrail, not a lock.** A user can bypass the hook (mode `off`, or a wrapped command such
   as `bash -c "git push"`); treat a block as a strong signal to fix, not an unbreakable wall.
+- **Work committed directly on the base branch is not gated.** The scope is what differs from
+  the base. On `main` itself, with `main` as the base, a commit is already part of the base, so
+  only uncommitted changes count and a push of committed work goes through un-reviewed. Work on
+  a branch, or set `PR_SELF_REVIEW_BASE` to the remote branch (for example `origin/main`).
 - **Quality of signal over volume.** Report the criticals and the few high-value findings; don't
   pad with style nits the routed skills wouldn't flag.
 - **No rules of its own.** If a finding feels wrong, fix the routed skill, or write the project
