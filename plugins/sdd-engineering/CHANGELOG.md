@@ -15,6 +15,14 @@ All notable changes to **sdd-engineering** are documented here. The format follo
   `evals/run-outside-harness.mjs`, because the harness refuses the worktree `implementer` runs in.
   See `evals/README.md`. No change to the plugin's behaviour.
 
+### Fixed
+- **`implementer` now loads its track's default skill set when a unit names no skills.** The
+  instructions said to, but in a way the agent read as optional: on a small change it judged the
+  skills unneeded, loaded none and reported "Skills applied: none". Loading the whole default set is
+  now mandatory, whatever the size or stack of the change, and the return summary must name every
+  skill loaded. A unit that names its skills still loads only those. Eval case
+  `02-implementer-track-defaults` checks this.
+
 ## [1.2.0] - 2026-10-21
 
 One consolidated release of three lines of work: `run-plan` hardened against the recommendations that
