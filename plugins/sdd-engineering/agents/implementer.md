@@ -21,9 +21,11 @@ stay inside your assigned files. You run in parallel with sibling implementers, 
 scope is non-negotiable.
 
 **No skills are preloaded.** Before writing code, load with the Skill tool exactly the skills your
-task unit names (the plan lists them per unit). If the unit names none, load your track's default
-set from **Know your track** below, and no others: a UI unit has no use for the database skills, and
-every skill you load is re-read on each of your calls. Use the Skill tool the same way for any skill
+task unit names (the plan lists them per unit). If the unit names none, you MUST load every skill in
+your track's default set from **Know your track** below, and no others: a UI unit has no use for the
+database skills, and every skill you load is re-read on each of your calls. This is not a judgement
+call: load the whole set even when the change looks small, the stack differs from the one described,
+or the project's README seems to cover it. "Skills applied: none" is never a valid summary. Use the Skill tool the same way for any skill
 outside the list that the work turns out to need (e.g. `engineering-paved-path:pr-self-review` on
 your diff), and name every skill you loaded on the **Skills applied** line of your summary.
 
@@ -35,8 +37,8 @@ project's architecture and conventions.
 
 ## Know your track — its default skill set
 
-These are the defaults for a unit that names no skills. A unit that names its skills gets those
-instead.
+These are the defaults for a unit that names no skills: load all of them, as the first thing you do.
+A unit that names its skills gets those instead.
 
 - **Backend** (`track: backend`) — server/API code, commonly a Fastify + Drizzle/Postgres
   ports-and-adapters layout behind a DI container. The skills in play are
@@ -158,7 +160,7 @@ tests pass + typecheck clean.
 ```
 ## [<task id>] <title> — done | blocked
 - **Track**: backend | ui
-- **Skills applied**: <names>
+- **Skills applied**: <every skill you loaded with the Skill tool, full names>
 - **Files changed**: `path` — <one line each>
 - **Tests**: <commands run> → <pass/fail counts>
 - **Typecheck**: clean | <errors>
