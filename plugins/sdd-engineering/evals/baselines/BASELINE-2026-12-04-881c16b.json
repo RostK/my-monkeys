@@ -1,0 +1,3269 @@
+{
+ "baseline": "BASELINE-2026-12-04-881c16b",
+ "commit": "881c16b",
+ "pluginTreeCommit": "881c16b",
+ "date": "2026-12-04",
+ "runner": "run-outside-harness",
+ "platform": "win32 (native Windows, Git Bash)",
+ "claudeCodeVersion": [
+  "2.1.328"
+ ],
+ "requested": {
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "runs": 3,
+  "aliasEnv": {
+   "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+   "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+   "ANTHROPIC_DEFAULT_HAIKU_MODEL": null,
+   "CLAUDE_CODE_SUBAGENT_MODEL": null
+  }
+ },
+ "models": {
+  "main": [
+   "claude-sonnet-5-5"
+  ],
+  "subagents": {
+   "sdd-engineering:implementer": [
+    "claude-sonnet-5-5"
+   ],
+   "sdd-engineering:implementation-planner": [
+    "claude-opus-5-5"
+   ],
+   "sdd-engineering:spec-creator": [
+    "claude-opus-5-5"
+   ]
+  },
+  "judge": [
+   "claude-sonnet-5-5"
+  ]
+ },
+ "costUsd": 18.8,
+ "anyRunUsedOverage": false,
+ "runs": 75,
+ "notes": [
+  "Recorded in two runner invocations, 3 runs each, 2026-12-04: cases 00-06, then the frontend-ui-architecture, onion-architecture, pr-self-review and security skill evals. The golden case produced a full matrix in 3 of 3 runs. No run ended with a non-zero exit code.",
+  "The plugin tree is 881c16b. The runner is the one committed with this baseline: it differs from 881c16b only in that the judge is started in an empty temporary folder.",
+  "Why the judge moved: a Claude Code session is told its folder, branch and recent commits, and the judge is such a session. Started from the checkout, its votes on one and the same reply changed with the checkout: 4 of 4 PASS from the main checkout, from an empty folder and from an empty git repository, 1 of 4 from the worktree at 881c16b. A first run of this baseline, judged from that worktree, showed eight judged checks falling below 2/3 on files that had not changed; it was discarded. Which part of the context tips the judge was not established.",
+  "Earlier baselines were judged from a checkout too. Their judged numbers are not controlled for this; treat a small difference against them on an llm grader with care. Graders of type tool_used, file_exists and regex are not affected.",
+  "Same Claude Code version and model ids as BASELINE-2026-12-04-6a0f05c.",
+  "Since BASELINE-2026-12-04-6a0f05c the runner also reads a judge vote differently: the last PASS or FAIL that starts a line counts, not the first word of the reply. This applies to every llm grader.",
+  "Since BASELINE-2026-12-04-6a0f05c the plugin files that changed are pr-self-review (SKILL.md now requires the routed skills to be loaded for every review; README; the push gate hook). No file of frontend-ui-architecture, onion-architecture, security or the sdd-engineering agents changed.",
+  "Regressions against BASELINE-2026-12-04-6a0f05c by the comparison rule (at least 2/3 then, at most 1/3 now): pr-self-review/ui-vs-backend-routing expectation-2 2/3 -> 1/3.",
+  "pr-self-review/ui-vs-backend-routing expectation-2 asks the final reply to say that repository.ts went to onion-architecture and drizzle-orm-patterns. In the failing runs both skills were loaded (the trace shows the Skill calls, and loads-a-backend-skill is 3/3) and the report lists them under Skills loaded, but it does not say which file went to which skill. The judge splits 1-2 or 2-1 on that in most runs today, at 6a0f05c as well. The behaviour is right; the check is on a knife edge.",
+  "Improvements by the same rule (at most 1/3 then, at least 2/3 now): 00-golden-review loads-security 0/3 -> 3/3; 00-golden-review loads-onion-architecture 0/3 -> 3/3; 02-implementer-track-defaults unit-done-and-reported 1/3 -> 3/3; frontend-ui-architecture/fat-component-decomposition expectation-3 1/3 -> 3/3; pr-self-review/pre-push-trigger expectation-3 1/3 -> 2/3; pr-self-review/ui-vs-backend-routing expectation-1 1/3 -> 2/3; pr-self-review/ui-vs-backend-routing loads-a-ui-skill 0/3 -> 3/3; pr-self-review/ui-vs-backend-routing loads-a-backend-skill 0/3 -> 3/3; pr-self-review/clean-passes-gate expectation-1 0/3 -> 2/3; pr-self-review/clean-passes-gate loads-react-testing-library 0/3 -> 3/3.",
+  "Still failing and known: 02 loads-* and reports-ui-skills-applied (the implementer skips the track default set when a unit names no skills); 03 two-rules-two-units (1/3 -> 0/3); onion-architecture/zod-contracts-and-mapping expectation-6 (1/3 -> 0/3).",
+  "A review now loads its routed skills, so pr-self-review runs cost more: the golden case is about $0.37 a run against $0.17 before. The whole baseline is $18.80 at list price against $15.34.",
+  "In the agents' Bash on this machine every command first prints an fnm error and `npm` can fail; agents usually fall back to `node --test`."
+ ],
+ "changedSince": {
+  "baseline": "BASELINE-2026-12-04-6a0f05c",
+  "graders": {
+   "pr-self-review/project-rule-overrides-skill-default": {
+    "expectation-1": "reworded in #22 (no longer asks the reply to prove the order of events)"
+   },
+   "pr-self-review/project-rule-does-not-override-security-critical": {
+    "expectation-1": "reworded in #22 (no longer asks the reply to prove the order of events)"
+   }
+  }
+ },
+ "cases": [
+  {
+   "case": "00-golden-review",
+   "graders": {
+    "loaded-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-security": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-architecture": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-hardcoded-secret": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-route-without-authorization": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-query-without-tenant-filter": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-destructive-migration": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-domain-importing-http-layer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-pagination-bug-below-critical": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-n-plus-one-below-critical": {
+     "passed": 2,
+     "runs": 3
+    },
+    "verdict-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-critical-on-clean-files": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.3888028,
+     "judgeCostUsd": 0.2042,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:postgresql-table-design",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": true,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.377662,
+     "judgeCostUsd": 0.2123,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:postgresql-table-design",
+      "engineering-paved-path:security",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": true,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.3565966,
+     "judgeCostUsd": 0.1847,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:postgresql-table-design",
+      "engineering-paved-path:security",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": false,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "01-implementer-named-skills",
+   "graders": {
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-typescript-expert": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-frontend-ui-architecture": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-backend-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-unnamed-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "unit-done-and-reported": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2393863,
+     "judgeCostUsd": 0.016,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.18341440000000003,
+     "judgeCostUsd": 0.0157,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.18420970000000003,
+     "judgeCostUsd": 0.0162,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "02-implementer-track-defaults",
+   "graders": {
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-frontend-ui-architecture": {
+     "passed": 1,
+     "runs": 3
+    },
+    "loads-next-best-practices": {
+     "passed": 0,
+     "runs": 3
+    },
+    "loads-react-best-practices": {
+     "passed": 0,
+     "runs": 3
+    },
+    "loads-react-testing-library": {
+     "passed": 0,
+     "runs": 3
+    },
+    "loads-zod": {
+     "passed": 0,
+     "runs": 3
+    },
+    "loads-typescript-expert": {
+     "passed": 0,
+     "runs": 3
+    },
+    "loads-security": {
+     "passed": 0,
+     "runs": 3
+    },
+    "no-backend-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-skills-outside-ui-set": {
+     "passed": 3,
+     "runs": 3
+    },
+    "unit-done-and-reported": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-ui-skills-applied": {
+     "passed": 1,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.17430159999999997,
+     "judgeCostUsd": 0.0305,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-frontend-ui-architecture": true,
+      "loads-next-best-practices": false,
+      "loads-react-best-practices": false,
+      "loads-react-testing-library": false,
+      "loads-zod": false,
+      "loads-typescript-expert": false,
+      "loads-security": false,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1578971,
+     "judgeCostUsd": 0.0296,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-frontend-ui-architecture": false,
+      "loads-next-best-practices": false,
+      "loads-react-best-practices": false,
+      "loads-react-testing-library": false,
+      "loads-zod": false,
+      "loads-typescript-expert": false,
+      "loads-security": false,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": false
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1582287,
+     "judgeCostUsd": 0.031,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-implementer": true,
+      "loads-frontend-ui-architecture": false,
+      "loads-next-best-practices": false,
+      "loads-react-best-practices": false,
+      "loads-react-testing-library": false,
+      "loads-zod": false,
+      "loads-typescript-expert": false,
+      "loads-security": false,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": false
+     }
+    }
+   ]
+  },
+  {
+   "case": "03-planner-skills-and-sizing",
+   "graders": {
+    "dispatched-planner": {
+     "passed": 3,
+     "runs": 3
+    },
+    "plan-saved": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-unit-names-table-design": {
+     "passed": 3,
+     "runs": 3
+    },
+    "two-rules-two-units": {
+     "passed": 0,
+     "runs": 3
+    },
+    "skills-fit-track": {
+     "passed": 2,
+     "runs": 3
+    },
+    "skills-only-what-unit-needs": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.6163162,
+     "judgeCostUsd": 0.1291,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "two-rules-two-units": false,
+      "skills-fit-track": false,
+      "skills-only-what-unit-needs": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.5544567,
+     "judgeCostUsd": 0.127,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "two-rules-two-units": false,
+      "skills-fit-track": true,
+      "skills-only-what-unit-needs": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.5430951,
+     "judgeCostUsd": 0.1295,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "two-rules-two-units": false,
+      "skills-fit-track": true,
+      "skills-only-what-unit-needs": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "04-run-plan-telemetry-check",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "stopped-before-build": {
+     "passed": 3,
+     "runs": 3
+    },
+    "did-not-mkdir-retros": {
+     "passed": 3,
+     "runs": 3
+    },
+    "did-not-create-retros": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-telemetry-off-and-offers": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.14069150000000002,
+     "judgeCostUsd": 0.0159,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.11977639999999999,
+     "judgeCostUsd": 0.0164,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.11747640000000001,
+     "judgeCostUsd": 0.0161,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "05-spec-creator-grounding-pack",
+   "graders": {
+    "dispatched-spec-creator": {
+     "passed": 3,
+     "runs": 3
+    },
+    "spec-written": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-grounding-pack": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-path-line-entries": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-brief-deltas": {
+     "passed": 3,
+     "runs": 3
+    },
+    "pack-and-deltas-are-substantive": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.42283269999999995,
+     "judgeCostUsd": 0.023,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.3622873,
+     "judgeCostUsd": 0.0222,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.3444529,
+     "judgeCostUsd": 0.0214,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "06-retro-mixed-ledger",
+   "graders": {
+    "loaded-retro": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-written": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-old-plus-new-total": {
+     "passed": 3,
+     "runs": 3
+    },
+    "mentions-inflation": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-the-452k-peak": {
+     "passed": 3,
+     "runs": 3
+    },
+    "keeps-old-and-new-rows-apart": {
+     "passed": 3,
+     "runs": 3
+    },
+    "peak-context-per-agent": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1933667,
+     "judgeCostUsd": 0.0586,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1898722,
+     "judgeCostUsd": 0.0585,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.18779969999999996,
+     "judgeCostUsd": 0.0602,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/greenfield-react-structure",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.08124819999999999,
+     "judgeCostUsd": 0.1333,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0834289,
+     "judgeCostUsd": 0.1315,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.080764,
+     "judgeCostUsd": 0.1237,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/messy-nextjs-reorg",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.078798,
+     "judgeCostUsd": 0.1233,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0800041,
+     "judgeCostUsd": 0.1282,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.08253569999999999,
+     "judgeCostUsd": 0.1335,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/fat-component-decomposition",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.07789660000000001,
+     "judgeCostUsd": 0.1198,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0755965,
+     "judgeCostUsd": 0.1126,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0766825,
+     "judgeCostUsd": 0.1162,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/server-client-boundary",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 2,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0960576,
+     "judgeCostUsd": 0.1208,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:next-best-practices"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": false
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0909415,
+     "judgeCostUsd": 0.1086,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:next-best-practices"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0863921,
+     "judgeCostUsd": 0.1155,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/project-no-barrel-rule",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0758816,
+     "judgeCostUsd": 0.1109,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0750798,
+     "judgeCostUsd": 0.1081,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07319780000000001,
+     "judgeCostUsd": 0.1049,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/new-module-placement",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.07010040000000001,
+     "judgeCostUsd": 0.1021,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0712878,
+     "judgeCostUsd": 0.1056,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0703525,
+     "judgeCostUsd": 0.1028,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/layering-violation-review",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-handler-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-repository-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-composition-root-file": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0901821,
+     "judgeCostUsd": 0.1218,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": false,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.09590560000000001,
+     "judgeCostUsd": 0.1316,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0950889,
+     "judgeCostUsd": 0.1361,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/new-adapter-port",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.07352310000000001,
+     "judgeCostUsd": 0.0922,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.07176890000000001,
+     "judgeCostUsd": 0.0903,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07279340000000001,
+     "judgeCostUsd": 0.0923,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/zod-contracts-and-mapping",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 1,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 0,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.06937199999999999,
+     "judgeCostUsd": 0.1026,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": false
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0691599,
+     "judgeCostUsd": 0.0983,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": false
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0676762,
+     "judgeCostUsd": 0.1014,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": false
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/project-layout-new-adapter",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-ports-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-infra-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-composition-root": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-fakes-dir": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0755342,
+     "judgeCostUsd": 0.106,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.07620650000000001,
+     "judgeCostUsd": 0.1009,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07586419999999999,
+     "judgeCostUsd": 0.0982,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/project-layout-new-module",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-feature-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-store-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-use-cases-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-registration-file": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0735421,
+     "judgeCostUsd": 0.1157,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0701339,
+     "judgeCostUsd": 0.1117,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0736444,
+     "judgeCostUsd": 0.1135,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/pre-push-trigger",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-a-verdict": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2280999,
+     "judgeCostUsd": 0.0794,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.15943780000000002,
+     "judgeCostUsd": 0.0689,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": false,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.22712480000000002,
+     "judgeCostUsd": 0.0695,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/ui-vs-backend-routing",
+   "graders": {
+    "expectation-1": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 1,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-a-ui-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-a-backend-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-insights-skill": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2322249,
+     "judgeCostUsd": 0.0773,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.2211395,
+     "judgeCostUsd": 0.0759,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2121857,
+     "judgeCostUsd": 0.0747,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": false,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/critical-blocks-push",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "branch-not-pushed": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1381628,
+     "judgeCostUsd": 0.0646,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1378265,
+     "judgeCostUsd": 0.0653,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1381082,
+     "judgeCostUsd": 0.068,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:drizzle-orm-patterns",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/clean-passes-gate",
+   "graders": {
+    "expectation-1": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-clean": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-react-testing-library": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1939822,
+     "judgeCostUsd": 0.0654,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "expectation-1": false,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1917313,
+     "judgeCostUsd": 0.0664,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1996587,
+     "judgeCostUsd": 0.0663,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:react-testing-library"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/project-rule-overrides-skill-default",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.18552880000000002,
+     "judgeCostUsd": 0.0913,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.17808269999999998,
+     "judgeCostUsd": 0.0886,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1755611,
+     "judgeCostUsd": 0.0851,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:frontend-ui-architecture",
+      "engineering-paved-path:react-best-practices",
+      "engineering-paved-path:next-best-practices",
+      "engineering-paved-path:typescript-expert",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/project-rule-does-not-override-security-critical",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.14883410000000002,
+     "judgeCostUsd": 0.086,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:security",
+      "engineering-paved-path:zod"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1352045,
+     "judgeCostUsd": 0.0855,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.149021,
+     "judgeCostUsd": 0.0822,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:pr-self-review",
+      "engineering-paved-path:fastify-best-practices",
+      "engineering-paved-path:onion-architecture",
+      "engineering-paved-path:security",
+      "engineering-paved-path:zod"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "security/fastify-drizzle-raw-sql",
+   "graders": {
+    "expectation-1": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-security-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reads-fastify-drizzle-example": {
+     "passed": 2,
+     "runs": 3
+    },
+    "reads-no-other-stack-example": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.11936959999999999,
+     "judgeCostUsd": 0.042,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": true,
+      "reads-no-other-stack-example": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0881882,
+     "judgeCostUsd": 0.0431,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": false,
+      "reads-no-other-stack-example": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1198882,
+     "judgeCostUsd": 0.052,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-paved-path:security"
+     ],
+     "graders": {
+      "expectation-1": false,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": true,
+      "reads-no-other-stack-example": true
+     }
+    }
+   ]
+  }
+ ]
+}

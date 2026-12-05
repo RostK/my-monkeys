@@ -262,6 +262,11 @@ function main() {
   const startedAt = new Date().toISOString();
   const judgeModels = new Set();
   let judgeCost = 0;
+  // The judge runs in an empty folder of its own. Claude Code tells a session where it is: the
+  // folder, the branch, the recent commits. Started from this repository, the judge read that
+  // as part of the rubric, and its votes on one and the same reply changed with the checkout.
+  const judgeDir = mkdtempSync(join(tmpdir(), 'sdd-judge-'));
+  process.on('exit', () => rmSync(judgeDir, { recursive: true, force: true }));
 
   function judge(criteria, answer) {
     const prompt =
@@ -272,7 +277,7 @@ function main() {
     for (let v = 0; v < 3; v++) {
       const out = spawnSync(claudeBin, ['-p', '--model', judgeModel, '--tools', '', '--max-turns', '1', '--output-format', 'json',
         '--setting-sources', 'project', '--strict-mcp-config', '--no-session-persistence'],
-        { input: prompt, encoding: 'utf8', timeout: 120_000 });
+        { input: prompt, encoding: 'utf8', timeout: 120_000, cwd: judgeDir });
       // The json output carries the judge's resolved model ids (modelUsage) beside its reply.
       let reply = out.stdout ?? '';
       try {
