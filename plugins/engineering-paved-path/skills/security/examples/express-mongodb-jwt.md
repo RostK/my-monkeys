@@ -732,6 +732,41 @@ export const searchBlogs = asyncHandler(async (req, res) => {
 
 ---
 
+## 17. Security Headers (Helmet)
+
+### UNSAFE — No headers, or the whole policy switched off to fix one symptom
+
+```javascript
+const app = express()
+// No helmet(): no CSP, no HSTS, no nosniff, and Express still sends X-Powered-By
+
+// Or: images from the API stopped loading in the client, so CSP was turned off
+app.use(helmet({ contentSecurityPolicy: false }))
+```
+
+### SAFE — Defaults on, one header relaxed for the route that needs it
+
+```javascript
+import helmet from 'helmet'
+
+// Defaults: CSP (script-src 'self', object-src 'none'), Strict-Transport-Security,
+// X-Content-Type-Options: nosniff, X-Frame-Options: SAMEORIGIN,
+// Cross-Origin-Resource-Policy: same-origin; X-Powered-By is removed
+app.use(helmet())
+
+// The React client runs on another origin and shows uploaded images.
+// Relax only that header, only for the uploads route.
+app.use(
+  '/uploads',
+  helmet.crossOriginResourcePolicy({ policy: 'cross-origin' }),
+  express.static(uploadDir)
+)
+```
+
+**Why it works:** `helmet()` sets the standard header set in one place, before the routes. The default `Cross-Origin-Resource-Policy: same-origin` stops a client on another origin from loading the API's images; that is one header on one route, not a reason to drop the content security policy. If the policy must change, pass `contentSecurityPolicy: { directives: { ... } }` and keep `script-src` at `'self'`. `Strict-Transport-Security` only has an effect over HTTPS.
+
+---
+
 ## Framework Security Quirks
 
 Quick reference for this stack. Moved here from `SKILL.md`, which now holds only the stack-neutral method.
@@ -748,6 +783,9 @@ Quick reference for this stack. Moved here from `SKILL.md`, which now holds only
 - `$where` clause = server-side JS execution — never use with user input
 - Unbounded queries exhaust memory — always `.limit()` and `.skip()`
 - `strict: false` accepts arbitrary fields — keep default `strict: true`
+- Schema validators are the last check before a write — `enum` for fixed values, `required` on mandatory fields, `minlength` / `maxlength` on strings
+- `mongo-sanitize` strips keys that start with `$` from an input object — a second layer, not a replacement for casting. It mutates the object it is given
+- Deployment: require authentication and TLS, never expose port 27017 to the internet, and set `serverSelectionTimeoutMS` so an unreachable database fails fast instead of hanging requests
 
 ### React
 - `dangerouslySetInnerHTML` bypasses escaping — require DOMPurify
@@ -758,4 +796,5 @@ Quick reference for this stack. Moved here from `SKILL.md`, which now holds only
 - Middleware ordering matters — auth bypass if `router.use(auth)` placed after unprotected routes
 - `req.query` values may be strings, arrays (`?a=1&a=2`) or nested objects (`?email[$ne]=x` with the extended query parser) — validate the type before use
 - Error handler must have exactly 4 params — missing `next` breaks error handling
+- `helmet()` goes before the routes — its default `Cross-Origin-Resource-Policy: same-origin` blocks a client on another origin from loading uploads; relax that header on the uploads route only (section 17)
 - Set `trust proxy` behind reverse proxy — otherwise rate limiter gets wrong IP

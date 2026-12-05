@@ -48,7 +48,9 @@ date and removes this sentence.
 
 ### Fixed
 - `pr-self-review` loads the routed skills for every review. A small diff used to be reviewed
-  without them. The report now lists the skills it loaded.
+  without them. The report now lists, per bucket, the changed files and the skills loaded for them.
+- `security`, Express example: the Helmet setup and the MongoDB and Mongoose notes that 1.x had
+  are back (a section on security headers, schema validators, `mongo-sanitize`, deployment).
 - `security`, Express example: the stored upload extension comes from the validated file type, not
   from the client's filename; `jwt.verify` pins the accepted algorithm; token claims carry no
   personal data.
