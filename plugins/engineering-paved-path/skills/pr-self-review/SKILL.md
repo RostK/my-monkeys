@@ -185,7 +185,8 @@ afterward, the gate marks the review stale and asks for a re-run. If `record` ex
 PR Self-Review — <BLOCKED: N critical> | <PASS: 0 critical>
 Scope: <X files> across buckets: <UI, Backend, …>
 Project instructions read: <files, or "none found">
-Skills loaded: <every routed skill invoked for this review>
+Skills loaded, one line per non-empty bucket:
+- <bucket>: <its changed files> → <every skill invoked for them>
 
 CRITICAL (blocks push)
 - <file:line> [<skill>] <title> — <why>. Fix: <fix>.
