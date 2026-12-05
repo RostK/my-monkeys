@@ -4,7 +4,14 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-05
+
+### Changed
+- **Depends on `engineering-paved-path` `^2.0.0`** (was `^1.0.0`). Installing or updating this plugin
+  now brings paved-path 2.0.0, and with it the enforced push gate: `git push`, `gh pr create` and
+  `gh pr merge` are denied on an un-reviewed, stale or blocked diff. To opt out, set
+  `PR_SELF_REVIEW_GATE=off` (or `ask`); see the
+  [paved-path 2.0.0 note](../engineering-paved-path/CHANGELOG.md#200---2026-12-05).
 
 ### Added
 - **Behavioural eval suite** — `evals/`, six cases for the 1.2.0 instruction changes. They cover

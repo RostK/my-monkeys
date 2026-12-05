@@ -4,7 +4,7 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-05
 
 **BREAKING: `git push`, `gh pr create` and `gh pr merge` are now denied on an un-reviewed, stale or
 blocked diff.** The push gate was documented in 1.x but never registered, so it never ran. It is now
@@ -12,9 +12,6 @@ registered for the `Bash` and `PowerShell` tools and its default mode is `enforc
 behaviour back, set `PR_SELF_REVIEW_GATE=off` in the environment Claude Code is started with; set
 `PR_SELF_REVIEW_GATE=ask` to be asked instead of denied. A headless or automated session (`claude -p`
 in CI, a bot that pushes) has no one to run the review and must set `off`.
-
-This is the draft of the `[2.0.0]` entry (SPEC-03 AC-29). The release renames the heading, adds the
-date and removes this sentence.
 
 ### Changed
 - **Push gate (`pr-self-review`).**

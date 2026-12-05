@@ -58,4 +58,4 @@ automatically as a dependency.
 
 ## Versioning
 
-See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver — dependents pin it with `^1.0.0`.
+See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver — dependents pin it with `^2.0.0`.

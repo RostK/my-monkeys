@@ -24,23 +24,43 @@ far are on `origin`. Each affected entry below is marked **(backfilled tag)**.
 
 ## At a glance
 
-All nine versions ever released, across all four catalog plugins:
+All twelve versions ever released, across all four catalog plugins:
 
 | Plugin | Version | Date | Tag | Status |
 |---|---|---|---|---|
 | `engineering-paved-path` | 1.0.0 | 2026-07-13 | `engineering-paved-path--v1.0.0` | tagged |
-| `engineering-paved-path` | 1.0.1 | 2026-10-21 | `engineering-paved-path--v1.0.1` | tagged on merge; current |
+| `engineering-paved-path` | 1.0.1 | 2026-10-21 | `engineering-paved-path--v1.0.1` | tagged on merge |
+| `engineering-paved-path` | 2.0.0 | 2026-12-05 | `engineering-paved-path--v2.0.0` | tagged on merge; current |
 | `research-tools` | 1.0.0 | 2026-07-13 | `research-tools--v1.0.0` | tagged |
 | `architecture-review` | 1.0.0 | 2026-07-13 | `architecture-review--v1.0.0` | tagged |
 | `architecture-review` | 1.1.0 | 2026-07-14 | `architecture-review--v1.1.0` | shipped before tagged; backfilled tag |
+| `architecture-review` | 1.2.0 | 2026-12-05 | `architecture-review--v1.2.0` | tagged on merge; current |
 | `sdd-engineering` | 1.0.0 | 2026-07-13 | `sdd-engineering--v1.0.0` | tagged |
 | `sdd-engineering` | 1.1.0 | 2026-07-14 | `sdd-engineering--v1.1.0` | shipped before tagged; backfilled tag; **superseded by 1.1.1** |
 | `sdd-engineering` | 1.1.1 | 2026-07-14 | `sdd-engineering--v1.1.1` | shipped before tagged; backfilled tag |
-| `sdd-engineering` | 1.2.0 | 2026-10-21 | `sdd-engineering--v1.2.0` | tagged on merge; current |
+| `sdd-engineering` | 1.2.0 | 2026-10-21 | `sdd-engineering--v1.2.0` | tagged on merge |
+| `sdd-engineering` | 1.3.0 | 2026-12-05 | `sdd-engineering--v1.3.0` | tagged on merge; current |
 
 ## engineering-paved-path
 
-### [1.0.1] - 2026-10-21 — current
+### [2.0.0] - 2026-12-05 — current
+
+**Tag:** `engineering-paved-path--v2.0.0` — cut by the `Tag on merge` workflow when this version lands
+on `main`.
+
+**BREAKING:** `git push`, `gh pr create` and `gh pr merge` are now denied on an un-reviewed, stale
+or blocked diff. The push gate was documented in 1.x but never registered; it is now registered for
+the `Bash` and `PowerShell` tools and enforces by default. `PR_SELF_REVIEW_GATE=off` restores the old
+behaviour and `ask` asks instead of denying.
+
+Also in this release: project instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) win over a
+skill on conflict, except for a leaked secret or an endpoint missing authorization; `pr-self-review`
+loads its routed skills for every review and reports them per bucket; `zod` targets Zod 4;
+`security` teaches a stack-neutral method with three per-stack example files; `onion-architecture`
+states the pattern by role. Shipped alongside `architecture-review` 1.2.0 and `sdd-engineering` 1.3.0,
+which move their dependency range to `^2.0.0`.
+
+### [1.0.1] - 2026-10-21
 
 **Tag:** `engineering-paved-path--v1.0.1` — cut by the `Tag on merge` workflow when this version lands
 on `main`.
@@ -71,6 +91,15 @@ confidence levels, and an interview-first flow.
 
 ## architecture-review
 
+### [1.2.0] - 2026-12-05 — current
+
+**Tag:** `architecture-review--v1.2.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+Depends on `engineering-paved-path` `^2.0.0` (was `^1.0.0`), so installing it now brings the enforced
+push gate; `PR_SELF_REVIEW_GATE=off` or `ask` opts out. The agent and the `/version-check` command are
+unchanged.
+
 ### [1.1.0] - 2026-07-14
 
 **Tag:** `architecture-review--v1.1.0` **(backfilled tag)** — this version shipped to `main`
@@ -90,7 +119,18 @@ citations. Declares a dependency on `engineering-paved-path` `^1.0.0`.
 
 ## sdd-engineering
 
-### [1.2.0] - 2026-10-21 — current
+### [1.3.0] - 2026-12-05 — current
+
+**Tag:** `sdd-engineering--v1.3.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+Depends on `engineering-paved-path` `^2.0.0` (was `^1.0.0`), so installing it now brings the enforced
+push gate; `PR_SELF_REVIEW_GATE=off` or `ask` opts out. `implementer` now loads its track's default
+skill set when a unit names no skills, and names every skill it loaded in its summary. Adds a
+behavioural eval suite with recorded baselines; the eval judge runs in an empty folder so the
+checkout cannot sway it.
+
+### [1.2.0] - 2026-10-21
 
 **Tag:** `sdd-engineering--v1.2.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
