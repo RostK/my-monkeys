@@ -12,7 +12,7 @@ Three runs each of:
 
 | Set | How it runs |
 |---|---|
-| Cases `00`–`06` | `run-outside-harness.mjs` |
+| Cases `00`–`09` | `run-outside-harness.mjs` |
 | The skill evals of `frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security` (`plugins/engineering-paved-path/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>`, plus each eval's own named graders |
 
 **The whole set goes through one runner.** Baselines are recorded on the maintainer's Windows
@@ -94,7 +94,7 @@ list-price estimate; the judge's calls are outside that cap.
 ```bash
 export ANTHROPIC_DEFAULT_SONNET_MODEL=<sonnet> ANTHROPIC_DEFAULT_OPUS_MODEL=<opus>
 
-# Cases 00–06.
+# Cases 00–09 (the glob takes every numbered case directory).
 node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 5 \
   --model <main> --judge-model <judge> --out cases.json \
   plugins/sdd-engineering/evals/0*/
