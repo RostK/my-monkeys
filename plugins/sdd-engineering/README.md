@@ -87,7 +87,7 @@ Typical flow (Claude also triggers these automatically when the context fits):
 
 ## Dependencies
 
-Installing `sdd-engineering` **auto-installs** its dependencies (all `^1.0.0`, same marketplace):
+Installing `sdd-engineering` **auto-installs** its dependencies (`engineering-paved-path` `^2.0.0`, the others `^1.0.0`; same marketplace):
 
 ```
 sdd-engineering
@@ -105,4 +105,4 @@ claude plugin install sdd-engineering@my-monkeys
 
 ## Versioning
 
-See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with `^1.0.0`.
+See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with a caret range (`engineering-paved-path` `^2.0.0`, the others `^1.0.0`).

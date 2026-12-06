@@ -42,7 +42,7 @@ It is one of the parallel review gates inside `sdd-engineering`'s `run-plan` wor
 
 ## Dependencies
 
-Depends on [`engineering-paved-path`](../engineering-paved-path) `^1.0.0` — the reviewer preloads
+Depends on [`engineering-paved-path`](../engineering-paved-path) `^2.0.0` — the reviewer preloads
 `engineering-paved-path:onion-architecture`, `frontend-ui-architecture`, `zod`, `security`, and
 `typescript-expert` to know where evidence should live and how to interpret it. Installing this plugin
 pulls that dependency in automatically.
