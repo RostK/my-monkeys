@@ -24,13 +24,14 @@ far are on `origin`. Each affected entry below is marked **(backfilled tag)**.
 
 ## At a glance
 
-All twelve versions ever released, across all four catalog plugins:
+All thirteen versions ever released, across all four catalog plugins:
 
 | Plugin | Version | Date | Tag | Status |
 |---|---|---|---|---|
 | `engineering-paved-path` | 1.0.0 | 2026-07-13 | `engineering-paved-path--v1.0.0` | tagged |
 | `engineering-paved-path` | 1.0.1 | 2026-10-21 | `engineering-paved-path--v1.0.1` | tagged on merge |
-| `engineering-paved-path` | 2.0.0 | 2026-12-05 | `engineering-paved-path--v2.0.0` | tagged on merge; current |
+| `engineering-paved-path` | 2.0.0 | 2026-12-05 | `engineering-paved-path--v2.0.0` | tagged on merge |
+| `engineering-paved-path` | 2.0.1 | 2026-12-06 | `engineering-paved-path--v2.0.1` | tagged on merge; current |
 | `research-tools` | 1.0.0 | 2026-07-13 | `research-tools--v1.0.0` | tagged |
 | `architecture-review` | 1.0.0 | 2026-07-13 | `architecture-review--v1.0.0` | tagged |
 | `architecture-review` | 1.1.0 | 2026-07-14 | `architecture-review--v1.1.0` | shipped before tagged; backfilled tag |
@@ -43,7 +44,18 @@ All twelve versions ever released, across all four catalog plugins:
 
 ## engineering-paved-path
 
-### [2.0.0] - 2026-12-05 — current
+### [2.0.1] - 2026-12-06 — current
+
+**Tag:** `engineering-paved-path--v2.0.1` — cut by the `Tag on merge` workflow when this version lands
+on `main`.
+
+Three statements in `security` corrected against their OWASP sources: password hashing order is
+Argon2id, then scrypt, then bcrypt for systems that have neither; ASVS 5.0 Level 1 asks for passwords
+of 8 or more characters, 15 recommended, with the breached-password check at Level 2; and the note on
+the 2025 Top 10 no longer says A03 replaced Injection. The `pr-self-review` README now names the
+`env` block of the project's `.claude/settings.json` as a place to set the gate mode.
+
+### [2.0.0] - 2026-12-05
 
 **Tag:** `engineering-paved-path--v2.0.0` — cut by the `Tag on merge` workflow when this version lands
 on `main`.
