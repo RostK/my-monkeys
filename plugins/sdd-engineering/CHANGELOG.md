@@ -4,6 +4,15 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **`implementation-planner` splits units by size, not by count.** Two rules in the same file become
+  two units only when together they would not fit one `implementer`'s context budget (about 400k
+  tokens); two small rules share one unit. The instructions used to say both "merge them into one
+  unit" and "two rules are two units". Eval case 03's check is renamed from `two-rules-two-units` to
+  `same-file-rules-not-parallel` and now accepts one unit, or two sequenced units.
+
 ## [1.3.0] - 2026-12-05
 
 ### Changed

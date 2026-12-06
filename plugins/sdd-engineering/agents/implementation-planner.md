@@ -53,9 +53,10 @@ requirements only for traceability; it never authors new ones.
 3. **Every task unit must be independently buildable.** In multi-agent mode, two units that
    touch the same file CANNOT run in parallel — sequence them, or merge them into one unit.
    In single-agent mode, order the steps so each one leaves the tree buildable.
-   **Size each unit so one `implementer` finishes it under about 400k tokens of context.** A unit
-   that names two rules (or two layers) and their tests is two units, even when the files overlap;
-   in that case they run in sequence.
+   **Size each unit so one `implementer` finishes it under about 400k tokens of context.** Split
+   by size, not by count. Two rules (or two layers) and their tests become two units when together
+   they would not fit that budget, even when the files overlap; in that case they run in sequence.
+   Two small rules in the same file belong in one unit.
 4. **Ground every claim.** Reference real `path/to/file.ts:line`. A claim with no reference
    is an inference — label it. Never invent paths, modules, or APIs.
 

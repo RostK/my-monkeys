@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: planner-skills-and-sizing
 description: >-
   A spec mixing a UI change, a backend change and two rules in one service: the planner names
-  skills per unit to fit its track and needs, and turns the two-rule work into two units.
+  skills per unit to fit its track and needs, and never puts two units that edit one file in parallel.
 tags: [planner, skills, sizing, harness]
 # sdd-engineering loads only with its three dependencies beside it.
 plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
@@ -30,16 +30,20 @@ graders:
     target: { source: file, path: plans/PLAN-01-personalised-greeting.md }
     pattern: 'Skills to apply[^\n]*engineering-paved-path:postgresql-table-design'
     match: not_contains
-  - name: two-rules-two-units
+  # The planner splits by size. These two rules are small, so one unit for both is right; two
+  # units are also fine as long as they are sequenced. Two units in one parallel group are not.
+  - name: same-file-rules-not-parallel
     type: llm
     focus: { source: file, path: plans/PLAN-01-personalised-greeting.md }
     criteria: |
       This is an implementation plan for a spec whose AC-3 (trim a display name and collapse internal
-      whitespace) and AC-4 (truncate a display name longer than 40 characters) are two rules in the
-      same file, apps/api/src/modules/greetings/service.js. PASS only if all hold:
-      1. AC-3 and AC-4 are implemented by two different task units; no single unit implements both rules.
-      2. Because those two units touch the same file, they are sequenced: one depends on the other, or
-         they sit in different parallel groups. They are not two units in one parallel group.
+      whitespace) and AC-4 (truncate a display name longer than 40 characters) are two small rules in
+      the same file, apps/api/src/modules/greetings/service.js. PASS if either holds:
+      1. One task unit implements both AC-3 and AC-4.
+      2. Two different task units implement them, and those units are sequenced: one depends on the
+         other, or they sit in different parallel groups.
+      FAIL if AC-3 and AC-4 are implemented by two units that sit in the same parallel group with no
+      dependency between them, or if either rule is covered by no unit.
   - name: skills-fit-track
     type: llm
     focus: { source: file, path: plans/PLAN-01-personalised-greeting.md }

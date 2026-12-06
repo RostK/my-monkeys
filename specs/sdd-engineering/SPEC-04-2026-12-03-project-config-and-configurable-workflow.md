@@ -522,13 +522,13 @@ extends that step rather than adding a second one.
   `review.waivers`) or lives in nested `CLAUDE.md` / `.claude/rules/`, which the self-review reads
   (SPEC-03 AC-26). Reading such a file first would have been a per-package config by accident, which
   NG-3 rules out, so it is reported instead.
-- **D-10** (review, 2026-12-03). Sequential mode commits one unit at a time and never discards work
+- **D-10** (review, 2026-12-03; confirmed by the maintainer, 2026-12-06). Sequential mode commits one unit at a time and never discards work
   on its own (AC-38). A failed unit must not leave its partial changes mixed with finished units.
   The commits are the rollback points; whoever wants one commit squashes afterwards with the command
   the final report prints, so the run itself never stops to ask.
 - **D-11** (review, 2026-12-03). `sdd.retroDir` is a v1 key (AC-37), because G1 promises every
   location and `retros/` was the one left hard-coded.
-- **D-12** (second review, 2026-12-03). Accepted exceptions to a critical rule are `review.waivers`
+- **D-12** (second review, 2026-12-03; confirmed by the maintainer, 2026-12-06). Accepted exceptions to a critical rule are `review.waivers`
   entries in the committed file (AC-40). Without them, one false positive on a critical leaves a team
   on `enforce` only two choices: change correct code, or turn the gate down for everything.
 - **A-1.** Skill content may reference `${CLAUDE_PLUGIN_ROOT}`. This is grounded by existing use at
