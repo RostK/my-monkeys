@@ -1,6 +1,6 @@
 ---
 name: run-plan
-description: "Executes an already-approved SDD plan through build → review → fix → gate. Takes a persisted PLAN-*.md (the HOW — produced SEPARATELY via sdd-engineering:plan-implementation) and optionally its spec, fans out implementer per task unit (parallel, worktree-isolated), runs the review gates (plan-verifier + architecture-reviewer + /code-review + a test-quality pass) in parallel, drives a BOUNDED post-review fix loop, and stops at the pre-push gate. It ORCHESTRATES only — writes no code itself; the main thread owns user Q&A, parallel fan-out, /code-review, and worktree integration. Spec authoring (sdd-engineering:write-spec) and planning (sdd-engineering:plan-implementation) are run manually before this."
+description: "Executes an already-approved SDD plan through build → review → fix → gate. Takes a persisted PLAN-*.md (the HOW — produced SEPARATELY via sdd-engineering:plan-implementation) and optionally its spec, fans out implementer per task unit (parallel and worktree-isolated by default; one at a time in the main tree when the project's sdd.worktrees.mode is sequential), runs the review gates (plan-verifier + architecture-reviewer + /code-review + a test-quality pass) in parallel, drives a BOUNDED post-review fix loop, and stops at the pre-push gate. It ORCHESTRATES only — writes no code itself; the main thread owns user Q&A, parallel fan-out, /code-review, and worktree integration. Spec authoring (sdd-engineering:write-spec) and planning (sdd-engineering:plan-implementation) are run manually before this."
 when_to_use: "Trigger phrases: '/run-plan', 'run the plan', 'execute PLAN-...', 'build from this plan', 'run the SDD implementation'. Requires an existing PLAN-*.md — if there is no plan yet, run sdd-engineering:plan-implementation first (and sdd-engineering:write-spec before that). Explicit, user-invoked: it fans out many workers and writes code, so start it only on request."
 version: 0.1.0
 ---
@@ -96,6 +96,34 @@ spend. The ratios between them hold.)*
 
 ## Phase 0 — INTAKE
 
+0. **Project config.** Resolve it once, here in the main thread, and carry the values into every
+   brief (a worktree cannot see an uncommitted edit to the file):
+
+   ```
+   node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
+   ```
+
+   From its JSON take `values["sdd.worktrees.mode"]` (`isolated` | `sequential`),
+   `values["sdd.worktrees.setup"]` (a list of shell commands, possibly empty),
+   `values["sdd.specDir"]`, `values["sdd.planDir"]`, `values["sdd.retroDir"]` and
+   `values["sdd.telemetryLedger"]` (absolute paths; the ledger may be `null`). Keys come from
+   `.claude/engineering.json` at the repository root, with env overrides (`SDD_WORKTREE_MODE`,
+   `SDD_WORKTREE_SETUP`, …) winning; reference `docs/ENGINEERING-CONFIG.md` in the plugin's
+   repository. A diagnostic of level `error` → tell the user (name the key) and ask how to
+   proceed before BUILD; a `warning` → tell them and continue. If the command fails, say so and
+   ask before assuming the defaults (`isolated`, no setup).
+   - **Setup commands are repository content that runs on this machine.** They are shown in the
+     step-6 line before anything runs. Never infer, add or change a setup command yourself.
+   - **Isolated mode, empty setup:** if the project root holds a dependency manifest or lockfile
+     (`package.json`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`,
+     `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile` and the like), add one line to the step-6
+     report: "worktrees start without installed dependencies; see `sdd.worktrees.setup`". It is a
+     hint only: run nothing, propose no command.
+   - **Sequential mode:** check `git status --porcelain`, ignoring paths under the effective
+     spec, plan and retro directories and `.claude/engineering.json` (the plan being run is often
+     still uncommitted). Anything else dirty → ask the user before the first unit (commit it,
+     stash it, or go on with it mixed in). Record `git rev-parse HEAD` as the run's **starting
+     commit** and say that each unit will be committed on the current branch.
 1. Resolve the **plan**: the `PLAN-*.md` path the user gave, or the newest one if they say
    "the plan". If none exists, stop (boundary 2). Optionally note the spec it traces (`SPEC-NN`)
    for cross-reference.
@@ -124,15 +152,26 @@ spend. The ratios between them hold.)*
    runs of one plan every implementer was also pointed at the whole plan, the whole spec and the
    whole learnings file — 883 lines by the second run — six times over; both retros recommended a
    pack and neither run wrote one, which is why this is a step and not advice.)
-5. **Telemetry check.** The plugin's ledger is opt-in: it is written only where
-   `SDD_TELEMETRY_LEDGER` points, or to `retros/ledger.jsonl` when the project already has a
-   `retros/` folder. If neither holds, this run will leave no ledger for `sdd-engineering:retro` —
-   tell the user, and offer to create `retros/` now (and git-ignore `retros/ledger.jsonl` and
-   `retros/.ledger-state/`) so BUILD onward is captured. Their call; do not create it unasked.
-6. State in one line: plan path, number of task units, waves, drift hits, telemetry on/off, and
-   that spec/plan were done separately. Then begin.
+5. **Telemetry check.** The plugin's ledger is opt-in: it is written only to the effective
+   `sdd.telemetryLedger` (step 0: `SDD_TELEMETRY_LEDGER`, else the key, else
+   `<retroDir>/ledger.jsonl` when the effective retro directory — default `retros/` — already
+   exists). If step 0 gave `null`, this run will leave no ledger for `sdd-engineering:retro` —
+   tell the user, and offer to create the effective retro directory now (naming it, and
+   git-ignoring its `ledger.jsonl` and `.ledger-state/`) so BUILD onward is captured. Their call;
+   do not create it unasked.
+6. State in one line: plan path, number of task units, waves, drift hits, telemetry on/off,
+   **worktree mode and the setup commands** (or "no setup"), the setup hint when it applies, the
+   starting commit in sequential mode, and that spec/plan were done separately. Then begin.
 
 ## Phase 1 — BUILD
+
+The worktree mode from Phase 0 step 0 decides how implementers run. **Isolated** (the default) is
+described first; **Sequential mode** below replaces the parts that differ.
+
+**Isolation is set at the call site.** The `implementer` agent declares no isolation of its own,
+so in isolated mode **every** `implementer` Agent call passes `isolation: "worktree"` — build
+waves, re-dispatches and fix-loop rounds alike. An `implementer` call without it runs in your
+working tree; in isolated mode that is a bug.
 
 Fan out **`implementer`**, one per task unit, following the plan's parallelization graph:
 
@@ -141,8 +180,13 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
 - Give each worker **only its unit's brief** (Phase 0 step 4: files, DoD, named skills, quoted
   pitfalls, relevant learnings, collisions), and say that the brief's learnings excerpt stands in
   for reading the project's learnings file itself.
-- Each runs in its own worktree, touches only its named files, and greens its tests + typecheck
-  (the hard gate — this is the test bar).
+- Each runs in its own worktree (`isolation: "worktree"` on the call), touches only its named
+  files, and greens its tests + typecheck (the hard gate — this is the test bar).
+- **Setup — step 0, after the sync.** When `sdd.worktrees.setup` is non-empty, the brief's step 0
+  continues: run each setup command, in order, in the worktree, after the sync and before any
+  edit. If one fails, stop and return `blocked`, naming the command and its exit code, without
+  attempting the unit. With no setup commands nothing runs here. The commands go into the brief
+  verbatim, exactly as Phase 0 resolved them.
 - **Worktree base — sync is step 0 of every implementer brief.** An agent worktree is cut from
   the **default branch**, not from your working branch, so committing a wave does **not** make the
   next wave see it. The brief's first step (build and fix dispatches alike): fast-forward the
@@ -162,6 +206,34 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
   **blockers**. An out-of-scope need or a blocker → re-dispatch (adjusted unit) or escalate to the
   user; never let a worker silently expand scope. Route insight candidates through
   `engineering-paved-path:engineering-insights` at the end (single writer).
+
+### Sequential mode
+
+When the effective `sdd.worktrees.mode` is `sequential` (a machine that cannot hold several
+worktrees, or a project whose fresh checkout is expensive), the units run **one at a time in the
+main working tree**:
+
+- **No isolation.** `implementer` calls carry **no** `isolation` parameter. Dispatch exactly one
+  and wait for its summary before the next: no two implementer calls overlap, whatever the plan's
+  waves say. Units run in wave order, and each sees every earlier unit's committed work.
+- **No sync, no integrate.** The brief has no step-0 sync, and there is no worktree to integrate.
+- **Setup runs once**, before the first unit: run the setup commands yourself, in order, in the
+  main tree (one Bash call each). A failing command stops the run before BUILD: report it and its
+  exit code.
+- **Every other gate holds**: tests + typecheck green per unit, the review gates, the bounded fix
+  loop, Phase 3.5, Phase 4.
+- **Checkpoint each unit.** Once a unit's tests and typecheck are green, commit **that unit's
+  files only** (`git add <the unit's files>`, never `git add -A`) on the current branch, with a
+  message naming the unit, before dispatching the next. One commit per completed unit.
+- **On a `blocked` or failed unit, stop dispatching.** List `git status --porcelain` — the paths
+  changed since the last unit commit — and leave them in place. You may offer to discard exactly
+  those paths; do it only on the user's explicit yes. Never run `git restore`, `git clean`,
+  `git reset` or `git checkout --` unasked.
+- **Fix rounds** (Phase 3 step 4) run the same way: one `implementer` at a time, no isolation,
+  and a commit per round's green result.
+- **Final report** (Phase 4) states the run's **starting commit** and the command that squashes
+  the unit commits into one: `git reset --soft <starting commit>` then one `git commit`. This is
+  information only: do not squash, and do not ask about squashing.
 
 ## Phase 2 — REVIEW  (four read-only gates, in PARALLEL)
 
@@ -208,8 +280,9 @@ Collect the four reports by reference.
    code), stop and take it to the user — it needs a re-plan (`sdd-engineering:plan-implementation`) or
    a spec amendment (`sdd-engineering:write-spec`), run separately, not a blind code patch.
 4. **Dispatch fixes — every one, the "small" ones included** (boundary 1). Send each blocking
-   finding to the matching `implementer`, scoped to the finding's files, in a worktree (step-0
-   sync and unit brief as in Phase 1; batch a round's findings into as few dispatches as their
+   finding to the matching `implementer`, scoped to the finding's files — in isolated mode in a
+   worktree, with `isolation: "worktree"` on the call (step-0 sync, setup and unit brief as in
+   Phase 1); in sequential mode in place, one at a time (Sequential mode); batch a round's findings into as few dispatches as their
    file sets allow); it must keep tests + typecheck green. A `plan-verifier` `NOT FOUND` may need
    a small new task unit (missing behavior), not just an edit. **Integrate** as in Phase 1.
    There is **no carve-out** for a fix that looks quicker to make here, or for a defect you found
@@ -271,7 +344,9 @@ source has one — drive it.
 - **Final report:** plan path (+ traced `SPEC-NN`) · files changed · test results · review verdicts
   **before → after** the fix loop · **runtime verification** (what real flow you drove in Phase 3.5
   + what it found/fixed) · remaining accepted gaps (including the expected test-evidence ones) ·
-  branch state (ready to push / PR, or blocked and why).
+  branch state (ready to push / PR, or blocked and why). In sequential mode also: the starting
+  commit and the squash command (`git reset --soft <starting commit>` then one `git commit`), as
+  information only.
 - *(Optional)* offer **`sdd-engineering:retro`** to capture a retrospective of THIS run (agents,
   tokens, what was hard / duplicated / missed, recommendations) — run it now, while the per-agent
   telemetry is still fresh in context, before it scrolls out.
@@ -285,12 +360,13 @@ delegated and unattended. (Spec/plan clarifications happened earlier, in the sep
 `sdd-engineering:write-spec` and `sdd-engineering:plan-implementation` steps.)
 
 ## Parallelism rules
-Independent subagents go in **one message**: same-wave implementers (Phase 1), the four review
-gates (Phase 2). Respect disjoint-file-sets and the ≤3–5-worker ceiling; sequence anything that
+Independent subagents go in **one message**: same-wave implementers (Phase 1, isolated mode only —
+sequential mode dispatches one implementer at a time), the four review gates (Phase 2). Respect disjoint-file-sets and the ≤3–5-worker ceiling; sequence anything that
 shares files or depends on a prior wave's committed result.
 
 ## Guardrails & honesty
-- If a precondition isn't met (no plan, red tests, un-integrated worktrees), **stop and say so**.
+- If a precondition isn't met (no plan, red tests, un-integrated worktrees, a failing setup
+  command), **stop and say so**.
 - Report subagent blockers verbatim; never mark a gate passed on assumption.
 - The plan (`PLAN-*.md`) stays the single source of truth for the HOW across phases/chats.
 - **A spawned session makes the working branch shared.** Once a background task / session has

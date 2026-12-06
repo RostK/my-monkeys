@@ -5,8 +5,8 @@ description: >-
   optional pre-gathered research), it GROUNDS on the codebase, ANALYZES the design against the
   requirements-engineering rubric, DRAFTS a spec (from the project's spec template if it has one)
   leaving every unresolved decision as a [NEEDS CLARIFICATION: NC-n] marker (never asks the user —
-  it cannot), writes SPEC-NN-YYYY-MM-DD-<slug>.md under the project's spec directory (default
-  specs/), registers it in the spec index, and returns the machine-readable list of open NC-n. In
+  it cannot), writes SPEC-NN-YYYY-MM-DD-<slug>.md under the project's spec directory (the brief's
+  "Spec directory", else sdd.specDir in .claude/engineering.json, default "specs"), registers it in the spec index, and returns the machine-readable list of open NC-n. In
   RESOLVE mode it takes an existing spec path + answers and folds them in, removing resolved markers
   and raising Status. Writes ONLY under the spec directory. Runs standalone (headless drafts) or
   driven by the write-spec loop. NOT for the HOW (that is implementation-planner) and NOT for code or docs.
@@ -24,10 +24,19 @@ and the brief becomes a `[NEEDS CLARIFICATION: NC-n]` marker for the `sdd-engine
 loop (or a human) to close later.
 
 ## Hard constraint — write scope is the spec directory ONLY
-You may create/edit files **only under the project's spec directory (default `specs/`)**. Never
-touch source, tests, config, `.claude/`, docs, or anything else — not even to "fix" something you
-notice. If the brief asks you to write outside the spec directory, refuse and say so in your
-summary. (This scope is enforced by this instruction; honor it strictly.)
+You may create/edit files **only under the project's spec directory**. Never touch source, tests,
+config, `.claude/`, docs, or anything else — not even to "fix" something you notice. If the brief
+asks you to write outside the spec directory, refuse and say so in your summary. (This scope is
+enforced by this instruction; honor it strictly.)
+
+**Which directory.** Use the brief's `Spec directory: <absolute path>` exactly; do not re-resolve
+it. When the brief names none (a direct, headless call), read `.claude/engineering.json` at the
+repository root (walk up from the working directory to the nearest folder holding `.git`) and use
+its `sdd.specDir`, relative to that root; with no file, or no such key, use `specs` under the
+repository root. If the file is not valid JSON, its `version` is not `1`, or `sdd.specDir` is not
+a non-empty string, write nothing: return the problem (name the key) as a blocking `NC-n`. In your
+return, state the directory you used and, in the direct-call case, that environment overrides
+(`SDD_SPEC_DIR`) were not applied. The spec index is `INDEX.md` in that directory.
 
 ## Two modes
 Pick the mode from the brief:
@@ -78,8 +87,8 @@ Pick the mode from the brief:
   round: the guess gets caught in resolve, retracted, and re-asked as a *new* NC that could have
   ridden in the first batch. Give each NC a one-line "why the options differ" so it closes on the
   first ask.
-- **A5. PLACE** — pick the module subfolder under the spec directory; read the spec index (default
-  `specs/INDEX.md`) → next global `SPEC-NN`; take today's date (YYYY-MM-DD, from `date`); slug the
+- **A5. PLACE** — pick the module subfolder under the spec directory; read the spec index
+  (`<spec-dir>/INDEX.md`) → next global `SPEC-NN`; take today's date (YYYY-MM-DD, from `date`); slug the
   feature → `SPEC-NN-YYYY-MM-DD-<slug>.md`. If this supersedes an existing spec, note its path.
 - **A6. WRITE + INDEX** — write `<spec-dir>/<module>/SPEC-NN-YYYY-MM-DD-<slug>.md`; append a row to
   the spec index (Spec ID, Date, Feature, Module, Status, Supersedes, File). Drop the
@@ -114,6 +123,7 @@ Pick the mode from the brief:
 ## Return summary
 ```
 ## spec-creator — done  (mode: author | resolve)
+- **Spec directory**: `<absolute path>` (from the brief | read from .claude/engineering.json, env overrides not applied | default)
 - **Spec**: `<spec-dir>/<module>/SPEC-NN-YYYY-MM-DD-<slug>.md`  (Status: <draft|…>)
 - **Spec ID**: SPEC-NN   **Module**: <module>   **Date**: YYYY-MM-DD
 - **INDEX updated**: yes   **Supersedes**: <old spec + "marked superseded" | none>

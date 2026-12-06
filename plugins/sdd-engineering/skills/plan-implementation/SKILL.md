@@ -1,6 +1,6 @@
 ---
 name: plan-implementation
-description: "Orchestrates the PLAN phase of Spec-Driven Development — the thin main-thread wrapper around the read-only implementation-planner agent, mirroring how sdd-engineering:write-spec wraps spec-creator. Takes an APPROVED spec and plans its IMPLEMENTATION: invokes implementation-planner to produce the file-level HOW, relays the planner's clarifications via AskUserQuestion, fans out researcher agents for any [RESEARCH NEEDED] gap, confirms multi- vs single-agent execution, and — the thing the read-only planner cannot do — PERSISTS the plan to the plan directory (default plans/, files PLAN-*.md). Runs BETWEEN sdd-engineering:write-spec (WHAT) and sdd-engineering:run-plan (build). Orchestrates only; writes no code and authors no spec."
+description: "Orchestrates the PLAN phase of Spec-Driven Development — the thin main-thread wrapper around the read-only implementation-planner agent, mirroring how sdd-engineering:write-spec wraps spec-creator. Takes an APPROVED spec and plans its IMPLEMENTATION: invokes implementation-planner to produce the file-level HOW, relays the planner's clarifications via AskUserQuestion, fans out researcher agents for any [RESEARCH NEEDED] gap, confirms multi- vs single-agent execution, and — the thing the read-only planner cannot do — PERSISTS the plan to the plan directory (sdd.planDir in .claude/engineering.json, default plans/; files PLAN-*.md). Runs BETWEEN sdd-engineering:write-spec (WHAT) and sdd-engineering:run-plan (build). Orchestrates only; writes no code and authors no spec."
 when_to_use: "Trigger phrases: '/plan-implementation', 'plan the implementation', 'turn the spec into a plan', 'run the planner', 'make the implementation plan'. Runs AFTER an approved spec exists (sdd-engineering:write-spec) and BEFORE sdd-engineering:run-plan. Requires an approved SPEC-*.md in the spec directory — if the spec is still draft/has open NCs, finish sdd-engineering:write-spec first. Explicit, user-invoked."
 version: 0.1.0
 ---
@@ -11,8 +11,35 @@ You **orchestrate** the PLAN phase — you do NOT write the plan yourself. The r
 **`implementation-planner`** agent produces the file-level HOW; your job is the main-thread work a
 read-only subagent cannot do: **talk to the user** (`AskUserQuestion`), **fan out researchers** for
 its information gaps, confirm the **execution mode**, and **persist the plan to the plan directory**
-(default `plans/`; the planner cannot write). This is the exact mirror of how
-`sdd-engineering:write-spec` wraps `spec-creator`.
+(the planner cannot write). This is the exact mirror of how `sdd-engineering:write-spec` wraps
+`spec-creator`.
+
+## Project config — resolve it first
+
+The **spec directory** and the **plan directory** are the effective `sdd.specDir` (default
+`specs/`) and `sdd.planDir` (default `plans/`) from `.claude/engineering.json` at the repository
+root; env `SDD_SPEC_DIR` / `SDD_PLAN_DIR` win over the file (reference: `docs/ENGINEERING-CONFIG.md`
+in the plugin's repository). Resolve them once, at INTAKE:
+
+```
+node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
+```
+
+From its JSON read `values["sdd.specDir"]`, `values["sdd.planDir"]` (absolute paths),
+`outsideProject`, `ignoredFiles` and `diagnostics`.
+
+- **An `error` diagnostic**: tell the user what it says, naming the key, and **ask which plan
+  directory to use before the plan is persisted**.
+- **A `warning`** (a subpackage `.claude/engineering.json` that is not read): tell the user and
+  continue.
+- **`outsideProject["sdd.planDir"]` true**: before writing, warn that Claude Code writes there
+  only when it is listed in `permissions.additionalDirectories`, unless a `.claude/settings*.json`
+  already lists it.
+- **The command fails**: say so, and use `specs/` / `plans/` under the repository root only after
+  the user confirms.
+
+Pass both absolute paths into every `implementation-planner` brief as `Spec directory: <path>` and
+`Plan directory: <path>`.
 
 You sit between the two other SDD phase skills: **`sdd-engineering:write-spec`** (the WHAT) upstream,
 and **`sdd-engineering:run-plan`** (build → review → fix → gate) downstream, which consumes the plan
@@ -23,18 +50,19 @@ you persist.
    `approved`; the plan (HOW) is produced by the planner; code is `sdd-engineering:run-plan`'s job.
 2. **The planner is read-only** — it emits a plan and flags gaps; it cannot spawn agents or write
    files. You own every write and every fan-out around it.
-3. **Persist the plan** — the durable `PLAN-*.md` artifact (in the plan directory, default `plans/`)
-   is the whole point: it survives the chat boundary and is what `sdd-engineering:run-plan` and
+3. **Persist the plan** — the durable `PLAN-*.md` artifact (in the effective plan directory) is the
+   whole point: it survives the chat boundary and is what `sdd-engineering:run-plan` and
    `plan-verifier` consume. HOW lives in the plan directory, never in the spec directory.
 
 ## Procedure — the loop
 
 ```
-- [ ] 1. INTAKE — take the approved spec path (a SPEC-*.md in the spec directory, default specs/). If it is
+- [ ] 1. INTAKE — resolve the project config (above); stop and ask on an `error` diagnostic. Take the
+         approved spec path (a SPEC-*.md in the effective spec directory). If it is
          still `draft` or has open [NEEDS CLARIFICATION], STOP and route the user to sdd-engineering:write-spec
          to finish it first — do not plan against an unapproved spec.
-- [ ] 2. PLAN — invoke the `implementation-planner` agent (Task) with the approved spec path + the instruction
-         to reuse the spec's AC-N ids verbatim. It returns a file-level plan (task units, parallelization graph,
+- [ ] 2. PLAN — invoke the `implementation-planner` agent (Task) with the approved spec path + the spec and
+         plan directories (absolute) + the instruction to reuse the spec's AC-N ids verbatim. It returns a file-level plan (task units, parallelization graph,
          skills, known pitfalls, test plan) plus its handoff markers.
 - [ ] 3. CLARIFY — act on the planner's markers IN THE MAIN THREAD:
          • "Open questions / clarifications" → ask the user via AskUserQuestion (batch related, recommend a default).
@@ -44,8 +72,8 @@ you persist.
            planner cannot); feed their cited findings back by re-invoking the planner for a follow-up pass.
          • Execution mode → confirm multi- vs single-agent (the planner recommends; you confirm via AskUserQuestion).
          Loop 2–3 until the plan has no blocking gap.
-- [ ] 4. PERSIST — write the plan to `PLAN-<SPEC-ID>-<slug>.md` in the plan directory (default `plans/`; you
-         do this — the planner is read-only). Reuse the spec's SPEC-NN id + slug so spec ↔ plan ↔ code stay traceable.
+- [ ] 4. PERSIST — write the plan to `PLAN-<SPEC-ID>-<slug>.md` in the effective plan directory (you
+         do this — the planner is read-only), and say which directory it went to. Reuse the spec's SPEC-NN id + slug so spec ↔ plan ↔ code stay traceable.
 - [ ] 5. GATE — plan approval: show the plan summary (task units + tracks + parallel groups, scope, contract/
          schema changes, risks) and ask the user Approve / Adjust before any build. Do not hand off an unapproved plan.
 - [ ] 6. (OPTIONAL) RETRO — if this phase fanned out several agents (planner re-invocations, researchers), offer

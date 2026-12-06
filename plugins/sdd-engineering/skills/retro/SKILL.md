@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Post-run retrospective for a MULTI-AGENT workflow (the SDD sdd-engineering:run-plan pipeline, or any fan-out of subagents). Aggregates a DURABLE per-step telemetry ledger (default retros/ledger.jsonl under the project root, appended by a SubagentStop/Stop hook) to reconstruct the run's telemetry (agents launched, launch order, per-agent tokens / tool-uses / duration, failures & retries, parallelism), synthesizes qualitative insights (which agents were hard vs easy, what context was duplicated across agents, what information was missed or re-worked), emits a retro report under retros/, appends a cross-run trend row, and routes durable orchestration learnings to project memory. It evaluates the ORCHESTRATION — not the code (that is engineering-paved-path:engineering-insights), not the requirements (that is the spec)."
+description: "Post-run retrospective for a MULTI-AGENT workflow (the SDD sdd-engineering:run-plan pipeline, or any fan-out of subagents). Aggregates a DURABLE per-step telemetry ledger (the project's effective sdd.telemetryLedger: by default <retroDir>/ledger.jsonl, where retroDir is sdd.retroDir, default retros/; appended by a SubagentStop/Stop hook) to reconstruct the run's telemetry (agents launched, launch order, per-agent tokens / tool-uses / duration, failures & retries, parallelism), synthesizes qualitative insights (which agents were hard vs easy, what context was duplicated across agents, what information was missed or re-worked), emits a retro report under the retro directory, appends a cross-run trend row, and routes durable orchestration learnings to project memory. It evaluates the ORCHESTRATION — not the code (that is engineering-paved-path:engineering-insights), not the requirements (that is the spec)."
 when_to_use: "Trigger phrases: '/retro', 'workflow retro', 'how did that run go', 'evaluate the agent run', 'retro the pipeline', 'review the workflow performance'. Run AFTER a multi-agent workflow finishes (e.g. at the end of sdd-engineering:run-plan). User-invoked. For durable CODE learnings use engineering-paved-path:engineering-insights; for a per-run orchestration retro use this."
 version: 0.1.0
 ---
@@ -15,7 +15,7 @@ was wastefully duplicated, what was missed — and what to change next time.
 **Boundary — capture systems, keep them distinct:**
 - **`engineering-paved-path:engineering-insights`** → durable **code** learnings → a module's
   engineering-insights notes.
-- **`sdd-engineering:retro`** (this) → how a multi-agent **run** went → a report under `retros/`,
+- **`sdd-engineering:retro`** (this) → how a multi-agent **run** went → a report under the retro directory (`sdd.retroDir`, default `retros/`),
   plus durable **orchestration** patterns to project memory.
 - A product's own agent-analytics dashboard (if your app ships one) → the *product's* runtime agents
   — unrelated to this orchestration retro.
@@ -26,19 +26,32 @@ plan-implementation tomorrow, run-plan the day after), so the in-context session
 steps is long gone by the time you retro. The reliable source is therefore a **durable per-step
 telemetry ledger** that a `SubagentStop` / `Stop` hook appends to as each step runs — read it first.
 
-**The ledger is opt-in (1.2.0+).** The hook writes only where `SDD_TELEMETRY_LEDGER` points, or to
-`retros/ledger.jsonl` when the project already has a `retros/` folder. No folder and no variable →
-no ledger: say so, take the fallback below, and tell the user that creating `retros/` turns capture
-on for the next run.
+**Resolve the retro directory and the ledger first.** Run
 
-**Which `retros/` the hooks write to follows the project folder the session started from
+```
+node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
+```
+
+and take `values["sdd.retroDir"]` (the **retro directory**: reports and `trends.md` go there) and
+`values["sdd.telemetryLedger"]` (the ledger the hook writes, or `null`). Both come from
+`.claude/engineering.json` at the repository root, with `SDD_RETRO_DIR` / `SDD_TELEMETRY_LEDGER`
+winning over it; with no file they are `retros/` and `retros/ledger.jsonl` as before. A diagnostic
+of level `error` → tell the user (name the key) and ask where to write before writing the report.
+Name both paths in the report's Source line.
+
+**The ledger is opt-in (1.2.0+).** The hook writes only to the effective `sdd.telemetryLedger`:
+`SDD_TELEMETRY_LEDGER`, else the key, else `<retro directory>/ledger.jsonl` when the retro
+directory already exists. A `null` ledger means no ledger: say so, take the fallback below, and
+tell the user that creating the retro directory (name it) turns capture on for the next run.
+
+**Which retro directory the hooks write to follows the project folder the session started from
 (`$CLAUDE_PROJECT_DIR`).** For work in a git worktree that is often the MAIN checkout, sometimes the
 worktree itself — look in both before calling the ledger missing. A worktree session that cannot
-write to the main checkout's `retros/` writes the report under its own, prints the trend row in its
-final message, and says the row is not appended.
+write to the main checkout's retro directory writes the report under its own, prints the trend row
+in its final message, and says the row is not appended.
 
-1. **Durable ledger (primary).** Read the telemetry ledger — default **`retros/ledger.jsonl`** under
-   the project root (use the project's configured path if different). It is append-only JSONL, one
+1. **Durable ledger (primary).** Read the telemetry ledger — the effective **`sdd.telemetryLedger`**
+   resolved above (default `retros/ledger.jsonl` under the project root). It is append-only JSONL, one
    record per agent/step as it completed. Parse it with a small script and **aggregate** — extract
    only the usage fields; never emit raw records that would overflow context. Because it survives the
    chat boundary, it captures steps run in *other* sessions, which is the whole point.
@@ -98,7 +111,7 @@ final message, and says the row is not appended.
    point**, not just that turn — it overlaps every earlier `Stop` row of the same session, so adding
    them together double-counts. Treat it as a session-to-date snapshot: count it alone and drop the
    earlier `Stop` rows it subsumes (or subtract them from it). A cold start happens when the hook is
-   installed or upgraded mid-session, or when the machine-local `retros/.ledger-state/` is wiped.
+   installed or upgraded mid-session, or when the machine-local `.ledger-state/` beside the ledger is wiped.
    Rows written before v1.1.1 carry no `coldStart` field — spot one by a `durationMs` far larger than
    the gap since the previous `Stop` row of that session (a 50-minute duration on a row logged 6
    minutes after the last one is a cold start, not a 50-minute turn).
@@ -150,14 +163,14 @@ agent count. A retro with three real rows and two "unknown" rows is worth more t
 - [ ] 5. RECOMMEND — concrete, grounded changes: bake recurring clarifications as standing defaults in the
          agent/brief; inject a shared context pack ONCE instead of N agents re-reading it; re-batch parallel
          groups; split/merge task units; adjust a model tier; tighten launch discipline (dedup, verify-disk-before-relaunch).
-- [ ] 6. WRITE + ROUTE — save the report to `retros/RETRO-YYYY-MM-DD-<workflow>.md`; then append ONE summary
-         row to the cross-run trend table `retros/trends.md` (create it from a header row if it is missing),
+- [ ] 6. WRITE + ROUTE — save the report to `<retro directory>/RETRO-YYYY-MM-DD-<workflow>.md`; then append ONE summary
+         row to the cross-run trend table `<retro directory>/trends.md` (create it from a header row if it is missing),
          numbers matching this retro's Metrics verbatim (carry `unknown`/`~partial` through, never invent a
          figure); READ the trend table's last few rows to write this retro's Trend section (the accumulated
          trend table, not a single prior report, is the source of the trend); finally route ONLY durable,
          recurring orchestration learnings to project memory (link related notes, don't duplicate what the
-         repo/git already records). NOTE `retros/trends.md` (per-retro summary rows, written HERE) is distinct
-         from `retros/ledger.jsonl` (per-STEP telemetry, appended by the hook and READ in step 1).
+         repo/git already records). NOTE `<retro directory>/trends.md` (per-retro summary rows, written HERE) is distinct
+         from the ledger (per-STEP telemetry, appended by the hook and READ in step 1).
 - [ ] 7. REPORT — show the run table, the top findings, and the 3–5 highest-leverage recommendations.
 ```
 
@@ -165,7 +178,7 @@ agent count. A retro with three real rows and two "unknown" rows is worth more t
 
 ```
 # Workflow Retro — <workflow> · <date>
-Scope: <phases covered> · Source: <durable ledger retros/ledger.jsonl | in-context session notifications | ~partial>
+Scope: <phases covered> · Source: <durable ledger <ledger path> | in-context session notifications | ~partial>
 
 ## Run summary
 | # | Agent (label) | Phase | Model | Status | Tokens (in/out) | Cache-hit | Tool-uses | Duration | Note |
@@ -195,17 +208,17 @@ Scope: <phases covered> · Source: <durable ledger retros/ledger.jsonl | in-cont
 1. <concrete edit to an agent / skill / brief / launch discipline> — expected saving
 ...
 
-## Trend (from retros/trends.md, if prior rows exist)
+## Trend (from <retro directory>/trends.md, if prior rows exist)
 - Agents / tokens / rework: <up|down vs the last few trend rows>
 ```
 
-After writing the report, append its summary row to `retros/trends.md` so the trend accumulates
+After writing the report, append its summary row to `<retro directory>/trends.md` so the trend accumulates
 across runs (see that file's maintenance rule).
 
 ## Boundaries
 1. **Orchestration only.** No code-quality, requirements, or product-agent judgments.
 2. **Reconstruct, don't fabricate** — unknown telemetry stays `unknown`.
-3. **Route, don't dump** — the per-run report lives under `retros/`; only durable, *recurring*
+3. **Route, don't dump** — the per-run report lives under the retro directory; only durable, *recurring*
    patterns go to project memory (a one-off run detail is not memory-worthy).
 4. **Cheap by design** — you run in the main thread, reading the durable ledger with a small script;
    do NOT fan out new agents to "measure" the run, and never load full transcripts into context.
