@@ -21,17 +21,82 @@
 // session wrote a file or made a commit, so another session working in the same repo at
 // the same time can set it off: a spare nudge, never a missed one.
 //
+// Config (SPEC-04), through the project config reader (../../../scripts/engineering-config.mjs):
+//   insights.nudge  / INSIGHTS_NUDGE   false → never nudge (checked before anything else).
+//   insights.target / INSIGHTS_TARGET  learnings | file | rules | adr; the message names it.
+//   insights.path   / INSIGHTS_FILE    the file or directory for the target. INSIGHTS_FILE
+//                                      applies to the `learnings` target only, as before.
+// With no config file and no env vars the nudge names each touched module's LEARNINGS.md.
+// If the reader cannot be loaded, INSIGHTS_FILE and the defaults apply.
+//
 // Registered as a Stop hook (via the plugin's hooks/hooks.json). Never breaks the
 // session: every path exits 0.
 
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
-// The per-module learnings file the skill appends to. Configurable so the nudge names
-// whatever file your project actually uses (default: LEARNINGS.md).
-const INSIGHTS_FILE = process.env.INSIGHTS_FILE || "LEARNINGS.md";
+/** { nudge, target, path, projectRoot }: the effective insights settings. */
+async function readSettings(projectDir) {
+  try {
+    const reader = await import(new URL("../../../scripts/engineering-config.mjs", import.meta.url).href);
+    const config = reader.resolveConfig({ projectDir });
+    reader.writeDiagnostics(config, { prefix: "engineering-insights", sections: ["insights"] });
+    return {
+      nudge: config.values["insights.nudge"],
+      target: config.values["insights.target"],
+      path: config.values["insights.path"],
+      projectRoot: config.projectRoot,
+    };
+  } catch {
+    return { nudge: true, target: "learnings", path: process.env.INSIGHTS_FILE || "LEARNINGS.md", projectRoot: projectDir };
+  }
+}
+
+/** The instruction for the effective target (SPEC-04 AC-28). */
+function nudgeText({ target, path, projectRoot }) {
+  const shown = (p) => {
+    const rel = relative(projectRoot, p);
+    return rel && !rel.startsWith("..") ? rel.replace(/\\/g, "/") : p;
+  };
+  const tail =
+    `If no code module was touched this session, just confirm there's nothing to capture, ` +
+    `then stop.`;
+  if (target === "file") {
+    if (!path) {
+      return (
+        `Before stopping, run the /engineering-insights skill. insights.target is "file" but ` +
+        `insights.path is not set in .claude/engineering.json: ask the user where to write ` +
+        `before writing anything. ${tail}`
+      );
+    }
+    return (
+      `Before stopping, run the /engineering-insights skill: re-read ${shown(path)} and append ` +
+      `any durable, non-obvious learnings (or confirm nothing met the bar). ${tail}`
+    );
+  }
+  if (target === "rules") {
+    return (
+      `Before stopping, run the /engineering-insights skill: re-read the rule files in ` +
+      `${shown(path)}/ and append any durable, non-obvious learnings to the topic file that fits ` +
+      `(or confirm nothing met the bar). ${tail}`
+    );
+  }
+  if (target === "adr") {
+    return (
+      `Before stopping, run the /engineering-insights skill: record each decision made this ` +
+      `session (a choice between alternatives, with its reason) as a new record in ` +
+      `${shown(path)}/, and report other learnings in your summary (or confirm nothing met the ` +
+      `bar). ${tail}`
+    );
+  }
+  return (
+    `Before stopping, run the /engineering-insights skill: re-read each touched ` +
+    `module's ${path} and append any durable, non-obvious learnings (or confirm ` +
+    `nothing met the bar). ${tail}`
+  );
+}
 
 /** When the session started: the first timestamp near the head of its transcript; null if unknown. */
 function sessionStart(transcriptPath) {
@@ -93,6 +158,8 @@ function changedSince(cwd, start) {
 
 try {
   const input = JSON.parse(readFileSync(0, "utf8") || "{}");
+  const settings = await readSettings(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+  if (!settings.nudge) process.exit(0); // insights.nudge: false
   if (input.stop_hook_active === true) process.exit(0); // anti-loop
 
   const safe = String(input.session_id || "unknown").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -110,11 +177,7 @@ try {
       reason: "Capture engineering insights before stopping.",
       hookSpecificOutput: {
         hookEventName: "Stop",
-        additionalContext:
-          `Before stopping, run the /engineering-insights skill: re-read each touched ` +
-          `module's ${INSIGHTS_FILE} and append any durable, non-obvious learnings (or confirm ` +
-          `nothing met the bar). If no code module was touched this session, just confirm ` +
-          `there's nothing to capture, then stop.`,
+        additionalContext: nudgeText(settings),
       },
     }),
   );

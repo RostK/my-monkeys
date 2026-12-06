@@ -47,6 +47,8 @@ function setup(t, { repo = true, transcript = true } = {}) {
     TEMP: temp,
     TMPDIR: temp,
   };
+  // The session running the tests may have these set; the hook must see only the test's.
+  for (const name of ['CLAUDE_PROJECT_DIR', 'INSIGHTS_FILE', 'INSIGHTS_NUDGE', 'INSIGHTS_TARGET']) delete env[name];
   const git = (args, extraEnv = {}) =>
     execFileSync('git', args, { cwd: work, env: { ...env, ...extraEnv }, stdio: 'ignore' });
   const old = { GIT_AUTHOR_DATE: gitDate(BEFORE), GIT_COMMITTER_DATE: gitDate(BEFORE) };
@@ -82,19 +84,29 @@ function setup(t, { repo = true, transcript = true } = {}) {
     );
   }
 
+  /** One stop; the nudge text when the hook blocked it, else null. */
+  const nudge = (extra = {}, extraEnv = {}) => {
+    const run = spawnSync(process.execPath, [SCRIPT], {
+      input: JSON.stringify({ session_id: 'session-1', cwd: work, transcript_path: transcriptPath, ...extra }),
+      env: { ...env, ...extraEnv },
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 0, `the hook must exit 0, stderr: ${run.stderr}`);
+    if (!run.stdout.includes('"decision":"block"')) return null;
+    return JSON.parse(run.stdout).hookSpecificOutput.additionalContext;
+  };
+
   return {
     git,
     write,
-    /** One stop; true when the hook blocked it with the nudge. */
-    stop: (extra = {}) => {
-      const run = spawnSync(process.execPath, [SCRIPT], {
-        input: JSON.stringify({ session_id: 'session-1', cwd: work, transcript_path: transcriptPath, ...extra }),
-        env,
-        encoding: 'utf8',
-      });
-      assert.equal(run.status, 0, `the hook must exit 0, stderr: ${run.stderr}`);
-      return run.stdout.includes('"decision":"block"');
+    nudge,
+    /** Write .claude/engineering.json (dated now, so it also counts as a change). */
+    config: (value) => {
+      mkdirSync(join(work, '.claude'), { recursive: true });
+      writeFileSync(join(work, '.claude', 'engineering.json'), typeof value === 'string' ? value : JSON.stringify(value));
     },
+    /** One stop; true when the hook blocked it with the nudge. */
+    stop: (extra = {}) => nudge(extra) !== null,
   };
 }
 
@@ -162,4 +174,62 @@ test('within a stop sequence it never fires', (t) => {
   const s = setup(t);
   s.write('app.js', 'export const a = 2;\n', { now: true });
   assert.equal(s.stop({ stop_hook_active: true }), false);
+});
+
+// ---- SPEC-04: insights.nudge, insights.target, insights.path ----
+
+test('SPEC-04 AC-28: with no config the nudge names each module\'s LEARNINGS.md, as before', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  const text = s.nudge();
+  assert.match(text, /re-read each touched module's LEARNINGS\.md and append/);
+});
+
+test('SPEC-04 AC-28: insights.nudge false never nudges, and leaves the nudge unused', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  s.config({ version: 1, insights: { nudge: false } });
+  assert.equal(s.nudge(), null);
+  assert.equal(s.nudge({}, { INSIGHTS_NUDGE: '1' }) !== null, true); // env wins over the file
+});
+
+test('SPEC-04 AC-28: INSIGHTS_NUDGE=0 turns the nudge off without a file', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  assert.equal(s.nudge({}, { INSIGHTS_NUDGE: '0' }), null);
+  assert.equal(s.nudge({}, { INSIGHTS_NUDGE: 'false' }), null);
+});
+
+test('SPEC-04 AC-28: target "rules" names the rules directory, not LEARNINGS.md', (t) => {
+  const s = setup(t);
+  s.config({ version: 1, insights: { target: 'rules' } });
+  const text = s.nudge({}, { INSIGHTS_FILE: 'NOTES.md' }); // INSIGHTS_FILE is for `learnings` only
+  assert.match(text, /rule files in \.claude\/rules\//);
+  assert.doesNotMatch(text, /LEARNINGS\.md|NOTES\.md/);
+});
+
+test('SPEC-04 AC-28: targets "file" and "adr" name their path', (t) => {
+  const s = setup(t);
+  s.config({ version: 1, insights: { target: 'file', path: 'docs/KNOWLEDGE.md' } });
+  assert.match(s.nudge({ session_id: 'a' }), /re-read docs\/KNOWLEDGE\.md and append/);
+  s.config({ version: 1, insights: { target: 'adr' } });
+  const adr = s.nudge({ session_id: 'b' });
+  assert.match(adr, /new record in docs\/adr\//);
+  assert.match(adr, /decision/);
+  s.config({ version: 1, insights: { target: 'file' } });
+  assert.match(s.nudge({ session_id: 'c' }), /insights\.path is not set/);
+});
+
+test('SPEC-04 AC-30: INSIGHTS_FILE=NOTES.md and no file → the nudge names NOTES.md', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  assert.match(s.nudge({}, { INSIGHTS_FILE: 'NOTES.md' }), /module's NOTES\.md and append/);
+});
+
+test('SPEC-04 AC-9: a malformed config file still nudges with the defaults', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  s.config('{ "version": 1, "insights": { "nudge": false, } ');
+  const text = s.nudge();
+  assert.match(text, /LEARNINGS\.md/);
 });

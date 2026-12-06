@@ -397,10 +397,16 @@ export function resolveConfig(options = {}) {
   };
 }
 
-/** Hook helper: one stderr line per diagnostic a hook must show (errors and warnings). */
-export function writeDiagnostics(result, stream = process.stderr, prefix = "engineering-config") {
+/**
+ * Hook helper: one stderr line per error or warning. With `sections` (e.g. ["review"]),
+ * key-specific diagnostics outside those sections are left out; problems with the
+ * whole file and ignored files are always shown.
+ */
+export function writeDiagnostics(result, { stream = process.stderr, prefix = "engineering-config", sections } = {}) {
   for (const d of result.diagnostics) {
     if (d.level === "info") continue;
+    const scoped = d.key && d.key !== "version";
+    if (sections && scoped && !sections.some((s) => d.key === s || d.key.startsWith(`${s}.`))) continue;
     stream.write(`${prefix}: ${d.message}\n`);
   }
 }
