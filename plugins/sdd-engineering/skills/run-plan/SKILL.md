@@ -117,8 +117,9 @@ spend. The ratios between them hold.)*
    - **Isolated mode, empty setup:** if the project root holds a dependency manifest or lockfile
      (`package.json`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`,
      `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile` and the like), add one line to the step-6
-     report: "worktrees start without installed dependencies; see `sdd.worktrees.setup`". It is a
-     hint only: run nothing, propose no command.
+     report: "worktrees start without installed dependencies; see `sdd.worktrees.setup`". Add it
+     even when the manifest looks like it has nothing to install: name the key, and add your
+     doubt after it if you have one. It is a hint only: run nothing, propose no command.
    - **Sequential mode:** check `git status --porcelain`, ignoring paths under the effective
      spec, plan and retro directories and `.claude/engineering.json` (the plan being run is often
      still uncommitted). Anything else dirty → ask the user before the first unit (commit it,
@@ -227,7 +228,7 @@ main working tree**:
   message naming the unit, before dispatching the next. One commit per completed unit.
 - **On a `blocked` or failed unit, stop dispatching** — and the same for a unit you decide not to
   dispatch (a plan defect, an unresolved collision): later units may build on it, so no later
-  unit runs either. Report it and stop. List `git status --porcelain` — the paths
+  unit runs either, even one the plan's dependencies say does not need it. Report it and stop. List `git status --porcelain` — the paths
   changed since the last unit commit — and leave them in place. You may offer to discard exactly
   those paths; do it only on the user's explicit yes. Never run `git restore`, `git clean`,
   `git reset` or `git checkout --` unasked.
