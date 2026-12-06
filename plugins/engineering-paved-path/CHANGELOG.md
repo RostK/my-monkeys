@@ -4,6 +4,20 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `security`: three statements corrected against their OWASP sources. Password hashing order is
+  Argon2id, then scrypt, then bcrypt for systems that have neither (was Argon2id, bcrypt, scrypt).
+  ASVS 5.0 Level 1 asks for passwords of 8 or more characters, 15 recommended, and a
+  common-password check; the breached-password check is Level 2 (was "12+ characters, breached list
+  check" at Level 1). The note on the 2025 Top 10 said A03 replaced Injection; A03 expands 2021's
+  A06, and Injection moved to #5.
+
+### Changed
+- `pr-self-review` README: the gate mode can also be set in the `env` block of the project's
+  `.claude/settings.json`. This was an open question in 2.0.0 and is now tested.
+
 ## [2.0.0] - 2026-12-05
 
 **BREAKING: `git push`, `gh pr create` and `gh pr merge` are now denied on an un-reviewed, stale or

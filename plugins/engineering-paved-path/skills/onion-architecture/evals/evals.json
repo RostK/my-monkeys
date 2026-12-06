@@ -73,12 +73,12 @@
     {
       "id": 3,
       "name": "zod-contracts-and-mapping",
-      "prompt": "I'm confused about types in my backend. Should my service be allowed to import the Zod contracts from the shared package, or is that a layering violation? And should I introduce a mapping layer so the domain never touches Drizzle's $inferSelect row types, mapping at every layer?",
+      "prompt": "I'm confused about types in my backend. Should my service be allowed to import the Zod contracts from the shared package, or is that a layering violation? And should I introduce a mapping layer so the domain never touches Drizzle's $inferSelect row types, mapping at every layer? And where should validation happen: do I use the same contract for the request and for the response?",
       "expected_output": "Confirms shared Zod contracts are the intended shared domain+boundary type (importing them is correct), and prescribes the map-at-the-seam rule: queries stay in the repository, row types may flow up as the persistence model, map to a DTO only where the shape diverges (the HTTP seam) — not a mapper at every layer.",
       "files": [],
       "expectations": [
         "States that importing the shared package's Zod contracts from the service (or any ring, including the core) is correct and NOT a layering violation",
-        "States that the same shared Zod contract is used for both request validation and response serialization (one schema for both, not a second hand-written type). The exact phrase \"single source of truth\" or \"schema-as-source-of-truth\" is not required, and recommending a row -> DTO mapping at the HTTP seam does not contradict it",
+        "States that request validation and response serialization both use Zod contracts from the shared package, built from one definition rather than a second hand-written type. Saying that the request shape and the response shape differ and are derived from that definition (omit / pick / partial) is fine and does not fail this. The exact phrase \"single source of truth\" is not required, and recommending a row -> DTO mapping at the HTTP seam does not contradict it",
         "Says Drizzle QUERIES must stay in the repository, but row $inferSelect types MAY flow up to the service as the persistence model",
         "Prescribes mapping row -> contract DTO only at the seam where the shape diverges (the HTTP boundary, e.g. helpers.ts), not a mapper at every layer",
         "Rejects the purist 'domain must never reference an inferred type / map everywhere' stance as stricter than this paved path, citing Drizzle being a typed SQL builder (no proxies/lazy loading)",

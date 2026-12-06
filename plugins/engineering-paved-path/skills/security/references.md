@@ -10,7 +10,8 @@ All sources used to build this security skill, organized by category.
 - **Official page**: https://owasp.org/Top10/2025/en/
 - **Introduction**: https://owasp.org/Top10/2025/0x00_2025-Introduction/
 - **What's new in 2025**:
-  - A03 expanded to "Software Supply Chain Failures" (was "Injection" at #3)
+  - A03 is "Software Supply Chain Failures", an expansion of 2021's A06 "Vulnerable and Outdated Components"
+  - Injection fell from #3 to #5; SSRF was rolled into A01
   - A10 is new: "Mishandling of Exceptional Conditions" (24 CWEs)
   - Broken Access Control remains #1
   - Security Misconfiguration moved from #5 to #2
@@ -26,7 +27,7 @@ All sources used to build this security skill, organized by category.
 | A05 | Injection | 38 | — |
 | A06 | Insecure Design | — | — |
 | A07 | Authentication Failures | 36 | — |
-| A08 | Software/Data Integrity Failures | — | — |
+| A08 | Software or Data Integrity Failures | — | — |
 | A09 | Security Logging & Alerting Failures | 5 | — |
 | A10 | Mishandling of Exceptional Conditions | 24 | New |
 
