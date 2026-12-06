@@ -60,14 +60,18 @@
  * row for it: `retro` counts `SubagentStop` rows as agents launched, and a
  * phantom row is an agent that never existed.
  *
- * Ledger path — OPT-IN (first match wins):
+ * Ledger path — OPT-IN (first match wins), resolved by the project config
+ * reader (./engineering-config.mjs, SPEC-04 AC-31 / AC-37):
  *   1. $SDD_TELEMETRY_LEDGER, wherever it points
- *   2. <project>/retros/ledger.jsonl, but only if <project>/retros/ already
- *      exists — <project> is $CLAUDE_PROJECT_DIR, else the working directory
- *   3. otherwise nothing is written
- * The plugin can be installed at user scope, where this hook fires in every
- * project; writing `retros/` into each of them uninvited is not ours to do.
- * Creating the folder (or setting the variable) is the opt-in.
+ *   2. `sdd.telemetryLedger` in .claude/engineering.json
+ *   3. <retroDir>/ledger.jsonl, but only if <retroDir> already exists.
+ *      <retroDir> is $SDD_RETRO_DIR, else `sdd.retroDir`, else `retros`.
+ *   4. otherwise nothing is written
+ * Relative paths resolve against the project root: the repository root when it
+ * holds .claude/engineering.json, else $CLAUDE_PROJECT_DIR, else the working
+ * directory. The plugin can be installed at user scope, where this hook fires in
+ * every project; writing a retro folder into each of them uninvited is not ours
+ * to do. Creating the folder (or setting the variable or key) is the opt-in.
  *
  * This script is intentionally dependency-free and never throws into the
  * session: any failure is swallowed and it always exits 0.
@@ -196,10 +200,22 @@ function aggregate(entries, billedMsgId = null) {
 }
 
 /** Where this row goes, or null when the project has not opted in (see header). */
-function ledgerPath() {
-  if (process.env.SDD_TELEMETRY_LEDGER) return process.env.SDD_TELEMETRY_LEDGER;
-  const retros = join(process.env.CLAUDE_PROJECT_DIR || process.cwd(), 'retros');
-  return existsSync(retros) ? join(retros, 'ledger.jsonl') : null;
+async function ledgerPath() {
+  const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  try {
+    const reader = await import(new URL('./engineering-config.mjs', import.meta.url).href);
+    const config = reader.resolveConfig({ projectDir });
+    reader.writeDiagnostics(config, {
+      prefix: 'sdd-telemetry',
+      sections: ['sdd.telemetryLedger', 'sdd.retroDir'],
+    });
+    return config.values['sdd.telemetryLedger'];
+  } catch {
+    // The reader could not be loaded: the rule from before the config file.
+    if (process.env.SDD_TELEMETRY_LEDGER) return process.env.SDD_TELEMETRY_LEDGER;
+    const retros = join(projectDir, 'retros');
+    return existsSync(retros) ? join(retros, 'ledger.jsonl') : null;
+  }
 }
 
 /**
@@ -278,7 +294,7 @@ function lastAnchor(entries) {
   return null;
 }
 
-function main() {
+function main(ledger) {
   const raw = readStdin();
   let evt = {};
   try {
@@ -287,7 +303,6 @@ function main() {
     evt = { _unparsed: raw.slice(0, 2000) };
   }
 
-  const ledger = ledgerPath();
   if (!ledger) return;
   const stateDir = join(dirname(ledger), '.ledger-state');
 
@@ -393,7 +408,7 @@ function main() {
 }
 
 try {
-  main();
+  main(await ledgerPath());
 } catch {
   // swallow
 }
