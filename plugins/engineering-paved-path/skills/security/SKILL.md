@@ -79,7 +79,7 @@ Before flagging any issue, **trace the data flow** and confirm the input source.
 
 ## A04 — Cryptographic Failures
 
-- **Passwords**: a slow, salted password hash. Preferred: Argon2id > bcrypt (cost >= 10) > scrypt. Never MD5, SHA-1/256, or plain text
+- **Passwords**: a slow, salted password hash. Preferred: Argon2id; scrypt where Argon2id is not available; bcrypt (cost >= 10) only where neither is, and it reads only the first 72 bytes of a password. PBKDF2 only where FIPS-140 requires it. Never MD5, SHA-1/256, or plain text
 - **Token-signing secret**: minimum 256-bit (32 bytes), cryptographically random, from the environment or a secret manager
 - **Signing**: pin the algorithm explicitly and set an expiry. Never accept the `none` algorithm or let the token choose its own algorithm
 - **Verification**: always verify the signature. A decode-only call does not check it
@@ -253,8 +253,8 @@ Unsafe/safe code pairs and stack quirks live in one file per stack. **Load only 
 
 ## ASVS 5.0 Quick Reference
 
-**Level 1 (All Apps)**: 12+ char passwords, breached list check, login rate limiting, 128+ bit session entropy, HTTPS, server-side validation, generic error messages
+**Level 1 (All Apps)**: passwords of 8+ characters (15+ strongly recommended) with no composition rules, check against a common-password list, login rate limiting, 128+ bit session entropy, HTTPS, server-side validation, generic error messages
 
-**Level 2 (Sensitive)**: + MFA for sensitive ops, crypto key management, comprehensive security logging, schema-based input validation, CSRF protection
+**Level 2 (Sensitive)**: + breached-password check, passwords of 64+ characters accepted, MFA for sensitive ops, crypto key management, comprehensive security logging, schema-based input validation, CSRF protection
 
 **Level 3 (Critical)**: + HSM key storage, documented threat model, anomaly detection, penetration testing, supply chain verification

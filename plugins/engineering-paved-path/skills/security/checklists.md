@@ -124,10 +124,10 @@ When modifying login, registration, or token handling.
 - [ ] Verified identity attached to the request context; handlers never re-read identity from the body or URL
 
 ### Password Storage
-- [ ] Argon2id, or bcrypt with cost >= 10
+- [ ] Argon2id; scrypt if it is not available; bcrypt with cost >= 10 only if neither is
 - [ ] Password hashed in one place, only when it changes *(express-mongodb-jwt: Mongoose pre-save hook)*
 - [ ] Password hash stripped from all responses *(express-mongodb-jwt: `toJSON` on the User model)*
-- [ ] Password has a minimum-length validation
+- [ ] Password has a minimum-length validation (8 at least, 15 recommended) and no composition rules
 
 ---
 
