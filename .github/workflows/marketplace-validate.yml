@@ -37,6 +37,9 @@ name: Marketplace validate
 # AC-15, AC-25): scripts/lint-skills.mjs over the skill content, and the
 # `node --test` suites of the paved-path hooks. `plugins/**` in the path filter
 # covers every PR that touches `plugins/engineering-paved-path/**`.
+#
+# And the project config reader (SPEC-04 AC-32): the copy check, the conformance
+# fixtures run against every copy, and the sdd-engineering telemetry hook's tests.
 
 on:
   pull_request:
@@ -53,6 +56,13 @@ on:
       # the "Test the repo scripts" step proves.
       - "scripts/*.test.mjs"
       - "vitest.config.mjs"
+      # The project config reader (SPEC-04): its canonical source, the copy script, its
+      # conformance fixtures, and the doc whose key table the tests compare with the schema.
+      # The schema and the plugin copies are covered by `schemas/**` and `plugins/**`.
+      - "scripts/lib/**"
+      - "scripts/sync-config-reader.mjs"
+      - "scripts/fixtures/**"
+      - "docs/ENGINEERING-CONFIG.md"
       - ".github/workflows/marketplace-validate.yml"
   workflow_dispatch:
 
@@ -102,8 +112,20 @@ jobs:
 
       # Paved-path hook tests (insights-capture + pr-gate). vitest excludes
       # `plugins/**`, so these run under `node --test`; no network, no Claude login.
-      - name: Test the paved-path hooks (SPEC-03 AC-6, AC-7)
+      - name: Test the paved-path hooks (SPEC-03 AC-6, AC-7; SPEC-04 AC-9, AC-23, AC-24, AC-28)
         run: npm run test:hooks
+
+      # SPEC-04 AC-11, AC-32: every plugin copy of the config reader is byte-identical to
+      # scripts/lib/engineering-config.mjs, and the conformance fixtures pass against each copy.
+      # A PR that edits one copy only fails here.
+      - name: Check the config reader copies are in sync (SPEC-04 AC-11)
+        run: npm run check:config-reader
+
+      - name: Test the project config reader (SPEC-04 AC-1..AC-9, AC-32, AC-34, AC-36, AC-39)
+        run: npm run test:config
+
+      - name: Test the sdd-engineering telemetry hook (SPEC-04 AC-31, AC-37)
+        run: npm run test:telemetry
 
       - name: Check .claude-plugin/marketplace.json is generated, not hand-edited (AC-18, AC-30)
         run: |
