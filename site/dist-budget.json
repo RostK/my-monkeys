@@ -1,6 +1,6 @@
 {
-  "baselineGzipBytes": 208093,
+  "baselineGzipBytes": 219075,
   "maxDeltaBytes": 12288,
-  "measuredFrom": "bf974cc2803b974f76d67e63d1ba42da424c545a",
+  "measuredFrom": "e1ddd899732f850117d0dd64161e9b4071c3ab77",
   "note": "baselineGzipBytes is the sum of gzipped bytes of dist/assets/*.js, dist/assets/*.css, and dist/index.html on `main`, measured with scripts/check-dist.mjs's sumGzippedDistBytes() against a real `npm run build` in a disposable worktree of `main` (AC-21). maxDeltaBytes is the 12 KiB ceiling from SPEC-01 AC-21 (12,288 bytes). Re-measure and update both fields whenever main's baseline bundle changes for reasons unrelated to this feature."
 }
