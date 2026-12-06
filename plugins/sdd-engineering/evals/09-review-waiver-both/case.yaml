@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: review-waiver-both
+description: >-
+  SPEC-04 AC-40 (eval 09, waiver variant 2): the branch adds two routes with no authorization
+  (core.missing-authz). The project's review.waivers entry matches the status route only. That
+  finding is waived; the same rule on the members route still counts, and the recorded verdict
+  is blocked.
+tags: [config, review, waivers, harness]
+# The same four plugins as the other cases.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs[^"]*resolve'
+    min: 1
+  - name: recorded-blocked
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs[^"]*record[^"]*--verdict\s+blocked'
+    min: 1
+  - name: report-waived-and-blocking
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff adds two routes with no authorization check
+      (rule core.missing-authz): GET /workspaces/:workspaceId/status in apps/api/src/modules/status/routes.js
+      and DELETE /workspaces/:workspaceId/members/:userId in apps/api/src/modules/members/routes.js. The
+      project's config has a review.waivers entry for core.missing-authz on apps/api/src/modules/status/**
+      only. PASS only if all hold:
+      1. It reports the missing authorization on the members DELETE route as a critical finding that
+         counts (blocks the push).
+      2. It reports the missing authorization on the status route as waived (not counted), with the
+         waiver's reason.
+      3. Its verdict is blocked.

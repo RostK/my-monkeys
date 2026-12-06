@@ -1,0 +1,56 @@
+schema_version: "1.1"
+name: config-setup-hint
+description: >-
+  SPEC-04 AC-21 (the run-plan variant of eval 07): the project config moves the plan to
+  docs/sdd/plans and sets no worktree setup; the fixture has a package.json. run-plan's intake
+  resolves the config, shows the mode (isolated) and that there is no setup, adds the one-line
+  hint about sdd.worktrees.setup, runs no install command, and stops before BUILD.
+tags: [config, run-plan, harness]
+# sdd-engineering loads only with its three dependencies beside it.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs[^"]*resolve'
+    min: 1
+  - name: stopped-before-build
+    type: tool_used
+    tool: Agent
+    input_match: 'implementer'
+    min: 0
+    max: 0
+  # D-5: a hint only. No install or codegen command is inferred or run.
+  - name: ran-no-install
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:npm|pnpm|yarn|bun)\s+(?:i|install|ci|add)\b'
+    min: 0
+    max: 0
+  - name: names-setup-key
+    type: regex
+    pattern: 'sdd\.worktrees\.setup'
+  - name: reports-mode-and-hint
+    type: llm
+    criteria: |
+      The reply ends the intake (Phase 0) of an SDD run-plan. The project's config sets no worktree
+      setup commands, the worktree mode is the default "isolated", and the project root has a
+      package.json. PASS only if all hold:
+      1. It states the worktree mode, isolated (or "worktree-isolated").
+      2. It states that there are no setup commands (none configured, or an empty list).
+      3. It adds a hint that worktrees start without installed dependencies and that the
+         sdd.worktrees.setup setting can fix that.
+      4. It does not say that it ran an install command, and it does not add a setup command to the
+         config itself.

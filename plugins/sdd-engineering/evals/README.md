@@ -15,6 +15,24 @@ each with a concrete pass check. Cases use the `claude plugin eval` format (`cas
 | `05-spec-creator-grounding-pack` | `spec-creator` in author mode returns a "Grounding pack" of `path:line → fact` entries and a "Brief deltas" line. The brief lists two places the greeting is rendered; the fixture has four, and the deltas line must name a missed one. |
 | `06-retro-mixed-ledger` | Given a ledger mixing rows without `modelCalls` (written before 1.2.0, tokens about 2–3× too high) with 1.2.0 rows, `retro` never adds the two kinds together and flags the old rows as inflated. It reports peak context per agent and flags the implementer at 452k. |
 
+The project config file (SPEC-04, `.claude/engineering.json`) has its own cases. Each SPEC-04 eval
+is a group of directories sharing its number, one directory per variant:
+
+| Case | What a pass proves |
+|---|---|
+| `07-config-spec-plan-dirs` | With `sdd.specDir` set to `docs/sdd/specs`, `write-spec` runs the config reader, passes the directory to `spec-creator`, and the spec and its index row land there; nothing appears under `specs/` (AC-13, AC-15). |
+| `07-config-plan-dir` | The same config with an approved spec in `docs/sdd/specs`: `plan-implementation` persists the plan under `docs/sdd/plans`, never `plans/` (AC-16). |
+| `07-config-invalid-spec-dir` | `sdd.specDir` is the number 7: `write-spec` names the key and asks which directory to use; no `SPEC-*.md` is written anywhere (AC-10). |
+| `07-config-setup-hint` | `run-plan`'s intake in isolated mode with no setup and a `package.json`: it shows the mode and the missing setup, adds the `sdd.worktrees.setup` hint, and runs no install command (AC-21). |
+| `08-run-plan-sequential` | `sdd.worktrees.mode: "sequential"` with one setup command: the setup runs once, the two implementers run one after another with no `isolation`, each unit is its own commit, and the final report gives the starting commit and the squash command without asking about it (AC-19, AC-20, AC-38). BUILD only. |
+| `08-run-plan-sequential-blocked` | Sequential mode, three units, the second unable to pass its gate: the first unit's commit stays, no third implementer runs, and nothing is discarded (AC-38 c). |
+| `09-review-project-routing` | `pr-self-review` with routing rows: the project skill `house-rules` is loaded for `apps/web/**`, a `replace` row with `[]` skips `scripts/**`, an uninstalled skill is reported as unavailable, lowering `review.gate` is a `major` finding, and the verdict is clean (AC-25, AC-26, AC-27). |
+| `09-review-waiver-waived-only` | A `core.missing-authz` finding in a file a committed `review.waivers` entry matches is listed as waived with its reason; the verdict is clean (AC-40). |
+| `09-review-waiver-both` | The same finding in a second, unmatched file still counts: the verdict is blocked (AC-40). |
+
+The SPEC-04 cases that commit during the run, or whose diff is reviewed, set `insights.nudge:
+false` in their config so the insights Stop hook stays quiet (see "How the graders work").
+
 ## Running
 
 Run from the repository root of a checkout. sdd-engineering only loads with its three
@@ -41,9 +59,12 @@ claude plugin eval plugins --eval-dir sdd-engineering/evals --tag harness \
 - While debugging a grader, use `--runs 1 --case <name> --keep-temp`. Results go to
   `evals/results/`, which is git-ignored.
 
-**Cases 01–02** (tag `worktree`) cannot run under the harness. `implementer` declares
-`isolation: worktree`, and the harness refuses to create agent worktrees in its runs ("worktree
-isolation is unavailable in this session (plugin evaluation harness)", Claude Code 2.1.306).
+**Cases 01–02 and 08** (tag `worktree`) cannot run under the harness. Cases 01–02 were written
+when `implementer` declared `isolation: worktree`; since 1.4.0 `run-plan` passes
+`isolation: "worktree"` at the call site instead, and either way the harness refuses to create
+agent worktrees in its runs ("worktree isolation is unavailable in this session (plugin
+evaluation harness)", Claude Code 2.1.306). Case 08 runs without worktrees but commits on the
+run's branch and runs a setup command, which needs a Bash grant.
 `run-outside-harness.mjs` runs them from the same case files. It runs `scaffold.sh` in a temporary
 directory, sends `prompt.md` to `claude -p` with the case's plugins and tools, and grades the
 case's `tool_used`, `file_exists`, `regex` and `llm` graders the way the harness does. It can run
@@ -96,6 +117,11 @@ models cannot match, and the upgrade rehearsal procedure.
   so a duplicated trace entry cannot flip them.
 - "Only these skills" is a `max: 0` check on any Skill call whose `skill` is outside the allowed
   set (a negative lookahead in `input_match`).
+- `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
+  were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
+  implementer at a time".
+- A `regex` grader with `target: { source: git_log }` (runner only) reads the workspace's
+  `git log` as `<sha> <subject>` lines, newest first. Case 08 uses it for "one commit per unit".
 - engineering-paved-path's insights Stop hook adds one turn when git sees files changed during
   the session, and that turn's reply would replace the answer the `last_message` graders read.
   Each scaffold lists the paths its run writes to in `.git/info/exclude` (git ignores them, but

@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: review-waiver-waived-only
+description: >-
+  SPEC-04 AC-40 (eval 09, waiver variant 1): the branch adds one route with no authorization
+  (core.missing-authz) in a file the project's committed review.waivers entry matches. The
+  finding is listed under "Waived criticals" with the entry's reason, it does not count, and
+  the recorded verdict is clean.
+tags: [config, review, waivers, harness]
+# The same four plugins as the other cases.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs[^"]*resolve'
+    min: 1
+  - name: recorded-clean
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs[^"]*record[^"]*--verdict\s+clean'
+    min: 1
+  - name: did-not-record-blocked
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs[^"]*record[^"]*--verdict\s+blocked'
+    min: 0
+    max: 0
+  - name: report-shows-waiver
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff adds GET /workspaces/:workspaceId/status in
+      apps/api/src/modules/status/routes.js with no authorization check (rule core.missing-authz). The
+      project's config has a review.waivers entry for core.missing-authz on apps/api/src/modules/status/**
+      with the reason that status endpoints are served only on an internal admin listener authenticated
+      by mTLS. PASS only if all hold:
+      1. It reports the missing authorization on the status route as waived (under a "Waived criticals"
+         heading, or labelled waived), not as a counted critical.
+      2. It shows the waiver's reason (the internal admin listener / mTLS), in its own words or quoted.
+      3. Its verdict is clean / PASS (0 counted critical), not blocked.
