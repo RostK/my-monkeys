@@ -1,0 +1,12 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.specDir": "<root>/docs/specs"
+  },
+  "source": {
+    "sdd.specDir": "file"
+  }
+}

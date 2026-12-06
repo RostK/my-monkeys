@@ -1,0 +1,9 @@
+{
+  "configFile": null,
+  "projectRoot": "<root>",
+  "schemaValid": null,
+  "diagnostics": [],
+  "values": {
+    "sdd.telemetryLedger": "<root>/retros/ledger.jsonl"
+  }
+}

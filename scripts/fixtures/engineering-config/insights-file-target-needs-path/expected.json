@@ -1,0 +1,21 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "insights.path"
+    }
+  ],
+  "values": {
+    "insights.target": "file",
+    "insights.path": null
+  },
+  "source": {
+    "insights.target": "file"
+  },
+  "outsideProject": {
+    "insights.path": false
+  }
+}

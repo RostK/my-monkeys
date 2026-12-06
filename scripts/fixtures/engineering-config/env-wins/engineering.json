@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sdd": {
+    "specDir": "docs/specs",
+    "planDir": "docs/plans"
+  },
+  "review": {
+    "gate": "ask"
+  }
+}

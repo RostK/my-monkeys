@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "sdd": {
+    "specDir": "../shared-specs",
+    "planDir": "docs/plans"
+  }
+}

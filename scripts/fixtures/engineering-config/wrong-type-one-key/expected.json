@@ -1,0 +1,25 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "sdd.specDir"
+    },
+    {
+      "level": "error",
+      "key": "review.gatedCommands"
+    },
+    {
+      "level": "error",
+      "key": "insights.nudge"
+    }
+  ],
+  "values": {
+    "sdd.planDir": "<root>/docs/plans"
+  },
+  "source": {
+    "sdd.planDir": "file"
+  }
+}

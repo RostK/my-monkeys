@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sdd": {
+    "specDir": 7,
+    "planDir": "docs/plans"
+  },
+  "review": {
+    "gatedCommands": "git push"
+  },
+  "insights": {
+    "nudge": "no"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "configFile": null,
+  "projectRoot": "<root>",
+  "schemaValid": null,
+  "diagnostics": [],
+  "values": {
+    "insights.path": "NOTES.md"
+  },
+  "source": {
+    "insights.path": "env"
+  }
+}

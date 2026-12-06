@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "sdd": {
+    "specDir": "docs/specs"
+  },
+  "review": {
+    "gate": "off"
+  }
+}

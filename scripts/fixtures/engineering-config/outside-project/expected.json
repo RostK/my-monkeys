@@ -1,0 +1,17 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.specDir": "<root>/../shared-specs",
+    "sdd.planDir": "<root>/docs/plans"
+  },
+  "source": {
+    "sdd.specDir": "file",
+    "sdd.planDir": "file"
+  },
+  "outsideProject": {
+    "sdd.specDir": true
+  }
+}

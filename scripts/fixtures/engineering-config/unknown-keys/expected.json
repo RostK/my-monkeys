@@ -1,0 +1,23 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "info",
+      "key": "sdd.typo"
+    },
+    {
+      "level": "info",
+      "key": "review.critical"
+    }
+  ],
+  "values": {
+    "sdd.specDir": "<root>/docs/specs",
+    "review.gate": "ask"
+  },
+  "source": {
+    "sdd.specDir": "file",
+    "review.gate": "file"
+  }
+}

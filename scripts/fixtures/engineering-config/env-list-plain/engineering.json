@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sdd": {
+    "worktrees": {
+      "setup": [
+        "make deps"
+      ]
+    }
+  }
+}

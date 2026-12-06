@@ -1,0 +1,14 @@
+{
+  "configFile": null,
+  "projectRoot": "<root>/packages/web",
+  "schemaValid": true,
+  "ignoredFiles": [
+    "<root>/packages/web/.claude/engineering.json"
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "key": null
+    }
+  ]
+}

@@ -7,6 +7,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["scripts/**/*.test.mjs"],
-    exclude: ["node_modules/**", "site/**", "plugins/**"],
+    // scripts/engineering-config.test.mjs is a node:test suite (`npm run test:config`),
+    // because it also imports the plugin copies of the reader; vitest must not collect it.
+    exclude: ["node_modules/**", "site/**", "plugins/**", "scripts/engineering-config.test.mjs"],
   },
 });

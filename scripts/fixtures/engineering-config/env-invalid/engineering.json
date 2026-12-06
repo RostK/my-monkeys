@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "review": {
+    "gate": "off"
+  },
+  "sdd": {
+    "worktrees": {
+      "mode": "sequential"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/engineering-config.schema.json",
+  "version": 1,
+  "sdd": {
+    "specDir": "docs/specs"
+  }
+}
