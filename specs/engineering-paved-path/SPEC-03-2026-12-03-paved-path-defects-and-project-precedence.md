@@ -450,6 +450,13 @@ project's own rules as findings, and could block on them.
   processes is **not documented** (checked 2026-12-03). PLAN-03 M1 tests it in a live session. If it
   works, a team can already commit the gate mode there and AC-8's docs say so; if not, the committed
   setting arrives with SPEC-04.
+  **Tested 2026-12-06, Claude Code 2.1.328, Windows: it works.** In a scratch repository with an
+  un-reviewed commit, a headless session (`claude -p`, project settings loaded) asked to run
+  `git push`: denied with the variable unset, through the Bash tool and through the PowerShell tool;
+  allowed with `PR_SELF_REVIEW_GATE=off` in the process environment; allowed with
+  `"env": { "PR_SELF_REVIEW_GATE": "off" }` in the project's `.claude/settings.json` and the
+  variable absent from the shell. `.claude/settings.local.json` and an interactive session were not
+  tested.
 - **D-1.** *(maintainer, 2026-12-03)* Pack registry = `<pack>:conventions` skill + project file
   override (SPEC-05). Constrains this spec only through G6.
 - **D-2.** *(maintainer, 2026-12-03)* Config home = committed `.claude/engineering.json`, env > file >

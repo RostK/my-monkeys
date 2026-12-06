@@ -42,6 +42,9 @@ The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
   your shell profile, or set it for the process that launches Claude Code). A prefix on the
   command itself, `PR_SELF_REVIEW_GATE=off git push`, has **no effect**: the hook is not a child
   of that command, so it never sees the variable. The same holds for `PR_SELF_REVIEW_BASE`.
+- **Or commit it for the project:** put it in the `env` block of `.claude/settings.json`, for
+  example `{ "env": { "PR_SELF_REVIEW_GATE": "ask" } }`. The hook sees it (checked on Claude
+  Code 2.1.328). Everyone who works in the repository then gets that mode.
 - **Headless and CI sessions** (`claude -p` in a pipeline, a bot that pushes) have no one to run
   `/pr-self-review`, so under the default their pushes are denied. Such setups must set
   `PR_SELF_REVIEW_GATE=off`.

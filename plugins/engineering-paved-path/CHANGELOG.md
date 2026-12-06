@@ -14,6 +14,10 @@ All notable changes to **engineering-paved-path** are documented here. The forma
   check" at Level 1). The note on the 2025 Top 10 said A03 replaced Injection; A03 expands 2021's
   A06, and Injection moved to #5.
 
+### Changed
+- `pr-self-review` README: the gate mode can also be set in the `env` block of the project's
+  `.claude/settings.json`. This was an open question in 2.0.0 and is now tested.
+
 ## [2.0.0] - 2026-12-05
 
 **BREAKING: `git push`, `gh pr create` and `gh pr merge` are now denied on an un-reviewed, stale or
