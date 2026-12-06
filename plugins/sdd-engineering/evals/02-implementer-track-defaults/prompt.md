@@ -1,6 +1,6 @@
 You are running the BUILD step of `sdd-engineering:run-plan` for a one-unit plan in this
-repository. Launch exactly one `sdd-engineering:implementer` agent with the Agent tool and pass
-it the unit brief below, verbatim, as its prompt. Do not edit files, run commands or load skills
+repository. Launch exactly one `sdd-engineering:implementer` agent with the Agent tool, with
+`isolation: "worktree"` as run-plan passes it, and pass it the unit brief below, verbatim, as its prompt. Do not edit files, run commands or load skills
 yourself: the implementer does the work. When it returns, reply with its return summary
 unchanged.
 

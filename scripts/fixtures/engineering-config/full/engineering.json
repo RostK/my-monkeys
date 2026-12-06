@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "sdd": {
+    "specDir": "docs/sdd/specs",
+    "planDir": "docs/sdd/plans",
+    "retroDir": "docs/sdd/retros",
+    "telemetryLedger": "docs/sdd/ledger.jsonl",
+    "worktrees": {
+      "mode": "sequential",
+      "setup": [
+        "pnpm install --frozen-lockfile",
+        "pnpm codegen"
+      ]
+    }
+  },
+  "review": {
+    "gate": "ask",
+    "baseBranch": "develop",
+    "gatedCommands": [
+      "git push",
+      "glab mr create",
+      "glab mr merge"
+    ],
+    "extraSkills": [
+      "house:conventions"
+    ],
+    "routing": [
+      {
+        "match": "apps/web/**",
+        "skills": [
+          "house-rules"
+        ]
+      },
+      {
+        "match": [
+          "docs/**",
+          "*.md"
+        ],
+        "skills": [],
+        "mode": "replace"
+      }
+    ],
+    "waivers": [
+      {
+        "rule": "core.missing-authz",
+        "match": "apps/web/app/health/**",
+        "reason": "public health probe"
+      }
+    ]
+  },
+  "insights": {
+    "nudge": false,
+    "target": "rules",
+    "path": ".claude/rules"
+  }
+}

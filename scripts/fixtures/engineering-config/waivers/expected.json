@@ -1,0 +1,25 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "review.waivers"
+    }
+  ],
+  "values": {
+    "review.waivers": [
+      {
+        "rule": "core.missing-authz",
+        "match": [
+          "src/routes/health.ts"
+        ],
+        "reason": "public liveness probe"
+      }
+    ]
+  },
+  "source": {
+    "review.waivers": "file"
+  }
+}

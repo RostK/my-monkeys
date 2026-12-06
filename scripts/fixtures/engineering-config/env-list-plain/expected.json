@@ -1,0 +1,18 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.worktrees.setup": [
+      "pnpm i && pnpm codegen"
+    ],
+    "review.gatedCommands": [
+      "glab mr create"
+    ]
+  },
+  "source": {
+    "sdd.worktrees.setup": "env",
+    "review.gatedCommands": "env"
+  }
+}

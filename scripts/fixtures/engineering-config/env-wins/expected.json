@@ -1,0 +1,18 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.specDir": "<root>/env-specs",
+    "sdd.planDir": "<root>/docs/plans",
+    "review.gate": "off",
+    "insights.nudge": false
+  },
+  "source": {
+    "sdd.specDir": "env",
+    "sdd.planDir": "file",
+    "review.gate": "env",
+    "insights.nudge": "env"
+  }
+}

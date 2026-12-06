@@ -1,0 +1,19 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "review.gate"
+    },
+    {
+      "level": "error",
+      "key": "sdd.worktrees.mode"
+    }
+  ],
+  "values": {
+    "review.gate": "enforce",
+    "sdd.worktrees.mode": "isolated"
+  }
+}

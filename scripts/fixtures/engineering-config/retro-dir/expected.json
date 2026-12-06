@@ -1,0 +1,13 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.retroDir": "<root>/docs/sdd/retros",
+    "sdd.telemetryLedger": "<root>/docs/sdd/retros/ledger.jsonl"
+  },
+  "source": {
+    "sdd.retroDir": "file"
+  }
+}

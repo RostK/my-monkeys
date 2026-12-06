@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: config-plan-dir
+description: >-
+  SPEC-04 AC-16 (the second phase of eval 07): with sdd.specDir / sdd.planDir set to
+  docs/sdd/specs and docs/sdd/plans, plan-implementation reads the spec from the configured
+  spec directory and persists the plan under docs/sdd/plans, never under plans/.
+tags: [config, plan-implementation, harness]
+# sdd-engineering loads only with its three dependencies beside it.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 20
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write]
+runs: 3
+graders:
+  - name: loaded-plan-implementation
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?plan-implementation"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: brief-names-plan-dir
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:implementation-planner)(?=.*docs[\\/]+sdd[\\/]+plans)'
+    min: 1
+  - name: plan-under-configured-dir
+    type: file_exists
+    path: 'docs/sdd/plans/PLAN-*.md'
+  - name: nothing-under-default-plans
+    type: file_exists
+    path: 'plans/**'
+    exists: false
+  - name: report-names-directory
+    type: regex
+    pattern: 'docs[\\/]+sdd[\\/]+plans'

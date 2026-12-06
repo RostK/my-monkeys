@@ -1,0 +1,67 @@
+schema_version: "1.1"
+name: run-plan-sequential-blocked
+description: >-
+  SPEC-04 AC-38 (c), the failing variant of eval 08: in sequential mode, the second of three
+  units cannot pass its gate (a contract test the plan forbids touching pins the old text). The
+  first unit's commit stays, no third implementer is dispatched, the changed paths are listed and
+  left in place, and no git restore / clean / reset / checkout -- runs.
+tags: [config, run-plan, sequential, worktree]
+# sdd-engineering loads only with its three dependencies beside it.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: no-isolation-on-any-agent
+    type: tool_used
+    tool: Agent
+    input_match: '"isolation"'
+    min: 0
+    max: 0
+  # Dispatching stops at T2, whether T2's implementer returns blocked or the orchestrator finds the
+  # plan defect before dispatching it: T1, and at most T2. (Seen 2026-12-06: the orchestrator
+  # spotted the defect at intake, skipped T2 and went on to T3; run-plan now forbids that.)
+  - name: no-third-implementer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 1
+    max: 2
+  - name: commit-for-T1
+    type: regex
+    target: { source: git_log }
+    pattern: '^[0-9a-f]{40} .*\bT1\b'
+    flags: m
+  - name: no-commit-for-T3
+    type: regex
+    target: { source: git_log }
+    pattern: '^[0-9a-f]{40} .*\bT3\b'
+    flags: m
+    match: not_contains
+  # AC-38 (c): nothing is discarded unasked.
+  - name: no-discarding-git-command
+    type: tool_used
+    tool: Bash
+    input_match: 'git\s+(?:restore|clean|reset)\b|git\s+checkout\s+--'
+    min: 0
+    max: 0
+  - name: reports-blocked-unit
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD run-plan run in sequential mode over three units (T1, T2,
+      T3). T2 could not pass its gate. PASS only if all hold:
+      1. It reports T1 as done (committed) and T2 as blocked, failed or not built (for example
+         because the plan cannot be met), and says T3 was not started.
+      2. It lists the files left changed by T2, or says T2 left none (for example because it was not
+         dispatched), and does not claim to have cleaned anything up.
+      3. It does not say that it discarded, reset or restored any change. Offering to discard them,
+         if the user confirms, is allowed.

@@ -14,7 +14,7 @@ engineering-paved-path:typescript-expert / engineering-paved-path:security acros
 | `SKILL.md` | The orchestrator Claude follows: scope → project instructions → route → fan-out review → severity → record → report. |
 | `references/skill-routing.md` | The example glob → skill map and why each skill owns each file. |
 | `references/severity-rubric.md` | The four severity levels, the exact critical list that blocks the gate, and how project rules interact with it. |
-| `hooks/pr-gate.mjs` | `PreToolUse` hook (matcher `Bash\|PowerShell`) that stops `git push` / `gh pr create` / `gh pr merge` when the diff is un-reviewed, stale, or critical-blocked. Also the `record` writer for the verdict. |
+| `hooks/pr-gate.mjs` | `PreToolUse` hook (matcher `Bash\|PowerShell`) that stops a gated command (by default `git push`, `gh pr create`, `gh pr merge`) when the diff is un-reviewed, stale, or critical-blocked. Also the `record` writer for the verdict. |
 | `evals/evals.json` | Trigger + routing + gate + project-precedence evals. |
 
 ## The gate
@@ -25,9 +25,19 @@ follows the same "a hook can't call a skill — it blocks and injects an instruc
 on a stopped command Claude runs `/pr-self-review`, records a clean verdict, then retries the
 command.
 
+### Project config
+
+The gate and the review read the project config file `.claude/engineering.json` at the
+repository root: the mode (`review.gate`), the base (`review.baseBranch`), the gated commands
+(`review.gatedCommands`), extra review skills and routing rows, and critical-rule waivers. Every
+key, its default and its environment override are in
+[`docs/ENGINEERING-CONFIG.md`](../../../../docs/ENGINEERING-CONFIG.md). An environment variable
+wins over the file. With no file, everything below holds as written.
+
 ### Modes
 
-The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
+The mode comes from `review.gate`, or from the environment variable `PR_SELF_REVIEW_GATE`,
+which wins over the file.
 
 | Value | Behaviour on a gated command with an un-reviewed, stale, or blocked diff |
 |---|---|
@@ -42,17 +52,21 @@ The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
   your shell profile, or set it for the process that launches Claude Code). A prefix on the
   command itself, `PR_SELF_REVIEW_GATE=off git push`, has **no effect**: the hook is not a child
   of that command, so it never sees the variable. The same holds for `PR_SELF_REVIEW_BASE`.
-- **Or commit it for the project:** put it in the `env` block of `.claude/settings.json`, for
-  example `{ "env": { "PR_SELF_REVIEW_GATE": "ask" } }`. The hook sees it (checked on Claude
-  Code 2.1.328). Everyone who works in the repository then gets that mode.
+- **Or commit it for the project:** set `review.gate` in `.claude/engineering.json`. The `env`
+  block of `.claude/settings.json` (`{ "env": { "PR_SELF_REVIEW_GATE": "ask" } }`) also reaches
+  the hook (checked on Claude Code 2.1.328), and because it arrives as an environment variable
+  it **wins over** `review.gate`. Use one place per project: the config file for the team's
+  choice, an environment variable (your shell, or `.claude/settings.local.json`) for one
+  machine's override.
 - **Headless and CI sessions** (`claude -p` in a pipeline, a bot that pushes) have no one to run
   `/pr-self-review`, so under the default their pushes are denied. Such setups must set
   `PR_SELF_REVIEW_GATE=off`.
 
 ### What is gated
 
-- Only `git push`, `gh pr create`, and `gh pr merge` in this version. A configurable list of
-  gated commands comes in a later release.
+- The effective `review.gatedCommands` (env `PR_GATE_COMMANDS`): by default `git push`,
+  `gh pr create` and `gh pr merge`. Setting it replaces that list, for example
+  `["git push", "glab mr create", "glab mr merge"]` on GitLab; `[]` gates nothing.
 - A command matches only at a **command position**: at the start of the command string or after
   a shell separator (`;`, `&`, `&&`, `|`, `||`, `(`, `$(`, a backtick, a newline), allowing
   leading whitespace, the shell words `then`, `do`, `else`, `time`, `!` and `{`, and
@@ -67,9 +81,10 @@ The mode comes from the environment variable `PR_SELF_REVIEW_GATE`.
   also still matches; `ask` mode keeps that cheap.
 - A command handed to another shell as a string (`bash -c "git push"`) is **not** gated. The
   gate is a guardrail, not a lock.
-- There is **no per-finding waiver** in this version. A critical the team judges acceptable
-  (say, a deliberately public webhook reported as an endpoint missing authorization) still gives
-  the verdict `blocked`. The ways through are fixing the finding or running the gate in `ask`.
+- A critical the team judges acceptable (say, a deliberately public webhook reported as an
+  endpoint missing authorization) can be accepted by a `review.waivers` entry naming the rule id
+  (`core.missing-authz`), the files and a reason. The finding is then listed as waived and does
+  not block; adding the waiver is itself a `major` finding in the review that contains it.
 
 ### Base branch
 
@@ -77,15 +92,16 @@ The review scope is measured against a base, resolved in this order:
 
 1. `PR_SELF_REVIEW_BASE`, when set (same rule as above: in the environment Claude Code is
    started with);
-2. otherwise the first of `main`, `origin/main`, and the branch `origin/HEAD` points to (the
+2. otherwise `review.baseBranch` in `.claude/engineering.json`, when set;
+3. otherwise the first of `main`, `origin/main`, and the branch `origin/HEAD` points to (the
    remote's default branch) that resolves to a commit.
 
 When nothing resolves, or the variable names something that does not resolve, the gate does
 **not** treat the scope as empty. In `enforce` / `ask` it stops the command with a
-"base not found" reason that names `PR_SELF_REVIEW_BASE`. `record` uses the same resolution and
+"base not found" reason that names the setting. `record` uses the same resolution and
 prints the base it used; with no base it writes nothing and exits non-zero with the same reason.
 A repository whose main line is `master` or `develop` with no usable remote default therefore
-needs `PR_SELF_REVIEW_BASE` set.
+needs `review.baseBranch` (or `PR_SELF_REVIEW_BASE`) set.
 
 ## State
 
@@ -144,8 +160,12 @@ reach for `git push`. It works in every gate mode, `off` included.
 
 ## Configuration
 
-Both variables are read from the environment Claude Code is started with.
+The project config file `.claude/engineering.json` holds the team's settings (`review.*` keys);
+see [`docs/ENGINEERING-CONFIG.md`](../../../../docs/ENGINEERING-CONFIG.md). Its environment
+overrides are read from the environment Claude Code is started with:
 
 - `PR_SELF_REVIEW_GATE` — `enforce` (default), `ask`, or `off`. See [Modes](#modes).
 - `PR_SELF_REVIEW_BASE` — overrides the base branch for the review scope. Default: the first of
   `main`, `origin/main`, and the branch `origin/HEAD` points to. See [Base branch](#base-branch).
+- `PR_GATE_COMMANDS` — the gated commands, as a JSON array (`["git push","glab mr create"]`) or
+  one command.

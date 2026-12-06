@@ -9,18 +9,28 @@
 // Registration: a `PreToolUse` hook with matcher `Bash|PowerShell` in the plugin's
 // hooks/hooks.json. Both tools pass the command at `tool_input.command`.
 //
-// Mode: the env var PR_SELF_REVIEW_GATE, read from the environment Claude Code was
-// started with (a prefix on the gated command itself has no effect: the hook is
-// not a child of that command).
+// Config (SPEC-04): `review.gate`, `review.baseBranch` and `review.gatedCommands`
+// come from the project config reader (../../../scripts/engineering-config.mjs),
+// which applies env > .claude/engineering.json > default. Env vars are read from the
+// environment Claude Code was started with (a prefix on the gated command itself has
+// no effect: the hook is not a child of that command). A broken config file prints
+// one stderr line per problem and falls back per key; it never blocks by itself. If
+// the reader cannot be loaded at all, the env vars and the defaults below apply.
+//
+// Mode: `review.gate` / PR_SELF_REVIEW_GATE.
 //   enforce  the default (unset or empty): the command is denied.
 //   ask      the user is asked to confirm, with the same reason text.
 //   off      every command is allowed; the hook exits before reading stdin or
 //            running git.
 //   An unrecognised value behaves as `enforce` and prints one warning on stderr.
 //
-// Base: PR_SELF_REVIEW_BASE when set; otherwise the first of `main`, `origin/main`
-// and the branch refs/remotes/origin/HEAD points to that resolves to a commit.
-// When nothing resolves the gate says so (deny / ask) instead of allowing.
+// Base: `review.baseBranch` / PR_SELF_REVIEW_BASE when set; otherwise the first of
+// `main`, `origin/main` and the branch refs/remotes/origin/HEAD points to that
+// resolves to a commit. When nothing resolves the gate says so (deny / ask) instead
+// of allowing.
+//
+// Gated commands: `review.gatedCommands` / PR_GATE_COMMANDS, default `git push`,
+// `gh pr create`, `gh pr merge`. Setting it replaces the list; [] gates nothing.
 //
 // Scope: identified by content, not by diff text. A sha256 over the merge-base of
 // the base and HEAD plus, for every path that differs from that merge-base in the
@@ -74,24 +84,73 @@ const GIT_GLOBAL_OPTIONS =
   "(?:\\s+(?:(?:-C|-c|--git-dir|--work-tree|--namespace|--super-prefix|--config-env)\\s+" +
   "(?:\"[^\"]*\"|'[^']*'|\\S+)|-\\S+))*";
 
-// Outbound commands that must not ship un-reviewed code, as token lists.
-const GATED_COMMANDS = [
-  ["git", "push"],
-  ["gh", "pr", "create"],
-  ["gh", "pr", "merge"],
-];
-const GATED = GATED_COMMANDS.map(([program, ...rest]) => {
-  const options = program === "git" ? GIT_GLOBAL_OPTIONS : "";
-  return new RegExp(COMMAND_POSITION + [program + options, ...rest].join("\\s+") + "\\b");
-});
+// Outbound commands that must not ship un-reviewed code, used when the config reader
+// cannot be loaded. Kept equal to the reader's default.
+const DEFAULT_GATED_COMMANDS = ["git push", "gh pr create", "gh pr merge"];
 
-/** The mode and, when the variable holds an unrecognised value, that value. */
-function readMode() {
-  const raw = process.env.PR_SELF_REVIEW_GATE;
-  if (raw === undefined || raw.trim() === "") return { mode: DEFAULT_MODE };
-  const value = raw.trim().toLowerCase();
-  if (MODES.includes(value)) return { mode: value };
-  return { mode: DEFAULT_MODE, unrecognised: raw };
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** One matcher per gated command: its tokens in sequence, at a command position. */
+function buildGated(commands) {
+  return commands
+    .map((command) => command.trim().split(/\s+/).filter(Boolean))
+    .filter((tokens) => tokens.length > 0)
+    .map(([program, ...rest]) => {
+      const options = program === "git" ? GIT_GLOBAL_OPTIONS : "";
+      const tokens = [escapeRegExp(program) + options, ...rest.map(escapeRegExp)];
+      const last = rest.length ? rest[rest.length - 1] : program;
+      const end = /\w$/.test(last) ? "\\b" : "(?=\\s|$)";
+      return new RegExp(COMMAND_POSITION + tokens.join("\\s+") + end);
+    });
+}
+
+/** The config reader, loaded lazily so that a missing or broken copy fails open. */
+async function loadReader() {
+  try {
+    return await import(new URL("../../../scripts/engineering-config.mjs", import.meta.url).href);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The gate's settings: { mode, base, baseSource, commands }. Prints the config's
+ * diagnostics for the review section (and for the file as a whole) on stderr.
+ */
+async function readSettings() {
+  const reader = await loadReader();
+  let config = null;
+  if (reader) {
+    try {
+      config = reader.resolveConfig({ projectDir: PROJECT_DIR });
+      reader.writeDiagnostics(config, { prefix: "pr-self-review", sections: ["review"] });
+    } catch {
+      config = null;
+    }
+  }
+  if (config) {
+    return {
+      mode: config.values["review.gate"],
+      base: config.values["review.baseBranch"],
+      baseSource: config.source["review.baseBranch"] === "file" ? `review.baseBranch in ${config.configFile}` : "PR_SELF_REVIEW_BASE",
+      commands: config.values["review.gatedCommands"],
+    };
+  }
+  // Fallback without the reader: env and built-in defaults only.
+  const raw = (process.env.PR_SELF_REVIEW_GATE || "").trim();
+  let mode = DEFAULT_MODE;
+  if (raw && MODES.includes(raw.toLowerCase())) mode = raw.toLowerCase();
+  else if (raw) {
+    process.stderr.write(
+      `pr-self-review: PR_SELF_REVIEW_GATE=${JSON.stringify(raw)} is not one of off, ask, enforce; using enforce.\n`,
+    );
+  }
+  return {
+    mode,
+    base: (process.env.PR_SELF_REVIEW_BASE || "").trim() || null,
+    baseSource: "PR_SELF_REVIEW_BASE",
+    commands: DEFAULT_GATED_COMMANDS,
+  };
 }
 
 function gitIn(cwd, args, input) {
@@ -133,17 +192,17 @@ function isCommit(repo, ref) {
 }
 
 const SET_BASE_HINT =
-  "Set PR_SELF_REVIEW_BASE, in the environment Claude Code is started with, to the branch " +
-  "this work merges into, then retry.";
+  "Set review.baseBranch in .claude/engineering.json (or PR_SELF_REVIEW_BASE, in the " +
+  "environment Claude Code is started with) to the branch this work merges into, then retry.";
 
 /** `{ base }`, or `{ reason }` when no base resolves to a commit. */
-function resolveBase(repo) {
-  const fromEnv = (process.env.PR_SELF_REVIEW_BASE || "").trim();
-  if (fromEnv) {
-    if (isCommit(repo, fromEnv)) return { base: fromEnv };
+function resolveBase(repo, settings) {
+  const configured = settings.base;
+  if (configured) {
+    if (isCommit(repo, configured)) return { base: configured };
     return {
       reason:
-        `PR Self-Review: base not found. PR_SELF_REVIEW_BASE is "${fromEnv}", which does not ` +
+        `PR Self-Review: base not found. ${settings.baseSource} is "${configured}", which does not ` +
         `resolve to a commit in this repository. ${SET_BASE_HINT}`,
     };
   }
@@ -170,8 +229,8 @@ function blobId(content) {
 
 // Identity of the review scope. Returns `{ hash, base }`, with hash "" when there
 // is nothing to review, or `{ reason }` when the scope cannot be determined.
-function currentScope(repo) {
-  const resolved = resolveBase(repo);
+function currentScope(repo, settings) {
+  const resolved = resolveBase(repo, settings);
   if (resolved.reason) return resolved;
   const { base } = resolved;
 
@@ -225,13 +284,13 @@ function currentScope(repo) {
 }
 
 // ---- record mode: the skill persists its verdict here (single source of the hash) ----
-function record(argv) {
+function record(argv, settings) {
   const repo = locateRepo();
   if (!repo) {
     process.stderr.write(`pr-self-review: not a git repository: ${PROJECT_DIR}. Nothing recorded.\n`);
     return 1;
   }
-  const scope = currentScope(repo);
+  const scope = currentScope(repo, settings);
   if (scope.reason) {
     process.stderr.write(`${scope.reason} Nothing recorded.\n`);
     return 1;
@@ -277,13 +336,13 @@ function record(argv) {
 }
 
 // ---- hash mode: print the current scope hash (debugging) ----
-function printHash() {
+function printHash(settings) {
   const repo = locateRepo();
   if (!repo) {
     process.stderr.write(`pr-self-review: not a git repository: ${PROJECT_DIR}\n`);
     return 1;
   }
-  const scope = currentScope(repo);
+  const scope = currentScope(repo, settings);
   if (scope.reason) {
     process.stderr.write(`${scope.reason}\n`);
     return 1;
@@ -306,25 +365,19 @@ function decide(mode, reason) {
   );
 }
 
-function hook() {
+function hook(settings) {
   // The mode comes first: `off` returns before stdin is read or git is run.
-  const { mode, unrecognised } = readMode();
+  const { mode } = settings;
   if (mode === "off") return;
-  if (unrecognised !== undefined) {
-    process.stderr.write(
-      `pr-self-review: PR_SELF_REVIEW_GATE=${JSON.stringify(unrecognised)} is not one of ` +
-        `off, ask, enforce; using enforce.\n`,
-    );
-  }
 
   const input = JSON.parse(readFileSync(0, "utf8") || "{}");
   const command = String(input?.tool_input?.command || "");
-  if (!GATED.some((re) => re.test(command))) return; // not gated → allow
+  if (!buildGated(settings.commands).some((re) => re.test(command))) return; // not gated → allow
 
   const repo = locateRepo();
   if (!repo) return; // not in a git repository: nothing to review
 
-  const scope = currentScope(repo);
+  const scope = currentScope(repo, settings);
   if (scope.reason) return decide(mode, scope.reason);
   if (scope.hash === "") return; // nothing to review → allow
 
@@ -362,12 +415,12 @@ function hook() {
 }
 
 if (process.argv[2] === "record") {
-  process.exitCode = record(process.argv.slice(3));
+  process.exitCode = record(process.argv.slice(3), await readSettings());
 } else if (process.argv[2] === "hash") {
-  process.exitCode = printHash();
+  process.exitCode = printHash(await readSettings());
 } else {
   try {
-    hook();
+    hook(await readSettings());
   } catch {
     // fail-open: never let a hook bug block the user from pushing
   }

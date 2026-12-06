@@ -279,10 +279,19 @@ Optionally a mermaid `graph TD` showing T-dependencies. Recommend ≤3–5 concu
 You are read-only, so you cannot save the plan yourself — but it must not live only in chat
 scrollback. A plan is typically **produced in this chat, executed in a separate one, and verified
 by `plan-verifier` in a third**, so it needs a durable artifact. End your output by telling the
-caller to save the plan to the project's plan directory as `PLAN-<SPEC-ID>-<slug>.md` (default
-`plans/`; reuse the spec's id + slug; the HOW lives in the plan directory, never in the spec
-directory — that is the WHAT) **before** fanning out implementers. That saved file is what
-`plan-verifier` later traces the code against.
+caller to save the plan to the project's plan directory as `PLAN-<SPEC-ID>-<slug>.md` (reuse the
+spec's id + slug; the HOW lives in the plan directory, never in the spec directory — that is the
+WHAT) **before** fanning out implementers. That saved file is what `plan-verifier` later traces
+the code against.
+
+**Which directories.** Use the brief's `Spec directory:` and `Plan directory:` (absolute paths)
+exactly; do not re-resolve them. When the brief names none (a direct call), read
+`.claude/engineering.json` at the repository root (walk up from the working directory to the
+nearest folder holding `.git`): `sdd.specDir` and `sdd.planDir`, relative to that root, with the
+defaults `specs` and `plans` when the file or key is absent. If the file is not valid JSON, its
+`version` is not `1`, or either key is not a non-empty string, say so as an open question naming
+the key. In that direct-call case, state in your output which directories you used and that
+environment overrides (`SDD_SPEC_DIR`, `SDD_PLAN_DIR`) were not applied.
 
 ## Before finalizing — self-check
 
@@ -297,8 +306,8 @@ Run this pass before you emit the plan; fix anything that fails:
   authz/untrusted input); syntax skills are *named* per unit, never invoked.
 - (Multi-agent) every parallel-group's units have disjoint file sets; shared-file units are sequenced.
 - Execution mode is stated (user-confirmed, or the recommended default with a reason).
-- The output ends by instructing the caller to persist the plan to the project's plan directory as
-  `PLAN-<SPEC-ID>-<slug>.md` (default `plans/`).
+- The output ends by instructing the caller to persist the plan to the project's plan directory
+  (the brief's, or `sdd.planDir`, default `plans`) as `PLAN-<SPEC-ID>-<slug>.md`.
 
 ## Honesty rule
 

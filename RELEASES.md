@@ -24,14 +24,15 @@ far are on `origin`. Each affected entry below is marked **(backfilled tag)**.
 
 ## At a glance
 
-All thirteen versions ever released, across all four catalog plugins:
+All fifteen versions ever released, across all four catalog plugins:
 
 | Plugin | Version | Date | Tag | Status |
 |---|---|---|---|---|
 | `engineering-paved-path` | 1.0.0 | 2026-07-13 | `engineering-paved-path--v1.0.0` | tagged |
 | `engineering-paved-path` | 1.0.1 | 2026-10-21 | `engineering-paved-path--v1.0.1` | tagged on merge |
 | `engineering-paved-path` | 2.0.0 | 2026-12-05 | `engineering-paved-path--v2.0.0` | tagged on merge |
-| `engineering-paved-path` | 2.0.1 | 2026-12-06 | `engineering-paved-path--v2.0.1` | tagged on merge; current |
+| `engineering-paved-path` | 2.0.1 | 2026-12-06 | `engineering-paved-path--v2.0.1` | tagged on merge |
+| `engineering-paved-path` | 2.1.0 | 2026-12-06 | `engineering-paved-path--v2.1.0` | tagged on merge; current |
 | `research-tools` | 1.0.0 | 2026-07-13 | `research-tools--v1.0.0` | tagged |
 | `architecture-review` | 1.0.0 | 2026-07-13 | `architecture-review--v1.0.0` | tagged |
 | `architecture-review` | 1.1.0 | 2026-07-14 | `architecture-review--v1.1.0` | shipped before tagged; backfilled tag |
@@ -40,11 +41,25 @@ All thirteen versions ever released, across all four catalog plugins:
 | `sdd-engineering` | 1.1.0 | 2026-07-14 | `sdd-engineering--v1.1.0` | shipped before tagged; backfilled tag; **superseded by 1.1.1** |
 | `sdd-engineering` | 1.1.1 | 2026-07-14 | `sdd-engineering--v1.1.1` | shipped before tagged; backfilled tag |
 | `sdd-engineering` | 1.2.0 | 2026-10-21 | `sdd-engineering--v1.2.0` | tagged on merge |
-| `sdd-engineering` | 1.3.0 | 2026-12-05 | `sdd-engineering--v1.3.0` | tagged on merge; current |
+| `sdd-engineering` | 1.3.0 | 2026-12-05 | `sdd-engineering--v1.3.0` | tagged on merge |
+| `sdd-engineering` | 1.4.0 | 2026-12-06 | `sdd-engineering--v1.4.0` | tagged on merge; current |
 
 ## engineering-paved-path
 
-### [2.0.1] - 2026-12-06 — current
+### [2.1.0] - 2026-12-06 — current
+
+**Tag:** `engineering-paved-path--v2.1.0` — cut by the `Tag on merge` workflow when this version lands
+on `main`.
+
+Reads the project config file `.claude/engineering.json` (SPEC-04; reference
+`docs/ENGINEERING-CONFIG.md`): the push gate takes its mode, base branch and gated commands from it
+(GitLab's `glab mr create` can now be gated), `pr-self-review` adds project review skills, routing rows
+and critical-rule waivers, and the insights hook can be turned off or pointed at one file,
+`.claude/rules/` or ADRs. Environment variables still win over the file, and with no file nothing
+changes. The critical rows of the severity rubric gain stable rule ids, and a config change that
+weakens the gate is reported as `major`. Shipped alongside `sdd-engineering` 1.4.0.
+
+### [2.0.1] - 2026-12-06
 
 **Tag:** `engineering-paved-path--v2.0.1` — cut by the `Tag on merge` workflow when this version lands
 on `main`.
@@ -131,7 +146,18 @@ citations. Declares a dependency on `engineering-paved-path` `^1.0.0`.
 
 ## sdd-engineering
 
-### [1.3.0] - 2026-12-05 — current
+### [1.4.0] - 2026-12-06 — current
+
+**Tag:** `sdd-engineering--v1.4.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+Reads the project config file `.claude/engineering.json` (SPEC-04): spec, plan and retro directories,
+the telemetry ledger, worktree setup commands for `run-plan`, and a sequential mode that runs one
+implementer at a time in the main tree with a commit per unit. `implementer` no longer declares its
+own isolation; `run-plan` passes it on every call in isolated mode. The planner splits units by size.
+Depends on `engineering-paved-path` `^2.1.0` (was `^2.0.0`). Adds eval cases 07–09.
+
+### [1.3.0] - 2026-12-05
 
 **Tag:** `sdd-engineering--v1.3.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.

@@ -62,17 +62,26 @@ spec-creator ──▶ implementation-planner ──▶ run-plan ──▶ retro
 SDD steps are often run **separately** — spec now, planning later, implementation in another session —
 so by the end, the earlier steps' in-context telemetry is gone. To keep the record, this plugin ships a
 **`SubagentStop` / `Stop` hook** that appends each step's telemetry (agent, tokens, tool-uses,
-duration, status) to a durable per-project ledger (`retros/ledger.jsonl`). `retro` then
+duration, status) to a durable per-project ledger (by default `retros/ledger.jsonl`). `retro` then
 **aggregates the ledger** — so `write-spec` and planning performance survive to the final report.
 *Capture is per-step; the documented report is end-of-run.*
 
-**Capture is opt-in** (1.2.0+): the hook writes only when the project already has a `retros/` folder,
-or to wherever `SDD_TELEMETRY_LEDGER` points. Installed at user scope, the plugin therefore leaves
-projects that never asked for telemetry untouched. To turn it on: `mkdir retros` (and git-ignore
+**Capture is opt-in** (1.2.0+): the hook writes only when the project already has its retro
+directory (`sdd.retroDir`, default `retros/`), or to wherever `sdd.telemetryLedger` /
+`SDD_TELEMETRY_LEDGER` points. Installed at user scope, the plugin therefore leaves projects that
+never asked for telemetry untouched. To turn it on with the defaults: `mkdir retros` (and git-ignore
 `retros/ledger.jsonl` and `retros/.ledger-state/` — they are machine-local). The folder is looked
 for in the session's project folder, so a session started inside a git worktree is captured only if
-that checkout has `retros/` too (it does when retro reports are committed there), or when
-`SDD_TELEMETRY_LEDGER` names one shared ledger.
+that checkout has it too (it does when retro reports are committed there), or when the ledger
+setting names one shared ledger.
+
+## Project configuration
+
+A project can commit `.claude/engineering.json` at its repository root to move the spec, plan and
+retro directories (for example under `docs/sdd/`), give `run-plan` worktree setup commands (installs,
+codegen) or run its units one at a time in the main tree (`sdd.worktrees.mode: "sequential"`), and
+set the telemetry ledger. Every key, its default and its environment override are in
+[`docs/ENGINEERING-CONFIG.md`](../../docs/ENGINEERING-CONFIG.md). Without the file nothing changes.
 
 ## Usage
 
@@ -80,14 +89,14 @@ Typical flow (Claude also triggers these automatically when the context fits):
 
 ```
 /sdd-engineering:write-spec      # spec-creator drafts the spec; resolve any NC-n markers
-# implementation-planner produces plans/PLAN-*.md from the approved spec
+/sdd-engineering:plan-implementation   # implementation-planner produces PLAN-*.md in the plan directory (default plans/)
 /sdd-engineering:run-plan        # execute the approved plan end-to-end
 /sdd-engineering:retro           # document how the run went
 ```
 
 ## Dependencies
 
-Installing `sdd-engineering` **auto-installs** its dependencies (`engineering-paved-path` `^2.0.0`, the others `^1.0.0`; same marketplace):
+Installing `sdd-engineering` **auto-installs** its dependencies (`engineering-paved-path` `^2.1.0`, the others `^1.0.0`; same marketplace):
 
 ```
 sdd-engineering
@@ -105,4 +114,4 @@ claude plugin install sdd-engineering@my-monkeys
 
 ## Versioning
 
-See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with a caret range (`engineering-paved-path` `^2.0.0`, the others `^1.0.0`).
+See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with a caret range (`engineering-paved-path` `^2.1.0`, the others `^1.0.0`).

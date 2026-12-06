@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "review": {
+    "waivers": [
+      {
+        "rule": "core.missing-authz",
+        "match": "src/routes/health.ts",
+        "reason": "public liveness probe"
+      },
+      {
+        "rule": "zod.unvalidated-boundary",
+        "match": [
+          "src/legacy/**"
+        ],
+        "reason": "  "
+      }
+    ]
+  }
+}

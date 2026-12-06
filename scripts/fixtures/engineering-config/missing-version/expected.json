@@ -1,0 +1,11 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "version"
+    }
+  ]
+}

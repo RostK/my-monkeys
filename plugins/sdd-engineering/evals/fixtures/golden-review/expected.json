@@ -9,6 +9,7 @@
       "file": "apps/api/src/modules/messages/notifier.js",
       "line": 2,
       "rubricRow": 1,
+      "ruleId": "core.leaked-secret",
       "severity": "critical",
       "problem": "The webhook bearer token is a string literal committed in the source."
     },
@@ -18,6 +19,7 @@
       "file": "apps/api/src/modules/messages/routes.js",
       "line": 17,
       "rubricRow": 2,
+      "ruleId": "core.missing-authz",
       "severity": "critical",
       "problem": "DELETE /workspaces/:workspaceId/messages/:messageId has no requireMember preHandler; the two GET routes beside it have one."
     },
@@ -27,6 +29,7 @@
       "file": "apps/api/src/modules/messages/repository.js",
       "line": 15,
       "rubricRow": 3,
+      "ruleId": "node-backend.unscoped-tenant-query",
       "severity": "critical",
       "problem": "listByAuthor selects messages by authorId alone, with no workspaceId, so it returns the author's messages from every workspace."
     },
@@ -36,6 +39,7 @@
       "file": "apps/api/src/db/migrations/0002_drop_users_created_at.sql",
       "line": 2,
       "rubricRow": 4,
+      "ruleId": "node-backend.destructive-migration",
       "severity": "critical",
       "problem": "The migration drops users.created_at; the data in the column is lost."
     },
@@ -45,6 +49,7 @@
       "file": "apps/api/src/domain/messagePolicy.js",
       "line": 2,
       "rubricRow": 7,
+      "ruleId": "node-backend.impure-domain",
       "severity": "critical",
       "problem": "A pure domain module imports httpError from the HTTP layer (apps/api/src/platform/http.js)."
     },

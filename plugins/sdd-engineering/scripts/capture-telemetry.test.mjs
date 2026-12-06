@@ -27,6 +27,7 @@ const jsonl = (entries) => entries.map((e) => JSON.stringify(e)).join('\n') + '\
 function run(dir, payload, vars) {
   const env = { ...process.env };
   delete env.SDD_TELEMETRY_LEDGER;
+  delete env.SDD_RETRO_DIR;
   delete env.CLAUDE_PROJECT_DIR;
   Object.assign(env, vars);
   const result = spawnSync(process.execPath, [SCRIPT], {
@@ -350,4 +351,51 @@ test('an answer split across two events is billed once: the second counts its to
   assert.equal(rows[1].tokens, 2162); // msg_Q alone: 2 + 10 + 2100 + 50
   assert.equal(rows[1].modelCalls, 1);
   assert.equal(rows[1].toolUses, 1); // msg_P's tool call, first seen in this slice
+});
+
+// ---- SPEC-04: sdd.telemetryLedger and sdd.retroDir from .claude/engineering.json ----
+
+/** A project folder that is a repository root holding this config file. */
+function configured(t, config) {
+  const project = workdir(t);
+  mkdirSync(join(project, '.git'));
+  mkdirSync(join(project, '.claude'));
+  writeFileSync(join(project, '.claude', 'engineering.json'), JSON.stringify(config));
+  const transcript = join(project, 'agent.jsonl');
+  writeFileSync(transcript, jsonl(threeCalls()));
+  return { project, transcript };
+}
+
+test('SPEC-04 AC-31: sdd.telemetryLedger set and no retros folder → the row lands at the configured path', (t) => {
+  const { project, transcript } = configured(t, { version: 1, sdd: { telemetryLedger: 'telemetry/ledger.jsonl' } });
+  run(project, subagentStop(transcript), { CLAUDE_PROJECT_DIR: project });
+  const rows = rowsOf(join(project, 'telemetry', 'ledger.jsonl'));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].modelCalls, 3);
+  assert.equal(existsSync(join(project, 'retros')), false);
+});
+
+test('SPEC-04 AC-37: sdd.retroDir set and present → the row lands there, nothing under retros/', (t) => {
+  const { project, transcript } = configured(t, { version: 1, sdd: { retroDir: 'docs/sdd/retros' } });
+  mkdirSync(join(project, 'docs', 'sdd', 'retros'), { recursive: true });
+  mkdirSync(join(project, 'retros'));
+  run(project, subagentStop(transcript), { CLAUDE_PROJECT_DIR: project });
+  assert.equal(rowsOf(join(project, 'docs', 'sdd', 'retros', 'ledger.jsonl')).length, 1);
+  assert.equal(existsSync(join(project, 'retros', 'ledger.jsonl')), false);
+});
+
+test('SPEC-04 AC-37: sdd.retroDir set and missing → no ledger and no folder, even with retros/ present', (t) => {
+  const { project, transcript } = configured(t, { version: 1, sdd: { retroDir: 'docs/sdd/retros' } });
+  mkdirSync(join(project, 'retros'));
+  run(project, subagentStop(transcript), { CLAUDE_PROJECT_DIR: project });
+  assert.equal(existsSync(join(project, 'docs')), false);
+  assert.equal(existsSync(join(project, 'retros', 'ledger.jsonl')), false);
+});
+
+test('SPEC-04 AC-2: SDD_TELEMETRY_LEDGER wins over sdd.telemetryLedger', (t) => {
+  const { project, transcript } = configured(t, { version: 1, sdd: { telemetryLedger: 'telemetry/ledger.jsonl' } });
+  const ledger = join(project, 'env-ledger.jsonl');
+  run(project, subagentStop(transcript), { CLAUDE_PROJECT_DIR: project, SDD_TELEMETRY_LEDGER: ledger });
+  assert.equal(rowsOf(ledger).length, 1);
+  assert.equal(existsSync(join(project, 'telemetry')), false);
 });

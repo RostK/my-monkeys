@@ -100,13 +100,25 @@ export function globPaths(pattern, cwd) {
 
 // Grades one `tool_used`, `file_exists` or `regex` grader. `regex` reads the final reply,
 // or the file its `target` names; `match: not_contains` and `exists: false` invert.
+// `tool_used` with `concurrent: false` also fails when two matching calls were made in one
+// assistant message (issued together, so they ran in parallel).
 export function gradeDeterministic(g, { calls, answer, workspace }) {
   if (g.type === 'tool_used') {
     const re = g.input_match ? new RegExp(g.input_match) : null;
-    const n = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText))).length;
+    const matching = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText)));
+    const n = matching.length;
     const min = g.min ?? 1;
     const max = g.max ?? Infinity;
-    return { ok: n >= min && n <= max, why: `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})` };
+    const why = `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})`;
+    if (g.concurrent === false) {
+      const seen = new Set();
+      for (const c of matching) {
+        if (c.message == null) continue;
+        if (seen.has(c.message)) return { ok: false, why: `${why}; two calls in one message (${c.message})` };
+        seen.add(c.message);
+      }
+    }
+    return { ok: n >= min && n <= max, why };
   }
   if (g.type === 'file_exists') {
     const found = globPaths(g.path, workspace).length;
@@ -115,7 +127,7 @@ export function gradeDeterministic(g, { calls, answer, workspace }) {
   }
   if (g.type === 'regex') {
     const text = focusText(g.target, { answer, workspace });
-    if (text === null) return { ok: false, why: `${g.target.path} does not exist` };
+    if (text === null) return { ok: false, why: `${g.target.path ?? g.target.source} does not exist` };
     const hit = new RegExp(g.pattern, g.flags ?? '').test(text);
     const want = g.match !== 'not_contains';
     return { ok: hit === want, why: `pattern ${hit ? 'found' : 'not found'} (expected ${want ? 'found' : 'not found'})` };
@@ -123,9 +135,17 @@ export function gradeDeterministic(g, { calls, answer, workspace }) {
   throw new Error(`grader type ${g.type} is not supported here`);
 }
 
-// What a grader reads: the final reply, or the first file matching `{ source: file, path }`.
-// null when no such file exists.
+// What a grader reads: the final reply, the first file matching `{ source: file, path }`, or
+// with `{ source: git_log }` the workspace's history (`<sha> <subject>`, one commit per line,
+// newest first). null when no such file exists or git has no history to show.
 export function focusText(focus, { answer, workspace }) {
+  if (focus?.source === 'git_log') {
+    try {
+      return execFileSync('git', ['log', '--format=%H %s', 'HEAD'], { cwd: workspace, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      return null;
+    }
+  }
   if (focus?.source !== 'file') return answer;
   const file = globPaths(focus.path, workspace).find((p) => statSync(join(workspace, p)).isFile());
   return file ? readFileSync(join(workspace, file), 'utf8') : null;
@@ -197,7 +217,9 @@ export function readTrace(stdout) {
       claudeCodeVersion = msg.claude_code_version ?? claudeCodeVersion;
     } else if (msg.type === 'assistant') {
       for (const block of msg.message?.content ?? []) {
-        if (block.type === 'tool_use') calls.set(block.id, { name: block.name, inputText: JSON.stringify(block.input), input: block.input });
+        if (block.type === 'tool_use') {
+          calls.set(block.id, { name: block.name, inputText: JSON.stringify(block.input), input: block.input, message: msg.message?.id ?? null });
+        }
         if (block.type === 'text' && msg.parent_tool_use_id == null) answer = block.text;
       }
       const model = msg.message?.model;

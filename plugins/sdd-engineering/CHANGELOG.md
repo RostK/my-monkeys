@@ -4,9 +4,34 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-06
+
+### Added
+- **Project config file `.claude/engineering.json`** (SPEC-04). A team commits one file at the
+  repository root; env vars override it per machine. Reference:
+  [`docs/ENGINEERING-CONFIG.md`](../../docs/ENGINEERING-CONFIG.md). With no file nothing changes.
+  - `sdd.specDir`, `sdd.planDir`, `sdd.retroDir` move specs, plans and retro reports (defaults
+    `specs/`, `plans/`, `retros/`). `write-spec`, `plan-implementation`, `run-plan` and `retro`
+    resolve them once with the bundled reader (`scripts/engineering-config.mjs resolve`), stop and
+    ask on an invalid file, and pass absolute paths into every agent brief. `spec-creator` and
+    `implementation-planner` read the file themselves when called directly.
+  - `sdd.telemetryLedger`, and the opt-in folder for the telemetry hook follows `sdd.retroDir`.
+  - `sdd.worktrees.setup`: commands `run-plan` runs in each implementer's worktree after the sync
+    (installs, codegen). A failing command stops that unit. INTAKE shows them before they run, and
+    hints when a project with a lockfile has none.
+  - `sdd.worktrees.mode: "sequential"`: `run-plan` runs one implementer at a time in the main working
+    tree, commits each completed unit, stops at a blocked unit without discarding anything, and ends
+    with the starting commit and the squash command.
+- **Eval cases 07, 08 and 09** for the config file (nine case directories). The eval runner gains a
+  `concurrent: false` option for `tool_used` graders and a `git_log` target for `regex` graders.
 
 ### Changed
+- **Depends on `engineering-paved-path` `^2.1.0`** (was `^2.0.0`): the first version whose push gate
+  and self-review read `.claude/engineering.json` (GitLab commands, project routing, waivers).
+- **`implementer` no longer declares `isolation: worktree`.** `run-plan` passes
+  `isolation: "worktree"` on every implementer call in its default (isolated) mode, build waves and
+  fix rounds alike, so isolated runs behave as before. A direct call without `isolation` now runs in
+  the caller's working tree.
 - **`implementation-planner` splits units by size, not by count.** Two rules in the same file become
   two units only when together they would not fit one `implementer`'s context budget (about 400k
   tokens); two small rules share one unit. The instructions used to say both "merge them into one

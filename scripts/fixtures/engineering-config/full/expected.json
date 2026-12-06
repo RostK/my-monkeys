@@ -1,0 +1,75 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.specDir": "<root>/docs/sdd/specs",
+    "sdd.planDir": "<root>/docs/sdd/plans",
+    "sdd.retroDir": "<root>/docs/sdd/retros",
+    "sdd.telemetryLedger": "<root>/docs/sdd/ledger.jsonl",
+    "sdd.worktrees.mode": "sequential",
+    "sdd.worktrees.setup": [
+      "pnpm install --frozen-lockfile",
+      "pnpm codegen"
+    ],
+    "review.gate": "ask",
+    "review.baseBranch": "develop",
+    "review.gatedCommands": [
+      "git push",
+      "glab mr create",
+      "glab mr merge"
+    ],
+    "review.extraSkills": [
+      "house:conventions"
+    ],
+    "review.routing": [
+      {
+        "match": [
+          "apps/web/**"
+        ],
+        "skills": [
+          "house-rules"
+        ],
+        "mode": "add"
+      },
+      {
+        "match": [
+          "docs/**",
+          "*.md"
+        ],
+        "skills": [],
+        "mode": "replace"
+      }
+    ],
+    "review.waivers": [
+      {
+        "rule": "core.missing-authz",
+        "match": [
+          "apps/web/app/health/**"
+        ],
+        "reason": "public health probe"
+      }
+    ],
+    "insights.nudge": false,
+    "insights.target": "rules",
+    "insights.path": "<root>/.claude/rules"
+  },
+  "source": {
+    "sdd.specDir": "file",
+    "sdd.planDir": "file",
+    "sdd.retroDir": "file",
+    "sdd.telemetryLedger": "file",
+    "sdd.worktrees.mode": "file",
+    "sdd.worktrees.setup": "file",
+    "review.gate": "file",
+    "review.baseBranch": "file",
+    "review.gatedCommands": "file",
+    "review.extraSkills": "file",
+    "review.routing": "file",
+    "review.waivers": "file",
+    "insights.nudge": "file",
+    "insights.target": "file",
+    "insights.path": "file"
+  }
+}

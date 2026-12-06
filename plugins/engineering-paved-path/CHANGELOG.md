@@ -4,6 +4,36 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-06
+
+### Added
+- **Project config file `.claude/engineering.json`** (SPEC-04), read by the push gate, the
+  self-review and the insights hook through a bundled reader (`scripts/engineering-config.mjs`).
+  Env vars still override it. Reference: [`docs/ENGINEERING-CONFIG.md`](../../docs/ENGINEERING-CONFIG.md).
+  With no file nothing changes.
+  - `review.gate`, `review.baseBranch`: the gate mode and base, as `PR_SELF_REVIEW_GATE` /
+    `PR_SELF_REVIEW_BASE` set them, now committable. The environment wins over the file.
+  - `review.gatedCommands` (env `PR_GATE_COMMANDS`): the gated commands, for example
+    `["git push", "glab mr create", "glab mr merge"]` on GitLab. Matched at a command position, as
+    before. `[]` gates nothing.
+  - `review.extraSkills`, `review.routing`: project review skills and routing rows (`add`, or
+    `replace`; `replace` with no skills skips the file). An uninstalled skill is reported, not
+    fatal.
+  - `review.waivers`: an accepted exception to a critical rule, by rule id, file glob and reason. A
+    waived finding is listed with its reason and does not block.
+  - `insights.nudge`, `insights.target`, `insights.path`: turn the Stop-hook nudge off, or send
+    insights to one file, the `.claude/rules/` topic files, or ADRs (decisions only).
+    `INSIGHTS_FILE` keeps its meaning for the default target.
+- **Stable rule ids** on the eight critical rows of `pr-self-review`'s severity rubric
+  (`core.leaked-secret`, `core.missing-authz`, `node-backend.*`, `zod.*`). Findings carry them.
+
+### Changed
+- `pr-self-review` always reviews `.claude/engineering.json`, and reports a change that weakens the
+  gate (lowers `review.gate`, removes a gated command, adds a skip row or a waiver) as a `major`
+  finding: shown prominently, never blocking.
+- A malformed config file never opens the gate: its broken keys fall back to the environment and the
+  defaults, with one stderr line each.
+
 ## [2.0.1] - 2026-12-06
 
 ### Fixed

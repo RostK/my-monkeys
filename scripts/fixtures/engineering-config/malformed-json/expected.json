@@ -1,0 +1,17 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": null
+    }
+  ],
+  "values": {
+    "review.gate": "enforce"
+  },
+  "source": {
+    "review.gate": "env"
+  }
+}

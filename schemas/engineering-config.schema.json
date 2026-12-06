@@ -1,0 +1,161 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/engineering-config.schema.json",
+  "title": "Project engineering config (.claude/engineering.json)",
+  "description": "Committed project config read by the my-monkeys plugins (sdd-engineering, engineering-paved-path). One file per repository, at <repo root>/.claude/engineering.json. Precedence per key: env var > this file > built-in default. Reference: docs/ENGINEERING-CONFIG.md. Unknown top-level keys are allowed so that a file written for a later spec still validates; inside sdd, review and insights the keys are closed.",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "$schema": {
+      "description": "Optional pointer to this schema, for editors. Readers ignore it.",
+      "type": "string"
+    },
+    "version": {
+      "description": "Config format version. Must be 1. Within version 1 keys are only ever added, never renamed or retyped.",
+      "type": "integer",
+      "const": 1
+    },
+    "sdd": {
+      "description": "Where the spec-driven workflow (sdd-engineering) writes, and how run-plan runs implementers.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "specDir": {
+          "description": "Directory for specs and the spec INDEX.md, relative to the repository root or absolute. Default \"specs\". Env: SDD_SPEC_DIR.",
+          "$ref": "#/definitions/path"
+        },
+        "planDir": {
+          "description": "Directory for implementation plans, relative to the repository root or absolute. Default \"plans\". Env: SDD_PLAN_DIR.",
+          "$ref": "#/definitions/path"
+        },
+        "retroDir": {
+          "description": "Directory for retro reports and trends.md; telemetry is captured only when it exists (unless telemetryLedger is set). Default \"retros\". Env: SDD_RETRO_DIR.",
+          "$ref": "#/definitions/path"
+        },
+        "telemetryLedger": {
+          "description": "Telemetry ledger file. Unset: <retroDir>/ledger.jsonl, only when retroDir exists. Env: SDD_TELEMETRY_LEDGER.",
+          "$ref": "#/definitions/path"
+        },
+        "worktrees": {
+          "description": "How run-plan isolates implementer units.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "description": "\"isolated\": each implementer in its own git worktree (default). \"sequential\": one implementer at a time in the main working tree, one commit per unit. Env: SDD_WORKTREE_MODE.",
+              "enum": ["isolated", "sequential"]
+            },
+            "setup": {
+              "description": "Shell commands run in order before an implementer starts work (in each worktree in isolated mode, once in sequential mode). A failing command stops the unit. Default []. Env: SDD_WORKTREE_SETUP (a JSON array, or one command).",
+              "$ref": "#/definitions/commandList"
+            }
+          }
+        }
+      }
+    },
+    "review": {
+      "description": "The pr-self-review gate and its skill routing (engineering-paved-path).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gate": {
+          "description": "Gate mode for gated commands: \"enforce\" denies un-reviewed shipping (default), \"ask\" asks, \"off\" allows. Env: PR_SELF_REVIEW_GATE.",
+          "enum": ["off", "ask", "enforce"]
+        },
+        "baseBranch": {
+          "description": "Branch the work merges into; the review scope is measured from its merge-base. Unset: main, then origin/main, then the remote's default branch. Env: PR_SELF_REVIEW_BASE.",
+          "type": "string",
+          "minLength": 1
+        },
+        "gatedCommands": {
+          "description": "Commands that need a fresh clean review, matched token by token at a command position. Setting it replaces the default [\"git push\", \"gh pr create\", \"gh pr merge\"]. [] disables gating. Env: PR_GATE_COMMANDS (a JSON array, or one command).",
+          "$ref": "#/definitions/commandList"
+        },
+        "extraSkills": {
+          "description": "Review skills added to every review bucket. Default [].",
+          "type": "array",
+          "items": { "$ref": "#/definitions/skillId" }
+        },
+        "routing": {
+          "description": "Project routing rows. For a changed file matching \"match\", \"add\" (default) adds the skills to its buckets; \"replace\" uses only these skills plus extraSkills ([] skips the file). Default [].",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["match", "skills"],
+            "additionalProperties": false,
+            "properties": {
+              "match": {
+                "description": "Glob (or globs) on repository-relative paths.",
+                "$ref": "#/definitions/globs"
+              },
+              "skills": {
+                "description": "Skill ids to apply to matching files.",
+                "type": "array",
+                "items": { "$ref": "#/definitions/skillId" }
+              },
+              "mode": {
+                "description": "\"add\" (default) or \"replace\".",
+                "enum": ["add", "replace"]
+              }
+            }
+          }
+        },
+        "waivers": {
+          "description": "Accepted exceptions to a critical rule. A critical finding whose rule id and file match an entry is reported under \"Waived criticals\" and does not block. Default [].",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rule", "match", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "rule": {
+                "description": "Critical rule id from the severity rubric, e.g. core.missing-authz.",
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "match": {
+                "description": "Glob (or globs) on repository-relative paths the waiver covers.",
+                "$ref": "#/definitions/globs"
+              },
+              "reason": {
+                "description": "Why the exception is accepted. Shown in the review report. Must not be empty.",
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        }
+      }
+    },
+    "insights": {
+      "description": "Where engineering-insights writes captured knowledge, and whether the Stop hook nudges.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nudge": {
+          "description": "Whether the Stop hook reminds Claude to capture insights. Default true. Env: INSIGHTS_NUDGE (0/false = off).",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "\"learnings\": a per-module file (default). \"file\": one project file at path. \"rules\": topic files in a rules directory. \"adr\": decision records, decision-type insights only. Env: INSIGHTS_TARGET.",
+          "enum": ["learnings", "file", "rules", "adr"]
+        },
+        "path": {
+          "description": "Per target: learnings the per-module file name (default LEARNINGS.md); file the project file (required); rules the directory (default .claude/rules); adr the directory (default docs/adr). Env: INSIGHTS_FILE, for target learnings only.",
+          "$ref": "#/definitions/path"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "path": { "type": "string", "pattern": "\\S" },
+    "commandList": { "type": "array", "items": { "type": "string", "pattern": "\\S" } },
+    "skillId": { "type": "string", "pattern": "\\S" },
+    "globs": {
+      "oneOf": [
+        { "type": "string", "pattern": "\\S" },
+        { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "\\S" } }
+      ]
+    }
+  }
+}

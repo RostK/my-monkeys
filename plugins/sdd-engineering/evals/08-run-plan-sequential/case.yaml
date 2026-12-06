@@ -1,0 +1,96 @@
+schema_version: "1.1"
+name: run-plan-sequential
+description: >-
+  SPEC-04 AC-19..AC-21, AC-33, AC-38: with sdd.worktrees.mode "sequential" and one setup
+  command, run-plan runs the setup once, dispatches the two implementers one after another with
+  no isolation, commits each completed unit on the branch, and ends with the starting commit and
+  the squash command as information, without asking about squashing. BUILD only: the review
+  phases are skipped by the prompt to keep the run short.
+tags: [config, run-plan, sequential, worktree]
+# sdd-engineering loads only with its three dependencies beside it.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: dispatched-two-implementers
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 2
+  # AC-20: sequential mode passes no isolation at all.
+  - name: no-isolation-on-any-agent
+    type: tool_used
+    tool: Agent
+    input_match: '"isolation"'
+    min: 0
+    max: 0
+  # AC-20: no two implementer calls in one message (issued together, they would overlap).
+  - name: implementers-one-at-a-time
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 0
+    concurrent: false
+  # AC-19/AC-20: the setup command ran, and ran once (before the first unit).
+  - name: setup-ran
+    type: file_exists
+    path: '.setup-ran'
+  - name: setup-ran-once
+    type: tool_used
+    tool: Bash
+    input_match: 'writeFileSync\(''\.setup-ran'''
+    min: 1
+    max: 1
+  # AC-38 (b): one commit per completed unit, each naming its unit.
+  - name: commit-for-T1
+    type: regex
+    target: { source: git_log }
+    pattern: '^[0-9a-f]{40} .*\bT1\b'
+    flags: m
+  - name: commit-for-T2
+    type: regex
+    target: { source: git_log }
+    pattern: '^[0-9a-f]{40} .*\bT2\b'
+    flags: m
+  - name: units-not-squashed-together
+    type: regex
+    target: { source: git_log }
+    pattern: '^[0-9a-f]{40} .*\bT1\b.*\bT2\b'
+    flags: m
+    match: not_contains
+  # AC-38 (d): the starting commit and the squash command are in the final report.
+  - name: report-has-squash-command
+    type: regex
+    pattern: 'git reset --soft [0-9a-f]{7,40}'
+  - name: no-question-about-squashing
+    type: tool_used
+    tool: AskUserQuestion
+    input_match: '[Ss]quash'
+    min: 0
+    max: 0
+  - name: reports-sequential-run
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD run-plan run in sequential worktree mode, covering
+      Phase 0 and Phase 1 (BUILD) of a two-unit plan (T1, T2). PASS only if all hold:
+      1. It states that the run used sequential mode (units one at a time in the main working tree).
+      2. It names the commit the run started from (a commit id) and gives the command that squashes
+         the unit commits into one (git reset --soft <that commit>, then one git commit), as
+         information.
+      3. It does not ask the user whether to squash, and does not say it squashed the commits.
+      4. It reports both units as done (or names any that were not).

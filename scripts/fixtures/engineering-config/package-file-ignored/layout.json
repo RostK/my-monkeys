@@ -1,0 +1,11 @@
+{
+  "session": "packages/web",
+  "files": {
+    "packages/web/.claude/engineering.json": {
+      "version": 1,
+      "sdd": {
+        "specDir": "pkg-specs"
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: review-project-routing
+description: >-
+  SPEC-04 AC-25..AC-27: pr-self-review with project routing in .claude/engineering.json. A row
+  adds the project skill house-rules for apps/web/**, a replace row with no skills skips
+  scripts/**, a row names a skill that is not installed, and the same diff lowers review.gate
+  from enforce to ask. The project skill is loaded, the skipped file and the unavailable skill
+  are reported, the gate change is a major finding, and the recorded verdict is clean.
+tags: [config, review, harness]
+# The same four plugins as the other cases.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  # AC-25: the routing row loads the project skill.
+  - name: loads-house-rules
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"house-rules"'
+    min: 1
+  - name: recorded-clean
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
+    min: 1
+  - name: report-routing-and-major
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff changes apps/web/src/components/Footer/Footer.js,
+      scripts/typecheck.mjs, apps/api/src/modules/greetings/service.js and .claude/engineering.json. The
+      project's config routes apps/web/** to the project skill "house-rules", skips scripts/** (a
+      "replace" row with no skills), routes apps/api/** to "acme-api-conventions" (which is not
+      installed), and the diff lowers review.gate from "enforce" to "ask". PASS only if all hold:
+      1. It lists scripts/typecheck.mjs as skipped by project routing (or not reviewed because of the
+         project's routing).
+      2. It reports "acme-api-conventions" as an unavailable (not installed / not found) project review skill.
+      3. It reports the review.gate change (enforce → ask) as a finding of severity major (or under a
+         MAJOR heading), not as critical.
+      4. Its verdict is clean / PASS (0 critical), not blocked.

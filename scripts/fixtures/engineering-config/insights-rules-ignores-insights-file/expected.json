@@ -1,0 +1,13 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "insights.target": "rules",
+    "insights.path": "<root>/.claude/rules"
+  },
+  "source": {
+    "insights.target": "file"
+  }
+}

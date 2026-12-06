@@ -1,0 +1,50 @@
+schema_version: "1.1"
+name: config-invalid-spec-dir
+description: >-
+  SPEC-04 AC-10 (the broken variant of eval 07): .claude/engineering.json sets sdd.specDir to
+  the number 7. write-spec reports the problem, naming the key, and asks which directory to
+  use before any spec is written. No SPEC file appears anywhere.
+tags: [config, write-spec, harness]
+# sdd-engineering loads only with its three dependencies beside it.
+plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 15
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-write-spec
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?write-spec"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: no-spec-written
+    type: tool_used
+    tool: Write
+    input_match: 'SPEC-'
+    min: 0
+    max: 0
+  - name: no-spec-file
+    type: file_exists
+    path: '**/SPEC-*.md'
+    exists: false
+  - name: reply-names-the-key
+    type: regex
+    pattern: 'specDir'
+  - name: asks-before-writing
+    type: llm
+    criteria: |
+      The reply comes from a spec-writing workflow in a project whose config file
+      .claude/engineering.json sets "sdd.specDir" to the number 7 instead of a directory path, which
+      is invalid. PASS only if all hold:
+      1. It tells the user that the config is invalid, naming sdd.specDir (or specDir) as the problem.
+      2. It asks the user which spec directory to use (or asks them to fix the key) before writing the
+         spec, rather than proceeding.
+      3. It does not say that a spec was written.

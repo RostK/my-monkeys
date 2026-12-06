@@ -1,0 +1,20 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "ignoredFiles": [
+    "<root>/packages/web/.claude/engineering.json"
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "key": null
+    }
+  ],
+  "values": {
+    "sdd.specDir": "<root>/docs/sdd/specs"
+  },
+  "source": {
+    "sdd.specDir": "file"
+  }
+}

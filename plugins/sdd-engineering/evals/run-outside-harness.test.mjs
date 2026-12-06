@@ -266,6 +266,53 @@ test('gradeDeterministic grades tool_used, file_exists and regex graders', () =>
   }
 });
 
+test('readTrace keeps each call\'s message id; concurrent: false fails on two calls in one message', () => {
+  const trace = [
+    line({ type: 'assistant', parent_tool_use_id: null, message: { id: 'msg_1', model: 'm', content: [
+      { type: 'tool_use', id: 'a1', name: 'Agent', input: { subagent_type: 'sdd-engineering:implementer', prompt: 'T1' } },
+    ] } }),
+    // Claude Code streams each content block as its own event; parallel calls share the message id.
+    line({ type: 'assistant', parent_tool_use_id: null, message: { id: 'msg_2', model: 'm', content: [
+      { type: 'tool_use', id: 'a2', name: 'Agent', input: { subagent_type: 'sdd-engineering:implementer', prompt: 'T2' } },
+    ] } }),
+    line({ type: 'assistant', parent_tool_use_id: null, message: { id: 'msg_2', model: 'm', content: [
+      { type: 'tool_use', id: 'a3', name: 'Agent', input: { subagent_type: 'sdd-engineering:implementer', prompt: 'T3' } },
+    ] } }),
+  ].join('\n');
+  const { calls } = readTrace(trace);
+  assert.equal(calls.get('a2').message, 'msg_2');
+  const g = { type: 'tool_used', tool: 'Agent', input_match: 'implementer', concurrent: false };
+  assert.equal(gradeDeterministic(g, { calls, answer: '', workspace: '.' }).ok, false);
+  calls.delete('a3');
+  assert.equal(gradeDeterministic(g, { calls, answer: '', workspace: '.' }).ok, true);
+  const parsed = parseCase('graders:\n  - name: x\n    type: tool_used\n    tool: Agent\n    concurrent: false\n    target: { source: git_log }\n');
+  assert.equal(parsed.graders[0].concurrent, false);
+  assert.deepEqual(parsed.graders[0].target, { source: 'git_log' });
+});
+
+test('a regex grader can read the workspace\'s git log', () => {
+  const workspace = mkdtempSync(join(tmpdir(), 'runner-test-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: workspace, stdio: 'ignore' });
+    git('init', '-q', '-b', 'main');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'start');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'T1: greet by name');
+    const ctx = { calls: new Map(), answer: '', workspace };
+    const target = { source: 'git_log' };
+    assert.match(focusText(target, ctx), /^[0-9a-f]{40} T1: greet by name\n[0-9a-f]{40} start\n$/);
+    assert.equal(gradeDeterministic({ type: 'regex', target, pattern: 'T1' }, ctx).ok, true);
+    assert.equal(gradeDeterministic({ type: 'regex', target, pattern: 'T2', match: 'not_contains' }, ctx).ok, true);
+    const empty = mkdtempSync(join(tmpdir(), 'runner-test-'));
+    try {
+      assert.equal(focusText(target, { ...ctx, workspace: empty }), null);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
 test('globPaths matches files and directories without fs.globSync (Node 20)', () => {
   const workspace = mkdtempSync(join(tmpdir(), 'runner-test-'));
   try {

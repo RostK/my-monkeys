@@ -62,6 +62,7 @@ function setup(t, { branch = 'main' } = {}) {
   // The session running the tests may have these set.
   delete env.PR_SELF_REVIEW_GATE;
   delete env.PR_SELF_REVIEW_BASE;
+  delete env.PR_GATE_COMMANDS;
 
   const git = (args, cwd = work) =>
     execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -698,4 +699,145 @@ test('outside a git repository a gated command is allowed', (t) => {
   assert.equal(run.stdout, '');
   const rec = s.record([], { dir: plain });
   assert.equal(rec.status, 1);
+});
+
+// ---- SPEC-04: the project config file (.claude/engineering.json) ----
+
+const writeConfig = (s, config, dir = s.work) =>
+  s.write('.claude/engineering.json', typeof config === 'string' ? config : JSON.stringify(config), dir);
+
+test('SPEC-04 AC-23: review.gatedCommands replaces the list and matches at a command position', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gatedCommands: ['git push', 'glab mr create'] } });
+  for (const command of ['glab mr create --fill', 'git push -u origin x', 'cd app && glab mr create', 'git -C app push']) {
+    assert.equal(s.hook(command).decision, 'deny', command);
+  }
+  for (const command of ['gh pr create', 'gh pr merge 5', 'git pushx', 'echo glab mr create', 'git commit -m "glab mr create later"', 'glab mr createx']) {
+    assert.equal(s.hook(command).decision, 'allow', command);
+  }
+});
+
+test('SPEC-04 AC-23: PR_GATE_COMMANDS wins over the file; a plain value is one command', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gatedCommands: ['glab mr create'] } });
+  const extra = { PR_GATE_COMMANDS: 'gh pr create' };
+  assert.equal(s.hook('gh pr create --fill', { extra }).decision, 'deny');
+  assert.equal(s.hook('glab mr create', { extra }).decision, 'allow');
+  assert.equal(s.hook('git push', { extra: { PR_GATE_COMMANDS: '["git push","glab mr merge"]' } }).decision, 'deny');
+});
+
+test('SPEC-04 EC-5: gatedCommands [] gates nothing', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gatedCommands: [] } });
+  for (const command of ['git push', 'gh pr create', 'gh pr merge 5']) assert.equal(s.hook(command).decision, 'allow', command);
+});
+
+test('SPEC-04 AC-24: review.gate sets the mode; the env var wins over it', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gate: 'ask' } });
+  assert.equal(s.hook('git push').decision, 'ask');
+  writeConfig(s, { version: 1, review: { gate: 'off' } });
+  assert.equal(s.hook('git push').decision, 'allow');
+  assert.equal(s.hook('git push', { mode: 'enforce' }).decision, 'deny');
+  writeConfig(s, { version: 1, review: { gate: 'enforce' } });
+  assert.equal(s.hook('git push').decision, 'deny');
+  assert.equal(s.hook('git push', { mode: 'off' }).decision, 'allow');
+});
+
+test('SPEC-04 AC-24: review.baseBranch "develop" is the base where nothing else resolves', (t) => {
+  const s = setup(t, { branch: 'develop' });
+  s.feature();
+  // Without the key: no main, no origin → "base not found".
+  assert.match(s.hook('git push').reason, /base not found/);
+  writeConfig(s, { version: 1, review: { baseBranch: 'develop' } });
+  assert.match(s.hook('git push').reason, /PR Self-Review required/);
+  const rec = s.record();
+  assert.equal(rec.status, 0, rec.stderr);
+  assert.match(rec.stdout, /base=develop/);
+  assert.equal(s.hook('git push').decision, 'allow');
+});
+
+test('SPEC-04 AC-24: an unresolvable review.baseBranch is named in the reason, even where main exists', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { baseBranch: 'release/9' } });
+  const run = s.hook('git push');
+  assert.equal(run.decision, 'deny');
+  assert.match(run.reason, /base not found/);
+  assert.match(run.reason, /review\.baseBranch in .*engineering\.json is "release\/9"/);
+  assert.equal(s.record().status, 1);
+  assert.equal(existsSync(s.statePath()), false);
+  // The env var wins over the file.
+  assert.match(s.hook('git push', { base: 'main' }).reason, /PR Self-Review required/);
+});
+
+test('SPEC-04 AC-9: a malformed file still honours env, never opens the gate, and says so on stderr', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, '{ "version": 1, "review": { "gate": "off", } ');
+  const withEnv = s.hook('git push', { mode: 'enforce' });
+  assert.equal(withEnv.decision, 'deny');
+  const lines = withEnv.stderr.split(/\r?\n/).filter(Boolean);
+  assert.equal(lines.length, 1, withEnv.stderr);
+  assert.match(lines[0], /engineering\.json/);
+  assert.match(lines[0], /not valid JSON/);
+  // No env: SPEC-03's default, enforce.
+  assert.equal(s.hook('git push').decision, 'deny');
+  assert.equal(s.hook('git push', { mode: 'ask' }).decision, 'ask');
+});
+
+test('SPEC-04 AC-9: a wrong-typed review key falls back alone and is named; other sections stay quiet', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, sdd: { specDir: 7 }, review: { gate: 5, gatedCommands: ['glab mr create'] } });
+  const run = s.hook('glab mr create');
+  assert.equal(run.decision, 'deny'); // gate 5 → enforce; the valid gatedCommands still applies
+  const lines = run.stderr.split(/\r?\n/).filter(Boolean);
+  assert.equal(lines.length, 1, run.stderr);
+  assert.match(lines[0], /review\.gate/);
+  assert.equal(s.hook('git push').decision, 'allow');
+  // A bad version ignores the whole file.
+  writeConfig(s, { version: 2, review: { gate: 'off' } });
+  assert.equal(s.hook('git push').decision, 'deny');
+});
+
+test('SPEC-04 AC-36: a session in a subpackage reads the root file; a package file is ignored with a warning', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gate: 'ask' } });
+  const pkg = join(s.work, 'packages', 'web');
+  writeConfig(s, { version: 1, review: { gate: 'off' } }, pkg);
+  const run = s.hook('git push', { dir: pkg });
+  assert.equal(run.decision, 'ask');
+  assert.match(run.stderr, /packages[\\/]web[\\/]\.claude[\\/]engineering\.json is ignored/);
+});
+
+test('SPEC-04 R-3: a reader that throws fails open to env and the built-in defaults', (t) => {
+  const s = setup(t);
+  s.feature();
+  writeConfig(s, { version: 1, review: { gate: 'off' } });
+  // A copy of the plugin layout whose reader throws on import.
+  const plugin = join(s.root, 'plugin');
+  const hooksDir = join(plugin, 'skills', 'pr-self-review', 'hooks');
+  mkdirSync(hooksDir, { recursive: true });
+  writeFileSync(join(hooksDir, 'pr-gate.mjs'), readFileSync(SCRIPT));
+  mkdirSync(join(plugin, 'scripts'));
+  writeFileSync(join(plugin, 'scripts', 'engineering-config.mjs'), 'throw new Error("reader exploded");\n');
+  const run = (env) =>
+    spawnSync(process.execPath, [join(hooksDir, 'pr-gate.mjs')], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push' } }),
+      cwd: s.root,
+      env: { ...s.env, ...env },
+      encoding: 'utf8',
+    });
+  const denied = run({});
+  assert.equal(denied.status, 0);
+  assert.equal(JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  const off = run({ PR_SELF_REVIEW_GATE: 'off' });
+  assert.equal(off.status, 0);
+  assert.equal(off.stdout, '');
 });

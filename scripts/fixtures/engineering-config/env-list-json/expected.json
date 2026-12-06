@@ -1,0 +1,20 @@
+{
+  "configFile": null,
+  "projectRoot": "<root>",
+  "schemaValid": null,
+  "diagnostics": [],
+  "values": {
+    "sdd.worktrees.setup": [
+      "pnpm install",
+      "pnpm codegen"
+    ],
+    "review.gatedCommands": [
+      "git push",
+      "glab mr create"
+    ]
+  },
+  "source": {
+    "sdd.worktrees.setup": "env",
+    "review.gatedCommands": "env"
+  }
+}

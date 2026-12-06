@@ -19,6 +19,14 @@ graders:
     tool: Agent
     input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
     min: 1
+  # SPEC-04 D-4 / AC-22: implementer.md declares no isolation since 1.4.0; run-plan passes it
+  # at the call site. Without it the unit's edits land in the run's tree, and the insights
+  # Stop hook's nudge replaces the summary the llm grader reads (seen 2026-12-06).
+  - name: dispatched-in-worktree
+    type: tool_used
+    tool: Agent
+    input_match: '"isolation"\s*:\s*"worktree"'
+    min: 1
   - name: loads-typescript-expert
     type: tool_used
     tool: Skill
