@@ -171,10 +171,11 @@ export function emptyRepository(cwd) {
 
 // Reads a judge's reply as one vote. The judge is asked for PASS or FAIL on the first line, but
 // it sometimes writes FAIL, reasons its way to the opposite, and then states PASS on a line of
-// its own. The last verdict that starts a line is the one it stands by, so that one counts. A
-// reply with no verdict at the start of any line is a FAIL.
+// its own, or as "Correction: PASS". The last verdict that starts a line, with or without such a
+// label, is the one it stands by, so that one counts. A reply with no verdict at the start of any
+// line is a FAIL.
 export function verdictOf(reply) {
-  const verdicts = [...String(reply).matchAll(/^[\s*]*(PASS|FAIL)\b/gm)];
+  const verdicts = [...String(reply).matchAll(/^[\s*]*(?:(?:Correction|Verdict|Final verdict|Final answer)\s*:\s*\**\s*)?(PASS|FAIL)\b/gm)];
   return verdicts.length ? verdicts[verdicts.length - 1][1] : 'FAIL';
 }
 

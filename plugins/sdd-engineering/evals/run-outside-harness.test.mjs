@@ -14,6 +14,9 @@ test('verdictOf takes the judge\'s last verdict, and FAIL when it gives none', (
   // The judge starts with FAIL, corrects itself, and states its verdict again (seen 2026-12-04).
   assert.equal(verdictOf('FAIL: it is rated HIGH... however this is a PASS case.\n\nPASS: it reports the bug and rates it HIGH.'), 'PASS');
   assert.equal(verdictOf('PASS: looks right.\n\nFAIL: on a second read the severity is critical.'), 'FAIL');
+  // The correction comes with a label (seen 2026-12-06).
+  assert.equal(verdictOf('FAIL: both rules sit in one unit... wait, that meets condition 1.\n\nCorrection: PASS. One unit covers both rules.'), 'PASS');
+  assert.equal(verdictOf('PASS: fine.\n\nFinal verdict: FAIL'), 'FAIL');
   // A verdict word inside a sentence is not a verdict.
   assert.equal(verdictOf('FAIL: the rubric says PASS only if both hold, and the second does not.'), 'FAIL');
   assert.equal(verdictOf('**PASS**\nBoth conditions hold.'), 'PASS');
