@@ -4,8 +4,9 @@
 - **Date:** 2026-12-03   **Module:** `sdd-engineering` (+ `engineering-paved-path`, `schemas/`, `docs/`, `.github/`)   **Owner:** RostK
 - **Execution mode:** multi-agent, 9 task units across 3 waves, max concurrency 4 (T8 grew to three
   eval cases)
-- **Status:** awaiting plan approval. The spec is approved, and every NC was answered with its
-  recommendation, so the units marked ⚑ stand as written (they now cite D-4…D-8).
+- **Status:** approved by the maintainer, 2026-12-06. D-10 and D-12 were confirmed the same day. The
+  units marked ⚑ stand as written (they cite D-4…D-8). §2a lists what changed on `main` after this
+  plan was written; where §2a and a task unit disagree, §2a wins.
 - **Precondition:** SPEC-03 / its plan has merged. `pr-gate.mjs` is registered as `PreToolUse` and
   reads `PR_SELF_REVIEW_GATE`. T3 edits the same file and must start from that state.
 
@@ -41,6 +42,25 @@ depends on:
 | Root vitest excludes `plugins/**` | `vitest.config.mjs:9-10` | The conformance test (T1) lives in `scripts/` and imports the plugin copies by path. |
 | Hook tests run only via npm scripts that no CI job calls | `package.json:14-15`; `marketplace-validate.yml` has no test step | T7 adds the CI step (AC-32). |
 | `schemas/README.md` describes the directory as vendored-only | `schemas/README.md:1-20` | T1 rewrites the README into two sections (AC-5). |
+
+## 2a. Re-read against `main`, 2026-12-06 (`e1ddd89`)
+
+SPEC-03 shipped as paved-path 2.0.0 and 2.0.1, with `architecture-review` 1.2.0 and `sdd-engineering`
+1.3.0. The precondition holds: `pr-gate.mjs` is registered as `PreToolUse` and reads
+`PR_SELF_REVIEW_GATE`. What differs from the text below:
+
+| Unit | What the plan says | What is true now |
+| --- | --- | --- |
+| T3 | `pr-gate.test.mjs` is new | It exists, with 42 tests, and `test:pr-gate` is in `package.json`. Extend it. |
+| T3 | — | The gate matches at a command position and with git's global options (`git -C <dir> push`). Keep that when `GATED` is built from `review.gatedCommands`. |
+| T5 | — | `pr-self-review` step 3 now requires every routed skill to be loaded, and the report lists files and skills per bucket. `extraSkills` and `routing` (AC-25) must feed those same lines. |
+| T5 | README gets a link only | The README already names the `env` block of `.claude/settings.json` as a place for the gate mode (SPEC-03 A-4, tested 2026-12-06). Say how that relates to `review.gate`: the environment wins over the file. |
+| T6 | line numbers in `run-plan/SKILL.md`, `implementer.md` | `implementer.md` changed (the track default set is mandatory, 1.3.0) and `implementation-planner.md` changed (units are split by size, unreleased). Find the passages by content, not by line. `isolation: worktree` is still at `implementer.md:12`. |
+| T7 | no CI job runs the hook tests | CI already runs `npm test`, `test:hooks` and `test:evals-runner`, and its path filter covers `plugins/**`, `schemas/**` and `scripts/*.test.mjs`. T7 adds `test:config` and `test:telemetry`, and `scripts/lib/**` to the filter. |
+| T8 | — | The eval runner starts the judge in an empty folder and reads the judge's last verdict, including a labelled correction. Case 03's check is now `same-file-rules-not-parallel`. |
+| T9 | paved-path 2.1.0, `sdd-engineering` 1.4.0 | Still right: they follow 2.0.1 and 1.3.0. `sdd-engineering` 1.4.0 also carries the unreleased planner change. |
+| §8 | compare with the baseline PLAN-03 committed | That is `BASELINE-2026-12-04-881c16b.json`. Since then: one `pr-self-review` report line, the onion zod scenario's question and expectation 2, and the renamed case 03 check changed. Compare those only against a fresh run. |
+| M1 | upgrade rehearsal in a real installation | The maintainer is the only user. A headless live test in a scratch repository replaces it: with no config file the defaults hold; with a config file one key from each section takes effect. |
 
 ## 3. Decisions taken
 
