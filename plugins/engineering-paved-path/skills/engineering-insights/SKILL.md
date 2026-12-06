@@ -1,6 +1,6 @@
 ---
 name: engineering-insights
-description: "Captures durable engineering learnings to the touched module's learnings file (LEARNINGS.md by default, configurable). Use at the end of a substantive session (>30 min with a real problem, decision, or discovery) as a wrap-up, or mid-session when something non-obvious surfaces. Re-reads the target file first, then appends actionable-cold notes; never overwrites and never duplicates."
+description: "Captures durable engineering learnings to the touched module's learnings file (LEARNINGS.md by default), or wherever the project's .claude/engineering.json sends them: one project file, the .claude/rules/ topic files, or ADRs for decisions. Use at the end of a substantive session (>30 min with a real problem, decision, or discovery) as a wrap-up, or mid-session when something non-obvious surfaces. Re-reads the target file first, then appends actionable-cold notes; never overwrites and never duplicates."
 ---
 
 # Engineering Insights
@@ -45,12 +45,46 @@ Before doing **any** work, once the user has given their prompt:
 
 This is also the dedup baseline — you cannot avoid duplicating an insight you never read.
 
-## Where to write — routing
+## Where to write — the project's target
+
+Resolve the target first:
+
+```
+node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
+```
+
+It prints JSON. Use `values["insights.target"]` and `values["insights.path"]` (an absolute path
+for every target except `learnings`, where it is a file name). If `diagnostics` holds an
+`error` about an `insights.*` key or about the file as a whole, tell the user (name the key)
+and ask where to write **before writing anything**. With no `.claude/engineering.json` the
+target is `learnings` with `LEARNINGS.md`, exactly as before. Reference: `docs/ENGINEERING-CONFIG.md`
+in the plugin's repository.
+
+| `insights.target` | Where | How |
+|---|---|---|
+| `learnings` (default) | the per-module file named by `insights.path` (default `LEARNINGS.md`; the `INSIGHTS_FILE` env var still overrides it) | the module routing below and the 8-section format |
+| `file` | the one project file at `insights.path` (required) | the 8-section format, in that one file |
+| `rules` | the rule files in `insights.path` (default `.claude/rules`) | append each learning to the existing topic file that best fits, in that file's own style; create `<topic>.md` only when no file fits; never reorder or rewrite existing rules |
+| `adr` | the decision records in `insights.path` (default `docs/adr`) | **decision-type learnings only**: see below |
+
+**`adr`.** Only a decision goes here: a choice made between alternatives, with its reason.
+Write each as **one new numbered record**, following the directory's existing numbering scheme
+and template when there is one (read two existing records first), and otherwise a minimal
+layout: a title, then **Context**, **Decision**, **Consequences**. Never edit an existing record;
+a reversed decision is a new record that says what it supersedes. Learnings that are not
+decisions (a tool quirk, a recurring error) are **not written**: list them in your closing
+summary so the user can place them.
+
+For every target, the read-first, re-read-before-write and never-duplicate rules below apply to
+the target's files (the rules directory, the one file, the existing records) in place of
+`LEARNINGS.md`.
+
+## Routing for the `learnings` target
 
 Write to the learnings file of the **deepest module that owns the changed files** — the
 module a future session working in that area would naturally open. The file is
-`LEARNINGS.md` by default; override the name with the `INSIGHTS_FILE` env var if your
-project already keeps a differently named per-module notes file.
+`LEARNINGS.md` by default; `insights.path` (or the `INSIGHTS_FILE` env var) names a
+differently named per-module notes file.
 
 Walk up from each changed file to the nearest unit of ownership — a package/module
 boundary such as the directory with its own manifest (`package.json`, `pyproject.toml`,
@@ -121,17 +155,21 @@ Before appending, every candidate must pass **all three**:
 When invoked, copy this checklist and work through it:
 
 ```
+- [ ] 0. Resolve the target (Where to write, above); on a config error, ask first
 - [ ] 1. Determine which module(s) the session touched (from the edits / diff)
-- [ ] 2. Re-read each target LEARNINGS.md (dedup + context baseline)
+- [ ] 2. Re-read each target file (the module LEARNINGS.md, the one file, the rule
+         files, or the existing records) — dedup + context baseline
 - [ ] 3. Identify up to 2–5 concrete, non-obvious learnings from the session,
          sweeping each section: What Works / What Doesn't Work / Codebase Patterns /
          Decisions / Tool & Library Notes / Recurring Errors & Fixes / Open Questions
 - [ ] 4. Drop anything already in the file (dedup) and anything that fails the
          substance or anti-banality gate
-- [ ] 5. Append each survivor as a dated, evidence-grounded record under its section
-         (+ a dated Session Notes line) — or write NOTHING if nothing cleared the bar
+- [ ] 5. Write each survivor as the target says: a dated, evidence-grounded record under
+         its section (+ a dated Session Notes line) for learnings / file; an appended
+         rule for rules; a new numbered record per decision for adr — or write NOTHING
+         if nothing cleared the bar
 - [ ] 6. Confirm what was added: report a one-line summary per file (or state that
-         nothing met the bar)
+         nothing met the bar); for adr, also list the non-decision learnings not written
 ```
 
 Default to fewer, higher-signal entries — 2–5 is a ceiling, not a quota. Zero is a

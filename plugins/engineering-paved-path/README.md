@@ -46,6 +46,14 @@ Other plugins reference them the same way — e.g. `sdd-engineering`'s `implemen
 `engineering-insights` is **hook-based**: when enabled it captures insights as work happens, writing to
 a project-local store so that `sdd-engineering`'s planning and retro steps can learn from them.
 
+## Project configuration
+
+A project can commit `.claude/engineering.json` at its repository root to set the push gate's mode,
+base branch and gated commands (for example `glab mr create`), add its own review skills, routing rows
+and critical-rule waivers to `pr-self-review`, and send insights to one file, `.claude/rules/` or ADRs
+instead of per-module `LEARNINGS.md` files. Every key, its default and its environment override are in
+[`docs/ENGINEERING-CONFIG.md`](../../docs/ENGINEERING-CONFIG.md). Without the file nothing changes.
+
 ## Install
 
 ```bash

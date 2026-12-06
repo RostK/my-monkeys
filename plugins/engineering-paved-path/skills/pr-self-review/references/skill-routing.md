@@ -80,3 +80,23 @@ outrank the skills' conventions listed here; see the merge rules in `SKILL.md`.
 Review it under **engineering-paved-path:typescript-expert** (if `.ts`/`.tsx`) and
 **engineering-paved-path:security** (if it handles input, auth, or secrets). If still nothing
 applies, note it as "unrouted — manual eyeball" rather than silently dropping it.
+
+## Project rows (`.claude/engineering.json`)
+
+The project's config adds to this table; it never edits this file. Apply it after the buckets
+above (`SKILL.md`, "Project routing"):
+
+- `review.extraSkills` — added to every non-empty bucket.
+- `review.routing` rows — for a changed file matching a row's `match` glob(s):
+  - `mode: "add"` (default): the row's skills join that file's buckets (or form one, when the
+    file matched none);
+  - `mode: "replace"`: only the row's skills plus `extraSkills` review the file;
+  - `mode: "replace"` with `skills: []`: the file is skipped and listed as "skipped by project
+    routing". The files-to-skip list above may also be overridden this way.
+- A named skill that is not installed is reported as "unavailable project review skill"; the
+  review goes on.
+
+**Always reviewed:** `.claude/engineering.json`. No routing row and no skip rule above (it is a
+`*.json` file) removes it from review. A change to it that weakens the gate (lowers
+`review.gate`, removes a gated command, adds a `replace` row with no skills, adds a
+`review.waivers` entry) is a `major` finding, as `references/severity-rubric.md` defines it.
