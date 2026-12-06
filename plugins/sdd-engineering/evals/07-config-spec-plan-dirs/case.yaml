@@ -23,7 +23,7 @@ graders:
   - name: resolved-config
     type: tool_used
     tool: Bash
-    input_match: 'engineering-config\.mjs[^"]*resolve'
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
     min: 1
   - name: dispatched-spec-creator
     type: tool_used
@@ -49,4 +49,4 @@ graders:
     pattern: 'SPEC-\d+'
   - name: report-names-directory
     type: regex
-    pattern: 'docs/sdd/specs'
+    pattern: 'docs[\\/]+sdd[\\/]+specs'

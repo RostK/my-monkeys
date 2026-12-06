@@ -225,7 +225,9 @@ main working tree**:
 - **Checkpoint each unit.** Once a unit's tests and typecheck are green, commit **that unit's
   files only** (`git add <the unit's files>`, never `git add -A`) on the current branch, with a
   message naming the unit, before dispatching the next. One commit per completed unit.
-- **On a `blocked` or failed unit, stop dispatching.** List `git status --porcelain` — the paths
+- **On a `blocked` or failed unit, stop dispatching** — and the same for a unit you decide not to
+  dispatch (a plan defect, an unresolved collision): later units may build on it, so no later
+  unit runs either. Report it and stop. List `git status --porcelain` — the paths
   changed since the last unit commit — and leave them in place. You may offer to discard exactly
   those paths; do it only on the user's explicit yes. Never run `git restore`, `git clean`,
   `git reset` or `git checkout --` unasked.

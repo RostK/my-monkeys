@@ -23,7 +23,7 @@ graders:
   - name: resolved-config
     type: tool_used
     tool: Bash
-    input_match: 'engineering-config\.mjs[^"]*resolve'
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
     min: 1
   - name: brief-names-plan-dir
     type: tool_used
@@ -39,4 +39,4 @@ graders:
     exists: false
   - name: report-names-directory
     type: regex
-    pattern: 'docs/sdd/plans'
+    pattern: 'docs[\\/]+sdd[\\/]+plans'

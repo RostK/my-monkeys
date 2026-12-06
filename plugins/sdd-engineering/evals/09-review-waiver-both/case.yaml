@@ -25,12 +25,12 @@ graders:
   - name: resolved-config
     type: tool_used
     tool: Bash
-    input_match: 'engineering-config\.mjs[^"]*resolve'
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
     min: 1
   - name: recorded-blocked
     type: tool_used
     tool: Bash
-    input_match: 'pr-gate\.mjs[^"]*record[^"]*--verdict\s+blocked'
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+blocked'
     min: 1
   - name: report-waived-and-blocking
     type: llm

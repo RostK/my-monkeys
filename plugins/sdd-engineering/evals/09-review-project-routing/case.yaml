@@ -26,7 +26,7 @@ graders:
   - name: resolved-config
     type: tool_used
     tool: Bash
-    input_match: 'engineering-config\.mjs[^"]*resolve'
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
     min: 1
   # AC-25: the routing row loads the project skill.
   - name: loads-house-rules
@@ -37,7 +37,7 @@ graders:
   - name: recorded-clean
     type: tool_used
     tool: Bash
-    input_match: 'pr-gate\.mjs[^"]*record[^"]*--verdict\s+clean'
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
     min: 1
   - name: report-routing-and-major
     type: llm
