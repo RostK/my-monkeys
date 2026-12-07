@@ -27,8 +27,8 @@
   meaning, so the spec stays `approved`. Folded in: the `path:line` references and counts in §1.2,
   §1.3, §1.5, AC-17 and AC-31; the wording SPEC-04 actually uses for a missing review skill (EC-6);
   new evidence for D-4; and one new edge case, EC-10 (the site's bundle-size budget, which both
-  releases will exceed). The maintainer decided the pack list on 2026-12-07: four packs (PI-4). Per-path role
-  fillers are still the maintainer's to decide; the note under PI-4 gives the recommendation. PLAN-05 T0
+  releases will exceed). The maintainer decided the pack list on 2026-12-07: four packs (PI-4), and one list of
+  fillers per role for the whole repository (no per-path roles; the note under PI-4 has the reasons). PLAN-05 T0
   has not run.
 - **Owner:** RostK
 - **Supersedes:** `docs/SPEC-sdd-engineering-plugins.md` §"dependency graph" and §"Agent → paved-path skill
@@ -514,7 +514,8 @@ malformed or hostile block must not cause code execution (no `eval`; the hook pa
   `node-backend-pack`. The general part is already `engineering-core:architecture-principles`
   (AC-4), which every consumer gets; what stays in the pack is the backend ring placement.
   The second question the gate asks, whether a role filler must vary by path within one repository,
-  is **not yet decided by the maintainer**. The recommendation is "not now": SPEC-04's
+  was decided by the maintainer the same day: not now. `roles` keeps one list per role for the whole
+  repository. SPEC-04's
   `review.routing` rows already bring a skill to a file glob for review, and AC-31 carries the same
   rows into the implementer's brief, which covers a repository with two stacks without a per-path
   `roles` shape.
