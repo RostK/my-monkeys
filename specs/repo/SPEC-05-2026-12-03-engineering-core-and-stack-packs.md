@@ -4,7 +4,7 @@
 - **Module:** `repo` (cross-cutting: `plugins/engineering-paved-path`, `plugins/sdd-engineering`,
   `plugins/architecture-review`, four new plugins, `.claude-plugin/marketplace.json`, `site/data`, `docs/`)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1 … NC-4 resolved 2026-12-03; NC-1's remaining check is PLAN-05 T0)
+- **Status:** implemented by PLAN-05 (R1 merged 2026-12-07; R2, the cut-over, in its own pull request). NC-1 … NC-4 resolved 2026-12-03; T0 ran 2026-12-07 (D-4).
 - **Revised:** 2026-12-03, after review. Role resolution now happens once, on the main thread, through
   a script (AC-29; AC-16 and D-4 rewritten to match SPEC-04 AC-13). Added AC-30 (no cross-pack skill
   IDs in core or packs), AC-31 (unit briefs carry routed skills), EC-9 and an uninstall note in the

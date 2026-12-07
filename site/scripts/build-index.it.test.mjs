@@ -35,12 +35,12 @@ function runBuildIndex() {
 }
 
 describe("build-index.mjs (integration)", () => {
-  it("exits 0, writes catalog.json, and attaches keywords to all 50 artifacts", () => {
+  it("exits 0, writes catalog.json, and attaches keywords to all 37 artifacts", () => {
     const result = runBuildIndex();
     expect(result.status).toBe(0);
 
     const catalog = JSON.parse(readFileSync(CATALOG_PATH, "utf8"));
-    expect(catalog.artifacts.length).toBe(50);
+    expect(catalog.artifacts.length).toBe(37);
     for (const artifact of catalog.artifacts) {
       expect(Array.isArray(artifact.keywords)).toBe(true);
       expect(artifact.keywords.length).toBeGreaterThan(0);
@@ -55,20 +55,24 @@ describe("build-index.mjs (integration)", () => {
     const stats = { plugins: 0, skills: 0, agents: 0, commands: 0 };
     const plural = { plugin: "plugins", skill: "skills", agent: "agents", command: "commands" };
     for (const a of catalog.artifacts) stats[plural[a.type]]++;
-    expect(stats).toEqual({ plugins: 9, skills: 34, agents: 6, commands: 1 });
+    expect(stats).toEqual({ plugins: 9, skills: 21, agents: 6, commands: 1 });
 
     const allTags = [...new Set(catalog.artifacts.flatMap((a) => a.tags))].sort();
     expect(allTags).toEqual([
       "architecture",
       "backend",
+      "bundle",
       "check",
       "citations",
       "contracts",
+      "convention-packs",
       "conventions",
       "creator",
+      "deprecated",
       "design",
       "drizzle",
       "engineering",
+      "engineering-core",
       "examples",
       "expert",
       "fastify",

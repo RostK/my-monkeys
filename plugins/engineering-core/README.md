@@ -7,9 +7,9 @@ leaves the machine, a security review method, architecture principles, insights 
 It has no dependencies and names no framework. Everything about a particular stack lives in a
 **convention pack** installed beside it.
 
-> **New in this marketplace.** `engineering-paved-path` remains the default base for
-> `sdd-engineering` and `architecture-review` until its 3.0 release. Install `engineering-core`
-> and the packs to try the new layout in a project of your own.
+> `sdd-engineering` 2.x and `architecture-review` 2.x build on `engineering-core` and load the
+> stack skills by role from the packs you install. `engineering-paved-path` 3.0.0 is a deprecated
+> bundle that installs core and the four packs; see its `MIGRATION-3.0.md`.
 
 > **Do not enable it next to `engineering-paved-path` 2.x.** Both plugins ship `pr-self-review`,
 > `security` and `engineering-insights`, so the skills are duplicated, and both register the

@@ -1,7 +1,7 @@
 # Project config: `.claude/engineering.json`
 
-This is the normative reference for the project config file read by the `sdd-engineering`,
-`engineering-core` and `engineering-paved-path` plugins (SPEC-04; `packs`, `roles` and
+This is the normative reference for the project config file read by the `sdd-engineering`
+and `engineering-core` plugins (SPEC-04; `packs`, `roles` and
 `review.critical` are SPEC-05's). A team commits one file, and every teammate's session
 uses it. One machine can override any key through an environment variable without editing the file.
 
@@ -150,8 +150,8 @@ defaults turn on.
 node <plugin root>/scripts/engineering-config.mjs resolve [--project <dir>]
 ```
 
-`<plugin root>` is the installed `sdd-engineering`, `engineering-core` or `engineering-paved-path`
-plugin. The command
+`<plugin root>` is the installed `sdd-engineering` or `engineering-core`
+plugin (`engineering-paved-path` 2.x also carried a copy; 3.0.0 ships none). The command
 prints every key's effective value, its source (`env`, `file` or `default`), the file it read, any
 file it ignored, the reader's `readerVersion`, and `diagnostics` (each with a `level` of `error`,
 `warning` or `info`). Its exit code is always 0. Skills run the same command through
@@ -258,5 +258,6 @@ core defaults, then each active pack in `packs` order, then this file.
 `review.routing` rows keep the meaning above: pack rows are applied first, and a project row with
 `mode: "replace"` overrides every pack row for the files it matches.
 
-The `engineering-paved-path` 2.x and `sdd-engineering` 1.x plugins carry the same reader and print
-these keys, but do not act on them: they use paved-path's own skills.
+`sdd-engineering` 2.x and `architecture-review` 2.x act on them through `engineering-core`: the
+orchestrating skills resolve once and pass the role map to every agent. The older
+`engineering-paved-path` 2.x and `sdd-engineering` 1.x print these keys but do not act on them.

@@ -7,22 +7,26 @@ import { DATA, ALL_TAGS, TYPE_COUNTS, PLUGIN_COUNTS } from "./data.js";
 // the real values out of the generated src/catalog.json, then updating this file by
 // hand — do not blindly accept a failing run.
 describe("data.js facet baseline (AC-13)", () => {
-  it("loads exactly 50 artifacts from the generated catalog", () => {
-    expect(DATA.length).toBe(50);
+  it("loads exactly 37 artifacts from the generated catalog", () => {
+    expect(DATA.length).toBe(37);
   });
 
   it("derives the exact ALL_TAGS facet", () => {
     expect(ALL_TAGS).toEqual([
       "architecture",
       "backend",
+      "bundle",
       "check",
       "citations",
       "contracts",
+      "convention-packs",
       "conventions",
       "creator",
+      "deprecated",
       "design",
       "drizzle",
       "engineering",
+      "engineering-core",
       "examples",
       "expert",
       "fastify",
@@ -77,7 +81,7 @@ describe("data.js facet baseline (AC-13)", () => {
   it("derives the exact TYPE_COUNTS facet", () => {
     expect(TYPE_COUNTS).toEqual({
       plugin: 9,
-      skill: 34,
+      skill: 21,
       agent: 6,
       command: 1,
     });
@@ -85,7 +89,7 @@ describe("data.js facet baseline (AC-13)", () => {
 
   it("derives the exact PLUGIN_COUNTS facet", () => {
     expect(PLUGIN_COUNTS).toEqual({
-      "engineering-paved-path": 14,
+      "engineering-paved-path": 1,
       "research-tools": 2,
       "architecture-review": 3,
       "sdd-engineering": 10,

@@ -33,15 +33,16 @@ routed skill with the Skill tool, and list the ones you loaded in the report.
   retry the command.
 
 **Project config.** The gate and this skill read `.claude/engineering.json` at the repository
-root (reference: `docs/ENGINEERING-CONFIG.md` in the plugin's repository). Each key has an
-environment override, and the environment wins over the file:
+root (reference: `docs/ENGINEERING-CONFIG.md` in the plugin's repository). Where a key has an
+environment override, the environment wins over the file:
 
 | Key | Env override | Default |
 |---|---|---|
 | `review.gate` | `PR_SELF_REVIEW_GATE` | `enforce` |
 | `review.baseBranch` | `PR_SELF_REVIEW_BASE` | `main`, then `origin/main`, then the remote's default branch |
 | `review.gatedCommands` | `PR_GATE_COMMANDS` | `git push`, `gh pr create`, `gh pr merge` |
-| `review.extraSkills`, `review.routing`, `review.waivers` | none | empty |
+| `review.extraSkills`, `review.routing`, `review.waivers`, `review.critical` | none | empty |
+| `packs`, `roles` | none | unset (every installed pack, alphabetically), no override |
 
 The gate has three modes:
 

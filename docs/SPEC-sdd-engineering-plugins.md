@@ -1,5 +1,12 @@
 # Spec: SDD Engineering plugin suite
 
+> **Superseded in part by [SPEC-05](../specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md)**
+> (2026-12-07). The dependency graph (§2), the agent → skill preload map (§3) and §4.2 describe
+> `engineering-paved-path` 2.x as the skill base. Since paved-path 3.0.0, `sdd-engineering` and
+> `architecture-review` depend on `engineering-core`, agents preload only core skills and load
+> stack skills by role from convention packs, and paved-path is a deprecated bundle. The rest of
+> this document still holds.
+
 Design for a set of Claude Code plugins published from the `my-monkeys` marketplace,
 extracted and generalized from the [`RostK/dev-digest`](https://github.com/RostK/dev-digest)
 `.claude/` toolkit. The suite centers on **Spec-Driven Development (SDD) Engineering** and
@@ -31,6 +38,8 @@ its reusable dependencies.
 ---
 
 ## 2. Plugin catalog & dependency graph
+
+> Superseded by SPEC-05 (see the banner at the top): this section shows the 2.x graph.
 
 Four marketplace entries. Arrows = `dependencies` in `plugin.json`.
 
@@ -106,6 +115,9 @@ opinionated to the React/Next/Fastify/Drizzle/Postgres stack). **Truly optional,
 (no agent preloads them): `mermaid-diagram`, `dependencies-checker`.
 
 ### Agent → paved-path skill preload map
+
+> Superseded by SPEC-05 AC-16, AC-17 (see the banner at the top): agents preload `engineering-core`
+> skills only and take stack skills from the role map.
 
 An agent cannot preload a skill that is not installed, so the agents' preloads determine both the
 minimum skill set `engineering-paved-path` must ship **and** which plugins must depend on it:

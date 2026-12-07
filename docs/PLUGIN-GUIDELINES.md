@@ -64,8 +64,8 @@ directly under the folder, no per-item subfolder).
 
 A skill's `description` frontmatter field is the **only** signal Claude uses to decide whether to
 invoke that skill — write it as a triggering spec, not a summary. Follow the pattern already used
-throughout this marketplace's own skills (e.g. `plugins/engineering-paved-path/skills/zod/SKILL.md`,
-`plugins/engineering-paved-path/skills/react-best-practices/SKILL.md`):
+throughout this marketplace's own skills (e.g. `plugins/zod-pack/skills/zod/SKILL.md`,
+`plugins/react-next-pack/skills/react-best-practices/SKILL.md`):
 
 1. **State what it does** in one clause up front.
 2. **State when to use it**, with concrete trigger phrases/scenarios ("Use when defining
@@ -90,9 +90,11 @@ only plugins present in `.claude-plugin/marketplace.json`, with a range satisfie
 current version.** The real dependency edges in this marketplace today
 (`.claude-plugin/marketplace.json`) satisfy that rule:
 
-- `architecture-review` depends on `engineering-paved-path` (`^2.0.0`).
-- `sdd-engineering` depends on `engineering-paved-path` (`^2.1.0`), `research-tools` (`^1.0.0`), and
-  `architecture-review` (`^1.0.0`).
+- `architecture-review` depends on `engineering-core` (`^1.0.0`).
+- `sdd-engineering` depends on `engineering-core` (`^1.0.0`), `research-tools` (`^1.0.0`), and
+  `architecture-review` (`^2.0.0`).
+- `engineering-paved-path` (deprecated bundle, 3.0.0) depends on `engineering-core` and the four
+  packs (`^1.0.0` each).
 - `typescript-pack`, `zod-pack`, `react-next-pack` and `node-backend-pack` each depend on
   `engineering-core` (`^1.0.0`), and on nothing else. `engineering-core` has no dependencies.
 

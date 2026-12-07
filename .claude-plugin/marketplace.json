@@ -9,8 +9,15 @@
     {
       "name": "engineering-paved-path",
       "source": "./plugins/engineering-paved-path",
-      "version": "2.1.1",
-      "description": "Reusable engineering skills: React, Next.js, Fastify, architecture, testing, security, TypeScript, Zod, Drizzle, PostgreSQL, insights."
+      "version": "3.0.0",
+      "description": "Deprecated bundle: installs engineering-core and the four convention packs. Ships no skills; see MIGRATION-3.0.md.",
+      "dependencies": [
+        { "name": "engineering-core", "version": "^1.0.0" },
+        { "name": "typescript-pack", "version": "^1.0.0" },
+        { "name": "zod-pack", "version": "^1.0.0" },
+        { "name": "react-next-pack", "version": "^1.0.0" },
+        { "name": "node-backend-pack", "version": "^1.0.0" }
+      ]
     },
     {
       "name": "engineering-core",
@@ -63,21 +70,21 @@
     {
       "name": "architecture-review",
       "source": "./plugins/architecture-review",
-      "version": "1.2.0",
+      "version": "2.0.0",
       "description": "Generalized architecture-reviewer agent for structural / topology reviews, plus a /version-check command.",
       "dependencies": [
-        { "name": "engineering-paved-path", "version": "^2.0.0" }
+        { "name": "engineering-core", "version": "^1.0.0" }
       ]
     },
     {
       "name": "sdd-engineering",
       "source": "./plugins/sdd-engineering",
-      "version": "1.4.1",
+      "version": "2.0.0",
       "description": "Spec-Driven Development engineering workflow: spec to plan to implement to verify to retro.",
       "dependencies": [
-        { "name": "engineering-paved-path", "version": "^2.1.0" },
+        { "name": "engineering-core", "version": "^1.0.0" },
         { "name": "research-tools", "version": "^1.0.0" },
-        { "name": "architecture-review", "version": "^1.0.0" }
+        { "name": "architecture-review", "version": "^2.0.0" }
       ]
     }
   ]

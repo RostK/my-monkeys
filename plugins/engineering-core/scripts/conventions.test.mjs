@@ -49,6 +49,24 @@ test("AC-2: skills are distributed as the spec's table says", () => {
   assert.deepEqual(skillsOf("node-backend-pack"), ["conventions", "drizzle-orm-patterns", "fastify-best-practices", "onion-architecture", "postgresql-table-design", "security-examples"]);
 });
 
+test("AC-2 (as of paved-path 3.0.0): no skill name is in two plugins, except each pack's own registry and examples", () => {
+  // `conventions` (one per pack) and `security-examples` (one per stack) are per-pack by the table.
+  const PER_PACK = new Set(["conventions", "security-examples"]);
+  const owners = new Map();
+  for (const plugin of readdirSync(PLUGINS, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+    const dir = join(PLUGINS, plugin, "skills");
+    if (!existsSync(dir)) continue;
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      if (!d.isDirectory() || !existsSync(join(dir, d.name, "SKILL.md")) || PER_PACK.has(d.name)) continue;
+      owners.set(d.name, [...(owners.get(d.name) ?? []), plugin]);
+    }
+  }
+  const dupes = [...owners].filter(([, list]) => list.length > 1).map(([name, list]) => `${name}: ${list.join(", ")}`);
+  assert.deepEqual(dupes, []);
+  // AC-20: the 3.0.0 bundle ships no skills, hooks or scripts.
+  for (const sub of ["skills", "hooks", "scripts"]) assert.ok(!existsSync(join(PLUGINS, "engineering-paved-path", sub)), sub);
+});
+
 test("AC-5: core security holds no per-stack example file; each pack's security-examples points back to the core method", () => {
   assert.ok(!existsSync(join(PLUGINS, "engineering-core", "skills", "security", "examples")));
   for (const pack of ["react-next-pack", "node-backend-pack"]) {
