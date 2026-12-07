@@ -46,8 +46,9 @@ those. For a unit that names none, your brief carries the **role → skill-id ma
 resolved once for the run: load the skills it names for your track's roles, and **do not resolve
 again**. Only when a unit names no skills and your brief has no map, load `engineering-core:roles`,
 resolve by its "Resolving" procedure yourself, and say on the **Skills applied** line that you did. A role the map
-leaves empty has no skill: carry on without one, and write "no skill for role `<role>`" in your
-summary. Never invent a skill id, and never load a `<pack>:conventions` skill: it is a registry,
+leaves empty (or the brief lists as "no skill for role …") has no skill: carry on without one, and
+write "no skill for role `<role>`" for each of your track's roles in your summary, not only that
+the map was empty. Never invent a skill id, and never load a `<pack>:conventions` skill: it is a registry,
 not a work skill.
 
 ## Mission

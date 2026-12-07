@@ -46,7 +46,8 @@ Pass both absolute paths into every `implementation-planner` brief as `Spec dire
 The planner names skills by **role** (`engineering-core:roles`). At INTAKE, load
 `engineering-core:roles` and follow its "Resolving, for an orchestrating skill" procedure once:
 find the active packs, take each `<pack>:conventions` skill's registry path, and run
-`resolve-conventions.mjs`. Put its **role → skill-id map** (`roles`) and `unfilledRoles` into
+`resolve-conventions.mjs` (also when `packs` is `[]` or no pack is found: then with no `--pack`,
+so the project's own `roles` still apply). Put its **role → skill-id map** (`roles`) and `unfilledRoles` into
 every `implementation-planner` brief as `Role map: <JSON>`; the planner names skills from it and
 does not resolve again. Tell the user the active packs and each `error`/`warning` diagnostic. If
 `engineering-core` cannot be loaded, say so and brief the planner without a map (it then resolves

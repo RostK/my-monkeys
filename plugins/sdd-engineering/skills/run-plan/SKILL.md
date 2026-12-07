@@ -135,9 +135,11 @@ spend. The ratios between them hold.)*
    `<pack>:conventions` skill's registry path, and run `resolve-conventions.mjs` **once**, with a
    `--file` argument for every file the plan's task units name. Keep from its JSON the
    **role → skill-id map** (`roles`), `unfilledRoles`, and `files` (per file, the skills the
-   effective routing assigns). Agents never resolve again: every brief carries the map (step 4).
-   Report the active packs, each `error`/`warning` diagnostic and the unfilled roles the plan's
-   tracks use, in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
+   effective routing assigns). Run it **even when `packs` is `[]` or no pack is found** (then with
+   no `--pack`): the project's own `roles`, `review.routing` and `review.critical` still apply, and
+   the map still says which roles are unfilled. Agents never resolve again: every brief carries the
+   map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
+   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,
    skills, DoD, known pitfalls), the **parallelization graph**, the **acceptance criteria**
    (`AC-N` + `Verify:` hints), and the **non-functional** requirements. Keep this structure; each
@@ -152,7 +154,8 @@ spend. The ratios between them hold.)*
    `blocked`.)
 4. **Context pack** — write one short **brief per task unit** (one shared pack is enough for a
    small plan) holding exactly: the unit's plan excerpt verbatim (files, DoD, named skills,
-   pitfalls, its `AC`s); the **role → skill-id map** from step 1, with its unfilled roles;
+   pitfalls, its `AC`s); the **role → skill-id map** from step 1, with each unfilled role the unit's track uses written
+   "no skill for role `<role>`" (the implementer repeats that line in its summary);
    **added skills**: every skill the resolver's `files` assigns to the unit's files and every
    `review.extraSkills` entry, minus any the unit already names, each marked **[name-only]** (named
    for the unit; the implementer loads it when its work touches that concern), so a skill that will
@@ -175,7 +178,7 @@ spend. The ratios between them hold.)*
    git-ignoring its `ledger.jsonl` and `.ledger-state/`) so BUILD onward is captured. Their call;
    do not create it unasked.
 6. State in one line: plan path, number of task units, waves, drift hits, telemetry on/off,
-   active packs (and unfilled roles the plan uses),
+   active packs (or "none") and each "no skill for role `<role>`" the plan's tracks hit,
    **worktree mode and the setup commands** (or "no setup"), the setup hint when it applies, the
    starting commit in sequential mode, and that spec/plan were done separately. Then begin.
 
@@ -195,7 +198,9 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
   concurrent** workers.
 - Give each worker **only its unit's brief** (Phase 0 step 4: files, DoD, named skills, the role
   map and added skills, quoted pitfalls, relevant learnings, collisions), and say that the brief's learnings excerpt stands in
-  for reading the project's learnings file itself.
+  for reading the project's learnings file itself. Pass the brief **as the Agent call's prompt**,
+  not as a path to a file you wrote: a brief in a shared temp location can be overwritten by
+  another run, and the call itself is then the record of what the worker was told.
 - Each runs in its own worktree (`isolation: "worktree"` on the call), touches only its named
   files, and greens its tests + typecheck (the hard gate — this is the test bar).
 - **Setup — step 0, after the sync.** When `sdd.worktrees.setup` is non-empty, the brief's step 0

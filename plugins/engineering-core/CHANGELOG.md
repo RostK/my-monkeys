@@ -4,6 +4,17 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-07
+
+### Fixed
+- `roles`, "Resolving": the resolver runs even when `packs` is `[]` or no pack is found, so
+  the project's own `roles`, `review.routing` and `review.critical` still apply; an unfilled
+  role is reported as "no skill for role `<role>`".
+- `roles`, registry format: a routing row names a role, not the pack's own skill, wherever that
+  skill fills one of the pack's roles, so a role override carries through routing. The example
+  registry follows it.
+- `pr-self-review`: the config table lists `review.critical`, `packs` and `roles`.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

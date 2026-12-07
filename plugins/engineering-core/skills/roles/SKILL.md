@@ -168,7 +168,8 @@ agents). The merge is done by a script, never by hand.
      [--file <changed file> ...]
    ```
 
-   With no pack installed, run it with no `--pack`. Its exit code is always 0. It prints JSON:
+   With no pack installed, or `packs: []`, still run it, with no `--pack`: the project's own
+   `roles`, `review.routing` and `review.critical` apply without any pack. Its exit code is always 0. It prints JSON:
 
    | Field | Content |
    |---|---|
@@ -183,7 +184,7 @@ agents). The merge is done by a script, never by hand.
 
 4. **Report.** Name the active packs (and that they were discovered, when `packs` is not set),
    every diagnostic of level `error` or `warning`, and each unfilled role that the work at hand
-   would have used.
+   would have used, written "no skill for role `<role>`".
 5. **Pass it on.** Put the role → skill-id map (and, for a review, the critical list) into every
    agent brief. An agent that is given a map loads the named skills with the Skill tool and
    **does not resolve again**. An agent called without a map resolves by this same procedure

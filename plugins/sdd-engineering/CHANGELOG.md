@@ -6,6 +6,12 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 
 ## [2.0.0] - 2026-12-07
 
+### Fixed (before release)
+- `run-plan` and `plan-implementation` run the conventions resolver even when `packs` is
+  `[]`, and `run-plan` names each unfilled role the plan's tracks use as "no skill for role
+  `<role>`" in its intake line and in the brief; the implementer repeats it per role.
+- `run-plan` passes each brief as the Agent call's prompt, not as a path to a temp file.
+
 ### Changed (breaking)
 - Depends on `engineering-core` `^1.0.0` instead of `engineering-paved-path` (SPEC-05 AC-19), and
   on `architecture-review` `^2.0.0`. Stack skills now come from convention packs you install;
