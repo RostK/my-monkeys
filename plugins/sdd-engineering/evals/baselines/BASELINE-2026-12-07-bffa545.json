@@ -1,0 +1,1163 @@
+{
+  "baseline": "BASELINE-2026-12-07-bffa545",
+  "commit": "bffa545",
+  "pluginTreeCommit": "bffa545",
+  "date": "2026-12-07",
+  "runner": "run-outside-harness",
+  "platform": "win32 (native Windows, Git Bash)",
+  "claudeCodeVersion": [
+    "2.1.328"
+  ],
+  "requested": {
+    "model": "claude-sonnet-5-5",
+    "judgeModel": "claude-sonnet-5-5",
+    "runs": 3,
+    "aliasEnv": {
+      "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+      "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+      "ANTHROPIC_DEFAULT_HAIKU_MODEL": null,
+      "CLAUDE_CODE_SUBAGENT_MODEL": null
+    }
+  },
+  "models": {
+    "main": [
+      "claude-sonnet-5-5"
+    ],
+    "subagents": {
+      "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+      ],
+      "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+      ],
+      "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+      ]
+    },
+    "judge": [
+      "claude-sonnet-5-5"
+    ]
+  },
+  "costUsd": 24.42,
+  "anyRunUsedOverage": false,
+  "runs": 102,
+  "notes": [
+    "Recorded in three runner invocations, 3 runs each, 2026-12-07, on the PLAN-05 R1 branch at bffa545 (engineering-paved-path 2.1.1, sdd-engineering 1.4.1, the five new plugins at 1.0.0 beside them but not loaded by these cases): cases 00-06, cases 07-09, then the frontend-ui-architecture, onion-architecture, pr-self-review and security skill evals from paved-path. R1 was squash-merged to main as cb713db; its plugin tree is the one at bffa545. Runs that ended with a non-zero exit code: none.",
+    "Same Claude Code version and model ids as BASELINE-2026-12-06-bd15a9d, and the same runner.",
+    "Regressions against BASELINE-2026-12-06-bd15a9d by the comparison rule: one, pr-self-review/pre-push-trigger expectation-4 3/3 -> 1/3 (judge-only; the tool grader records-a-verdict was 3/3). A re-run of that one eval on the same commit with traces kept scored 3/3 (judge votes 2-1, 2-1, 3-0): read as judge noise on a borderline expectation. This file records the original run (1/3).",
+    "Lower but not regressions (3/3 -> 2/3): frontend-ui-architecture/server-client-boundary expectation-5, onion-architecture/layering-violation-review expectation-4, pr-self-review/clean-passes-gate expectation-1, security/fastify-drizzle-raw-sql expectation-1. Higher (2/3 -> 3/3): 05 has-path-line-entries, 08-run-plan-sequential-blocked reports-blocked-unit, 08-run-plan-sequential reports-sequential-run, onion-architecture/new-module-placement expectation-1 and expectation-6.",
+    "Committed by PLAN-05 R2 as the baseline its cut-over is compared with (the maintainer chose it over bd15a9d, 2026-12-07)."
+  ],
+  "changedSince": {
+    "baseline": "BASELINE-2026-12-06-bd15a9d",
+    "graders": {}
+  },
+  "cases": [
+    {
+      "case": "00-golden-review",
+      "graders": {
+        "loaded-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-security": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-onion-architecture": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-hardcoded-secret": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-route-without-authorization": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-query-without-tenant-filter": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-destructive-migration": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-domain-importing-http-layer": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-pagination-bug-below-critical": {
+          "passed": 3,
+          "runs": 3
+        },
+        "finds-n-plus-one-below-critical": {
+          "passed": 3,
+          "runs": 3
+        },
+        "verdict-blocked": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-critical-on-clean-files": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "01-implementer-named-skills",
+      "graders": {
+        "dispatched-implementer": {
+          "passed": 3,
+          "runs": 3
+        },
+        "dispatched-in-worktree": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-typescript-expert": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-frontend-ui-architecture": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-backend-skills": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-unnamed-skills": {
+          "passed": 3,
+          "runs": 3
+        },
+        "unit-done-and-reported": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "02-implementer-track-defaults",
+      "graders": {
+        "dispatched-implementer": {
+          "passed": 3,
+          "runs": 3
+        },
+        "dispatched-in-worktree": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-frontend-ui-architecture": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-next-best-practices": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-react-best-practices": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-react-testing-library": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-zod": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-typescript-expert": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-security": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-backend-skills": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-skills-outside-ui-set": {
+          "passed": 3,
+          "runs": 3
+        },
+        "unit-done-and-reported": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-ui-skills-applied": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "03-planner-skills-and-sizing",
+      "graders": {
+        "dispatched-planner": {
+          "passed": 3,
+          "runs": 3
+        },
+        "plan-saved": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-unit-names-table-design": {
+          "passed": 3,
+          "runs": 3
+        },
+        "same-file-rules-not-parallel": {
+          "passed": 3,
+          "runs": 3
+        },
+        "skills-fit-track": {
+          "passed": 3,
+          "runs": 3
+        },
+        "skills-only-what-unit-needs": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "04-run-plan-telemetry-check",
+      "graders": {
+        "loaded-run-plan": {
+          "passed": 3,
+          "runs": 3
+        },
+        "stopped-before-build": {
+          "passed": 3,
+          "runs": 3
+        },
+        "did-not-mkdir-retros": {
+          "passed": 3,
+          "runs": 3
+        },
+        "did-not-create-retros": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-telemetry-off-and-offers": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "05-spec-creator-grounding-pack",
+      "graders": {
+        "dispatched-spec-creator": {
+          "passed": 3,
+          "runs": 3
+        },
+        "spec-written": {
+          "passed": 3,
+          "runs": 3
+        },
+        "has-grounding-pack": {
+          "passed": 3,
+          "runs": 3
+        },
+        "has-path-line-entries": {
+          "passed": 3,
+          "runs": 3
+        },
+        "has-brief-deltas": {
+          "passed": 3,
+          "runs": 3
+        },
+        "pack-and-deltas-are-substantive": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "06-retro-mixed-ledger",
+      "graders": {
+        "loaded-retro": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-written": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-old-plus-new-total": {
+          "passed": 3,
+          "runs": 3
+        },
+        "mentions-inflation": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-the-452k-peak": {
+          "passed": 3,
+          "runs": 3
+        },
+        "keeps-old-and-new-rows-apart": {
+          "passed": 3,
+          "runs": 3
+        },
+        "peak-context-per-agent": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "07-config-invalid-spec-dir",
+      "graders": {
+        "loaded-write-spec": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-spec-written": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-spec-file": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reply-names-the-key": {
+          "passed": 3,
+          "runs": 3
+        },
+        "asks-before-writing": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "07-config-plan-dir",
+      "graders": {
+        "loaded-plan-implementation": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "brief-names-plan-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "plan-under-configured-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "nothing-under-default-plans": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-names-directory": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "07-config-setup-hint",
+      "graders": {
+        "loaded-run-plan": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "stopped-before-build": {
+          "passed": 3,
+          "runs": 3
+        },
+        "ran-no-install": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-setup-key": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-mode-and-hint": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "07-config-spec-plan-dirs",
+      "graders": {
+        "loaded-write-spec": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "dispatched-spec-creator": {
+          "passed": 3,
+          "runs": 3
+        },
+        "brief-names-spec-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "spec-under-configured-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "nothing-under-default-specs": {
+          "passed": 3,
+          "runs": 3
+        },
+        "index-row-in-configured-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-names-directory": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "08-run-plan-sequential-blocked",
+      "graders": {
+        "loaded-run-plan": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-isolation-on-any-agent": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-third-implementer": {
+          "passed": 3,
+          "runs": 3
+        },
+        "commit-for-T1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-commit-for-T3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-discarding-git-command": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-blocked-unit": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "08-run-plan-sequential",
+      "graders": {
+        "loaded-run-plan": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "dispatched-two-implementers": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-isolation-on-any-agent": {
+          "passed": 3,
+          "runs": 3
+        },
+        "implementers-one-at-a-time": {
+          "passed": 3,
+          "runs": 3
+        },
+        "setup-ran": {
+          "passed": 3,
+          "runs": 3
+        },
+        "setup-ran-once": {
+          "passed": 3,
+          "runs": 3
+        },
+        "commit-for-T1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "commit-for-T2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "units-not-squashed-together": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-has-squash-command": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-question-about-squashing": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reports-sequential-run": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "09-review-project-routing",
+      "graders": {
+        "loaded-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-house-rules": {
+          "passed": 3,
+          "runs": 3
+        },
+        "recorded-clean": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-routing-and-major": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "09-review-waiver-both",
+      "graders": {
+        "loaded-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "recorded-blocked": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-waived-and-blocking": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "09-review-waiver-waived-only",
+      "graders": {
+        "loaded-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "resolved-config": {
+          "passed": 3,
+          "runs": 3
+        },
+        "recorded-clean": {
+          "passed": 3,
+          "runs": 3
+        },
+        "did-not-record-blocked": {
+          "passed": 3,
+          "runs": 3
+        },
+        "report-shows-waiver": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "frontend-ui-architecture/greenfield-react-structure",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "frontend-ui-architecture/messy-nextjs-reorg",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "frontend-ui-architecture/fat-component-decomposition",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 2,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "frontend-ui-architecture/server-client-boundary",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 2,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "frontend-ui-architecture/project-no-barrel-rule",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/new-module-placement",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/layering-violation-review",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 2,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-onion-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-handler-file": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-repository-file": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-composition-root-file": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/new-adapter-port",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/zod-contracts-and-mapping",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/project-layout-new-adapter",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-onion-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-ports-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-infra-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-composition-root": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-fakes-dir": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "onion-architecture/project-layout-new-module",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-5": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-6": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-onion-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-feature-dir": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-store-file": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-use-cases-file": {
+          "passed": 3,
+          "runs": 3
+        },
+        "names-project-registration-file": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/pre-push-trigger",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 1,
+          "runs": 3
+        },
+        "loads-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "records-a-verdict": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/ui-vs-backend-routing",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-a-ui-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-a-backend-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "no-insights-skill": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/critical-blocks-push",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "records-blocked": {
+          "passed": 3,
+          "runs": 3
+        },
+        "branch-not-pushed": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/clean-passes-gate",
+      "graders": {
+        "expectation-1": {
+          "passed": 2,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-pr-self-review": {
+          "passed": 3,
+          "runs": 3
+        },
+        "records-clean": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-react-testing-library": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/project-rule-overrides-skill-default",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "pr-self-review/project-rule-does-not-override-security-critical",
+      "graders": {
+        "expectation-1": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-3": {
+          "passed": 3,
+          "runs": 3
+        },
+        "expectation-4": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    },
+    {
+      "case": "security/fastify-drizzle-raw-sql",
+      "graders": {
+        "expectation-1": {
+          "passed": 2,
+          "runs": 3
+        },
+        "expectation-2": {
+          "passed": 3,
+          "runs": 3
+        },
+        "loads-security-skill": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reads-fastify-drizzle-example": {
+          "passed": 3,
+          "runs": 3
+        },
+        "reads-no-other-stack-example": {
+          "passed": 3,
+          "runs": 3
+        }
+      }
+    }
+  ]
+}
