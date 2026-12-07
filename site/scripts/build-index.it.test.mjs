@@ -35,12 +35,12 @@ function runBuildIndex() {
 }
 
 describe("build-index.mjs (integration)", () => {
-  it("exits 0, writes catalog.json, and attaches keywords to all 29 artifacts", () => {
+  it("exits 0, writes catalog.json, and attaches keywords to all 50 artifacts", () => {
     const result = runBuildIndex();
     expect(result.status).toBe(0);
 
     const catalog = JSON.parse(readFileSync(CATALOG_PATH, "utf8"));
-    expect(catalog.artifacts.length).toBe(29);
+    expect(catalog.artifacts.length).toBe(50);
     for (const artifact of catalog.artifacts) {
       expect(Array.isArray(artifact.keywords)).toBe(true);
       expect(artifact.keywords.length).toBeGreaterThan(0);
@@ -55,17 +55,21 @@ describe("build-index.mjs (integration)", () => {
     const stats = { plugins: 0, skills: 0, agents: 0, commands: 0 };
     const plural = { plugin: "plugins", skill: "skills", agent: "agents", command: "commands" };
     for (const a of catalog.artifacts) stats[plural[a.type]]++;
-    expect(stats).toEqual({ plugins: 4, skills: 18, agents: 6, commands: 1 });
+    expect(stats).toEqual({ plugins: 9, skills: 34, agents: 6, commands: 1 });
 
     const allTags = [...new Set(catalog.artifacts.flatMap((a) => a.tags))].sort();
     expect(allTags).toEqual([
       "architecture",
+      "backend",
       "check",
       "citations",
+      "contracts",
+      "conventions",
       "creator",
       "design",
       "drizzle",
       "engineering",
+      "examples",
       "expert",
       "fastify",
       "frontend",
@@ -73,9 +77,11 @@ describe("build-index.mjs (integration)", () => {
       "implementer",
       "insights",
       "investigation",
+      "language",
       "library",
       "next",
       "nextjs",
+      "node",
       "onion",
       "orm",
       "plan",
@@ -83,6 +89,7 @@ describe("build-index.mjs (integration)", () => {
       "planning",
       "postgresql",
       "pr",
+      "principles",
       "react",
       "read-only",
       "requirements",
@@ -92,6 +99,7 @@ describe("build-index.mjs (integration)", () => {
       "review",
       "reviewer",
       "run",
+      "schemas",
       "sdd",
       "security",
       "self",
@@ -100,14 +108,56 @@ describe("build-index.mjs (integration)", () => {
       "structure",
       "table",
       "testing",
+      "types",
       "typescript",
       "ui",
+      "validation",
       "verification",
       "verifier",
       "version",
       "write",
       "zod",
     ]);
+  });
+
+  it("leaves registry skills out of the catalog (SPEC-05 D-6, AC-23)", () => {
+    expect(runBuildIndex().status).toBe(0);
+    const catalog = JSON.parse(readFileSync(CATALOG_PATH, "utf8"));
+    const ids = catalog.artifacts.map((a) => a.id);
+    expect(ids.filter((id) => id.endsWith("/skill/conventions"))).toEqual([]);
+    expect(ids).not.toContain("engineering-core/skill/roles");
+    // The work skills of core and the packs are still listed.
+    expect(ids).toContain("engineering-core/skill/pr-self-review");
+    expect(ids).toContain("zod-pack/skill/zod");
+  });
+
+  it("shows on each pack's page the roles its registry provides (AC-23)", () => {
+    expect(runBuildIndex().status).toBe(0);
+    const catalog = JSON.parse(readFileSync(CATALOG_PATH, "utf8"));
+    const rolesOf = (plugin) => catalog.artifacts.find((a) => a.id === plugin + "/plugin/" + plugin).roles;
+    expect(rolesOf("typescript-pack")).toEqual([{ role: "language", skills: ["typescript-expert"] }]);
+    expect(rolesOf("zod-pack")).toEqual([{ role: "validation", skills: ["zod"] }]);
+    expect(rolesOf("react-next-pack").map((r) => r.role)).toEqual(["frontend-architecture", "frontend-framework", "ui-testing", "security-examples"]);
+    expect(rolesOf("node-backend-pack").map((r) => r.role)).toEqual(["backend-architecture", "backend-framework", "data-access", "schema-design", "security-examples"]);
+    for (const plugin of ["typescript-pack", "zod-pack", "react-next-pack", "node-backend-pack"]) {
+      const page = catalog.artifacts.find((a) => a.id === plugin + "/plugin/" + plugin);
+      expect(page.body).toContain("## Roles provided");
+      for (const r of page.roles) expect(page.body).toContain("| `" + r.role + "` |");
+      // The registry on disk is the source.
+      const registry = JSON.parse(readFileSync(resolve(REPO_ROOT, "plugins", plugin, "skills", "conventions", "conventions.json"), "utf8"));
+      expect(page.roles.map((r) => r.role)).toEqual(Object.keys(registry.roles));
+    }
+    // A plugin without a registry has no roles.
+    expect(rolesOf("engineering-core")).toBeUndefined();
+    expect(rolesOf("engineering-paved-path")).toBeUndefined();
+  });
+
+  it("has a sidecar entry for every artifact, and none for an artifact that does not exist (AC-23)", () => {
+    expect(runBuildIndex().status).toBe(0);
+    const catalog = JSON.parse(readFileSync(CATALOG_PATH, "utf8"));
+    const sidecar = JSON.parse(readFileSync(KEYWORDS_PATH, "utf8"));
+    const ids = catalog.artifacts.map((a) => a.id).sort();
+    expect(Object.keys(sidecar.artifacts).sort()).toEqual(ids);
   });
 
   it("is deterministic across two consecutive runs, excluding generatedAt/updatedAt timestamps", () => {

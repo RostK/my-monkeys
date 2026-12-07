@@ -28,14 +28,7 @@ which findings are critical. It depends on `engineering-core` and on no other pa
 | `security-examples` | Unsafe/safe code pairs for the Next.js App Router; the method is `engineering-core:security` |
 | `conventions` | Registry only: points `engineering-core` at this pack's `conventions.json`. Never used for implementation or review |
 
-## Roles it fills
-
-| Role | Skill(s) |
-|------|----------|
-| `frontend-architecture` | `frontend-ui-architecture` |
-| `frontend-framework` | `react-best-practices`, `next-best-practices` |
-| `ui-testing` | `react-testing-library` |
-| `security-examples` | `security-examples` |
+## Roles and registry
 
 It fills `frontend-architecture`, `frontend-framework`, `ui-testing` and `security-examples`, routes UI files and UI tests to its skills (and UI files to the `language` role), and declares the critical rule `react-next.server-secret-in-client-graph`. The registry is
 [`skills/conventions/conventions.json`](skills/conventions/conventions.json).

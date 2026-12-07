@@ -93,7 +93,9 @@ describe("computeResults — ranking engine (Smart mode)", () => {
 
   it("AC-6: a displayName/name hit outranks a body-only hit for the same term (zod)", () => {
     const results = computeResults(DATA, baseState({ q: "zod" }));
-    expect(results[0]?.name).toBe("zod");
+    // Two artifacts carry "zod" in their name: the `zod` skill and, since SPEC-05, the
+    // `zod-pack` plugin. Either is a name hit; a body-only hit must not come first.
+    expect(["zod", "zod-pack"]).toContain(results[0]?.name);
   });
 
   it("AC-8: an empty query returns all artifacts in newest order", () => {

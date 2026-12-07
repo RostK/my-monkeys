@@ -91,6 +91,45 @@ function tagsFor(fm, name, pluginKeywords) {
   return tags.length ? tags : pluginKeywords.slice(0, 4);
 }
 
+/**
+ * Registry skills are not listed or indexed (SPEC-05 D-6, AC-23): a pack's `conventions`
+ * skill (the one with a conventions.json beside it) and engineering-core's `roles`
+ * reference hold no guidance of their own. A pack's page shows the roles it provides instead.
+ */
+const REGISTRY_SKILL_IDS = new Set(["engineering-core:roles"]);
+const registryFile = (pluginDir, skill) => join(pluginDir, "skills", skill, "conventions.json");
+const isRegistrySkill = (pluginName, pluginDir, skill) =>
+  REGISTRY_SKILL_IDS.has(`${pluginName}:${skill}`) || existsSync(registryFile(pluginDir, skill));
+
+/** The roles a pack provides, read from its registry: [{ role, skills: [<skill name>] }]. */
+function providedRoles(pluginDir) {
+  const file = registryFile(pluginDir, "conventions");
+  if (!existsSync(file)) return [];
+  let registry;
+  try {
+    registry = readJson(file);
+  } catch (err) {
+    console.warn(`[build-index] ${rel(file)} is not valid JSON (${err.message}); its roles are not shown.`);
+    return [];
+  }
+  return Object.entries(registry.roles || {}).map(([role, ids]) => ({
+    role,
+    skills: (Array.isArray(ids) ? ids : []).map((id) => String(id).split(":").pop()),
+  }));
+}
+
+const code = (s) => "`" + s + "`";
+const rolesSection = (roles) =>
+  [
+    "## Roles provided",
+    "",
+    "Read from this pack's conventions registry.",
+    "",
+    "| Role | Skill(s) |",
+    "| --- | --- |",
+    ...roles.map((r) => `| ${code(r.role)} | ${r.skills.map(code).join(", ")} |`),
+  ].join("\n");
+
 const artifacts = [];
 const pluginsOut = [];
 
@@ -124,7 +163,9 @@ for (const entry of marketplace.plugins || []) {
 
   // The plugin itself as a browsable artifact. Body = its README when present.
   const readmePath = join(pluginDir, "README.md");
-  const pluginBody = existsSync(readmePath) ? matter(read(readmePath)).content.trim() : pluginDesc;
+  const roles = providedRoles(pluginDir);
+  const readmeBody = existsSync(readmePath) ? matter(read(readmePath)).content.trim() : pluginDesc;
+  const pluginBody = roles.length ? `${readmeBody}\n\n${rolesSection(roles)}` : readmeBody;
   artifacts.push({
     id: `${pluginName}/plugin/${pluginName}`,
     type: "plugin",
@@ -139,12 +180,14 @@ for (const entry of marketplace.plugins || []) {
     version: pluginVersion,
     updatedAt: gitDate(existsSync(manifestPath) ? manifestPath : pluginDir),
     body: pluginBody,
+    ...(roles.length ? { roles } : {}),
   });
 
   // Skills: plugins/<p>/skills/<name>/SKILL.md
   for (const skill of dirs(join(pluginDir, "skills"))) {
     const file = join(pluginDir, "skills", skill, "SKILL.md");
     if (!existsSync(file)) continue;
+    if (isRegistrySkill(pluginName, pluginDir, skill)) continue;
     const { data: fm, content } = matter(read(file));
     const name = fm.name || skill;
     artifacts.push({

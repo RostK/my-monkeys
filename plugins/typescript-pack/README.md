@@ -24,11 +24,7 @@ which findings are critical. It depends on `engineering-core` and on no other pa
 | `typescript-expert` | Strict TypeScript, utility types, type-level patterns, diagnostics |
 | `conventions` | Registry only: points `engineering-core` at this pack's `conventions.json`. Never used for implementation or review |
 
-## Roles it fills
-
-| Role | Skill(s) |
-|------|----------|
-| `language` | `typescript-expert` |
+## Roles and registry
 
 It fills `language` and adds no routing rows of its own: other packs' rows send their files to the `language` role, and a file no row matches is reviewed against it. The registry is
 [`skills/conventions/conventions.json`](skills/conventions/conventions.json).

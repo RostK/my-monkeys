@@ -28,15 +28,7 @@ which findings are critical. It depends on `engineering-core` and on no other pa
 | `security-examples` | Unsafe/safe code pairs for Fastify + Drizzle + PostgreSQL, and for Express + MongoDB + JWT as a secondary example; the method is `engineering-core:security` |
 | `conventions` | Registry only: points `engineering-core` at this pack's `conventions.json`. Never used for implementation or review |
 
-## Roles it fills
-
-| Role | Skill(s) |
-|------|----------|
-| `backend-architecture` | `onion-architecture` |
-| `backend-framework` | `fastify-best-practices` |
-| `data-access` | `drizzle-orm-patterns` |
-| `schema-design` | `postgresql-table-design` |
-| `security-examples` | `security-examples` |
+## Roles and registry
 
 It fills `backend-architecture`, `backend-framework`, `data-access`, `schema-design` and `security-examples`, routes backend HTTP, service / repository, DB, contract and pure-engine files to its skills, and declares four critical rules (`node-backend.unscoped-tenant-query`, `node-backend.destructive-migration`, `node-backend.impure-domain`, `node-backend.container-bypass`). The registry is
 [`skills/conventions/conventions.json`](skills/conventions/conventions.json).

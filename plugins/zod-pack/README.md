@@ -24,11 +24,7 @@ which findings are critical. It depends on `engineering-core` and on no other pa
 | `zod` | Zod 4 schema design, parsing, composition, error handling, performance |
 | `conventions` | Registry only: points `engineering-core` at this pack's `conventions.json`. Never used for implementation or review |
 
-## Roles it fills
-
-| Role | Skill(s) |
-|------|----------|
-| `validation` | `zod` |
+## Roles and registry
 
 It fills `validation`, routes contract and schema files to `zod`, and declares the critical rules `zod.forked-contract` and `zod.unvalidated-boundary`. The registry is
 [`skills/conventions/conventions.json`](skills/conventions/conventions.json).
