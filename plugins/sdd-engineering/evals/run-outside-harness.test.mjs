@@ -1,7 +1,7 @@
 // Run: node --test plugins/sdd-engineering/evals/run-outside-harness.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,7 +29,7 @@ const line = (obj) => JSON.stringify(obj);
 
 test('parseCase reads the golden case: plugins, tools, turns and every grader', () => {
   const spec = parseCase(readFileSync(here('./00-golden-review/case.yaml'), 'utf8'));
-  assert.equal(spec.plugins.length, 4);
+  assert.equal(spec.plugins.length, 8);
   assert.deepEqual(spec.tools, ['Read', 'Glob', 'Grep', 'Agent', 'Skill', 'Bash']);
   assert.equal(spec.maxTurns, 60);
   const expected = JSON.parse(readFileSync(here('./fixtures/golden-review/expected.json'), 'utf8'));
@@ -91,6 +91,14 @@ test('parseSkillEvals appends an eval\'s own regex graders after the expectation
   assert.equal(grade('Put the port in adapters.ts'), false);
 });
 
+test('parseSkillEvals carries the top-level plugins list to every eval, and [] without one', () => {
+  const [a] = parseSkillEvals(JSON.stringify({ skill_name: 'demo', plugins: ['../../../../core'],
+    evals: [{ id: 0, name: 'x', prompt: 'p', expectations: ['A'] }] }));
+  assert.deepEqual(a.extraPlugins, ['../../../../core']);
+  const [b] = parseSkillEvals(JSON.stringify({ skill_name: 'demo', evals: [{ id: 0, name: 'x', prompt: 'p', expectations: ['A'] }] }));
+  assert.deepEqual(b.extraPlugins, []);
+});
+
 test('parseSkillEvals carries an eval\'s scaffold, and null when it names none', () => {
   const cases = parseSkillEvals(JSON.stringify({
     skill_name: 'demo',
@@ -104,11 +112,19 @@ test('parseSkillEvals carries an eval\'s scaffold, and null when it names none',
 
 // Every skill eval this repository ships: the graders are types the runner grades, and each
 // scaffold runs on the runner's empty repository and leaves files for the prompt to be about.
-const skillsDir = new URL('../../engineering-paved-path/skills/', import.meta.url);
-const skillEvalFiles = readdirSync(skillsDir, { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .map((d) => new URL(`${d.name}/evals/evals.json`, skillsDir))
+const pluginsDir = new URL('../../', import.meta.url);
+const skillEvalFiles = readdirSync(pluginsDir, { withFileTypes: true })
+  .filter((p) => p.isDirectory())
+  .flatMap((p) => { try { return readdirSync(new URL(`${p.name}/skills/`, pluginsDir)).map((s) => new URL(`${p.name}/skills/${s}/evals/evals.json`, pluginsDir)); } catch { return []; } })
   .filter((u) => { try { readFileSync(u); return true; } catch { return false; } });
+
+test('a skill evals.json names only plugin directories that exist', () => {
+  for (const file of skillEvalFiles) {
+    for (const p of JSON.parse(readFileSync(file, 'utf8')).plugins ?? []) {
+      assert.ok(statSync(new URL(`${p}/.claude-plugin/plugin.json`, new URL('.', file))).isFile(), `${file.pathname}: ${p}`);
+    }
+  }
+});
 
 test('every skill evals.json parses, with grader types the runner grades', () => {
   assert.ok(skillEvalFiles.length >= 4, `found ${skillEvalFiles.length} skill evals.json files`);
@@ -144,7 +160,7 @@ test('every skill-eval scaffold runs on an empty repository and leaves files to 
 });
 
 test('the pr-self-review scaffolds build the diff each scenario describes', () => {
-  const file = new URL('pr-self-review/evals/evals.json', skillsDir);
+  const file = new URL('engineering-core/skills/pr-self-review/evals/evals.json', pluginsDir);
   const scenarios = Object.fromEntries(parseSkillEvals(readFileSync(file, 'utf8')).map((c) => [c.name.split('/')[1], c]));
   const build = (name) => {
     const workspace = mkdtempSync(join(tmpdir(), 'scaffold-test-'));
@@ -192,7 +208,7 @@ test('readTrace takes the answer, the cost and the model ids from the trace', ()
     ] } }),
     line({ type: 'assistant', parent_tool_use_id: 'tu_1', message: { model: 'claude-sub-2', content: [
       { type: 'text', text: 'subagent text is not the answer' },
-      { type: 'tool_use', id: 'tu_2', name: 'Skill', input: { skill: 'engineering-paved-path:zod' } },
+      { type: 'tool_use', id: 'tu_2', name: 'Skill', input: { skill: 'zod-pack:zod' } },
     ] } }),
     'not json',
     line({ type: 'assistant', parent_tool_use_id: null, message: { model: '<synthetic>', content: [{ type: 'text', text: 'final answer' }] } }),

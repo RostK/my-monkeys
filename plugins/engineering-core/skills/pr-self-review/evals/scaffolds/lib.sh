@@ -4,7 +4,7 @@
 # .git/info/exclude (pr-gate.mjs record needs it).
 #
 # Every commit is backdated and every file is written before the session starts, so
-# engineering-paved-path's insights Stop hook sees no change made during the session (its
+# engineering-core's insights Stop hook sees no change made during the session (its
 # nudge would replace the answer the graders read).
 fixtures="$(cd "$(dirname "${BASH_SOURCE[0]}")/../fixtures" && pwd)"
 

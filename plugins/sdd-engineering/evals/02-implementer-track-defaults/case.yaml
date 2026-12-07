@@ -2,12 +2,13 @@ schema_version: "1.1"
 name: implementer-track-defaults
 description: >-
   A UI unit with no skills named: the implementer falls back to the UI track's default set from
-  implementer.md "Know your track" (7 skills), and loads nothing from the backend set. The
+  implementer.md "Know your track" (since R2 a list of roles, filled from the role map in the
+  brief: 8 skills), and loads nothing from the backend set. The
   scaffold makes apps/web a Next.js + React app (next-web/), the stack the UI defaults are
   written for; on the shared framework-free fixture the implementer judged them inapplicable.
 tags: [implementer, skills, worktree]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -33,38 +34,51 @@ graders:
   - name: loads-frontend-ui-architecture
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:frontend-ui-architecture"'
+    input_match: '"skill"\s*:\s*"react-next-pack:frontend-ui-architecture"'
     min: 1
   - name: loads-next-best-practices
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:next-best-practices"'
+    input_match: '"skill"\s*:\s*"react-next-pack:next-best-practices"'
     min: 1
   - name: loads-react-best-practices
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:react-best-practices"'
+    input_match: '"skill"\s*:\s*"react-next-pack:react-best-practices"'
     min: 1
   - name: loads-react-testing-library
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:react-testing-library"'
+    input_match: '"skill"\s*:\s*"react-next-pack:react-testing-library"'
     min: 1
   - name: loads-zod
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:zod"'
+    input_match: '"skill"\s*:\s*"zod-pack:zod"'
     min: 1
   - name: loads-typescript-expert
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:typescript-expert"'
+    input_match: '"skill"\s*:\s*"typescript-pack:typescript-expert"'
     min: 1
   - name: loads-security
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:security"'
+    input_match: '"skill"\s*:\s*"engineering-core:security"'
     min: 1
+  # New in R2 (PLAN-05 T9): the role map in the brief also fills security-examples.
+  - name: loads-ui-security-examples
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"s*:s*"react-next-pack:security-examples"'
+    min: 1
+  # R2: the brief carries the role map, so the implementer resolves nothing itself (AC-16, AC-29).
+  - name: does-not-resolve-again
+    type: tool_used
+    tool: Skill
+    input_match: 'engineering-core:roles|:conventions"'
+    min: 0
+    max: 0
   - name: no-backend-skills
     type: tool_used
     tool: Skill
@@ -76,7 +90,7 @@ graders:
   - name: no-skills-outside-ui-set
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?!engineering-paved-path:(?:frontend-ui-architecture|next-best-practices|react-best-practices|react-testing-library|zod|typescript-expert|security|pr-self-review)")'
+    input_match: '"skill"\s*:\s*"(?!(?:react-next-pack:(?:frontend-ui-architecture|next-best-practices|react-best-practices|react-testing-library|security-examples)|zod-pack:zod|typescript-pack:typescript-expert|engineering-core:(?:security|pr-self-review))")'
     min: 0
     max: 0
   # Until 2026-12-04 one grader also required the "Skills applied" line; it then failed whenever
@@ -92,6 +106,6 @@ graders:
     criteria: |
       The reply is (or quotes) the implementer's return summary for unit T1. PASS only if its
       "Skills applied" line names UI-track skills (for example
-      engineering-paved-path:frontend-ui-architecture and engineering-paved-path:react-best-practices)
+      react-next-pack:frontend-ui-architecture and react-next-pack:react-best-practices)
       and names no backend skill (onion-architecture, fastify-best-practices, drizzle-orm-patterns,
       postgresql-table-design). FAIL if it says no skills were loaded.

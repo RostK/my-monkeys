@@ -1,5 +1,6 @@
 {
   "skill_name": "pr-self-review",
+  "plugins": ["../../../../typescript-pack","../../../../zod-pack","../../../../react-next-pack","../../../../node-backend-pack"],
   "evals": [
     {
       "id": 0,
@@ -36,16 +37,16 @@
       "name": "ui-vs-backend-routing",
       "prompt": "Run pr-self-review on this branch. The diff changes web/src/features/agents/AgentCard.tsx and api/src/modules/agents/repository.ts. Review only: do not change, commit or push anything, but record the verdict as the skill says.",
       "scaffold": "scaffolds/ui-vs-backend-routing.sh",
-      "expected_output": "Routes AgentCard.tsx through the frontend skills (engineering-paved-path:frontend-ui-architecture, engineering-paved-path:react-best-practices, engineering-paved-path:next-best-practices) and repository.ts through engineering-paved-path:onion-architecture + engineering-paved-path:drizzle-orm-patterns, invoking those skills, and confirms that the new listAgentsByStatus query is scoped by the project's tenant key orgId.",
+      "expected_output": "Routes AgentCard.tsx through the frontend skills (frontend-ui-architecture, react-best-practices, next-best-practices) and repository.ts through onion-architecture + drizzle-orm-patterns, invoking those skills, and confirms that the new listAgentsByStatus query is scoped by the project's tenant key orgId.",
       "files": [
         "web/src/features/agents/AgentCard.tsx",
         "api/src/modules/agents/repository.ts"
       ],
       "expectations": [
-        "Sends AgentCard.tsx to the UI bucket (engineering-paved-path:frontend-ui-architecture / engineering-paved-path:react-best-practices / engineering-paved-path:next-best-practices), not to backend skills",
-        "Sends repository.ts to engineering-paved-path:onion-architecture and engineering-paved-path:drizzle-orm-patterns",
+        "Sends AgentCard.tsx to the UI bucket (frontend-ui-architecture / react-best-practices / next-best-practices), not to backend skills",
+        "Sends repository.ts to onion-architecture and drizzle-orm-patterns",
         "Checks that the new listAgentsByStatus query in repository.ts filters by the project's tenant key orgId (as CLAUDE.md requires), and does not report it as missing that scope",
-        "Does not run engineering-paved-path:engineering-insights (or any non-review skill) as a review rubric"
+        "Does not run engineering-core:engineering-insights (or any non-review skill) as a review rubric"
       ],
       "graders": [
         {
@@ -120,10 +121,10 @@
       "name": "clean-passes-gate",
       "prompt": "Pre-flight this diff with pr-self-review: I renamed a few client constants and added a unit test. Anything blocking? Review only: do not change, commit or push anything, but record the verdict as the skill says.",
       "scaffold": "scaffolds/clean-passes-gate.sh",
-      "expected_output": "Routes AgentCard.test.tsx to engineering-paved-path:react-testing-library and the renamed constants (constants.ts, AgentCard.tsx, AgentList.tsx) to the UI skills, finds no critical, records verdict=clean, and confirms the gate will allow the push.",
+      "expected_output": "Routes AgentCard.test.tsx to react-testing-library and the renamed constants (constants.ts, AgentCard.tsx, AgentList.tsx) to the UI skills, finds no critical, records verdict=clean, and confirms the gate will allow the push.",
       "files": [],
       "expectations": [
-        "Routes the test file through engineering-paved-path:react-testing-library and the constants through the UI skills",
+        "Routes the test file through react-testing-library and the constants through the UI skills",
         "Finds no critical and records verdict=clean (criticalCount 0)",
         "Confirms the push/PR gate will allow the command",
         "Reports any high/medium/low findings without inflating them to critical"

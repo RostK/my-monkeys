@@ -1,5 +1,6 @@
 {
   "skill_name": "onion-architecture",
+  "plugins": ["../../../../engineering-core","../../../../typescript-pack","../../../../zod-pack","../../../../react-next-pack"],
   "evals": [
     {
       "id": 0,

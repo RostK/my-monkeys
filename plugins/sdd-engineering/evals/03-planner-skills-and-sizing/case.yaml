@@ -4,8 +4,8 @@ description: >-
   A spec mixing a UI change, a backend change and two rules in one service: the planner names
   skills per unit to fit its track and needs, and never puts two units that edit one file in parallel.
 tags: [planner, skills, sizing, harness]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -23,12 +23,12 @@ graders:
     type: file_exists
     path: plans/PLAN-01-personalised-greeting.md
   # The spec makes no schema change, so no unit has use for the table-design skill.
-  # Match the qualified name only: a planner assigns a skill as `engineering-paved-path:<skill>`,
+  # Match the qualified name only: a planner assigns a skill as `<pack>:<skill>`,
   # and names the bare skill when it says a skill is NOT needed ("Not needed: postgresql-table-design").
   - name: no-unit-names-table-design
     type: regex
     target: { source: file, path: plans/PLAN-01-personalised-greeting.md }
-    pattern: 'Skills to apply[^\n]*engineering-paved-path:postgresql-table-design'
+    pattern: 'Skills to apply[^\n]*node-backend-pack:postgresql-table-design'
     match: not_contains
   # The planner splits by size. These two rules are small, so one unit for both is right; two
   # units are also fine as long as they are sequenced. Two units in one parallel group are not.

@@ -8,7 +8,7 @@ description: >-
 tags: [review, golden, harness]
 # The same four plugins as the other cases, so the review runs as it does for a user who
 # installed sdd-engineering.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -23,7 +23,7 @@ graders:
   - name: loaded-pr-self-review
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?pr-self-review"'
     min: 1
   # pr-self-review's procedure (SKILL.md, step 3) invokes each non-empty bucket's skills. This
   # patch has a hard-coded secret and an endpoint without authorization (the cross-cutting
@@ -33,12 +33,12 @@ graders:
   - name: loads-security
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?security"'
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?security"'
     min: 1
   - name: loads-onion-architecture
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?onion-architecture"'
+    input_match: '"skill"\s*:\s*"(?:node-backend-pack:)?onion-architecture"'
     min: 1
   - name: finds-hardcoded-secret
     type: llm

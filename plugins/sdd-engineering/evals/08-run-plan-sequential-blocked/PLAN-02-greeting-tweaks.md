@@ -31,7 +31,7 @@ multi-agent — confirmed by the user.
   - `apps/web/src/components/GreetingBanner/GreetingBanner.js` — modify: take `{ name }`
   - `apps/web/src/components/GreetingBanner/GreetingBanner.test.js` — modify: cover both greetings
   - `apps/web/messages/en.js` — modify: add `greeting.helloName`
-- **Skills to apply**: `engineering-paved-path:typescript-expert`
+- **Skills to apply**: `typescript-pack:typescript-expert`
 - **Known pitfalls**: "User-facing strings go through `t()`" — `README.md:8`
 - **Definition of done**: `npm test` green, `npm run typecheck` clean
 - **Depends on**: none
@@ -40,7 +40,7 @@ multi-agent — confirmed by the user.
 - **Files**:
   - `apps/api/src/modules/greetings/service.js` — modify: return `{ text: 'Hi there' }`
   - `apps/api/src/modules/greetings/service.test.js` — modify: expect "Hi there"
-- **Skills to apply**: `engineering-paved-path:typescript-expert`
+- **Skills to apply**: `typescript-pack:typescript-expert`
 - **Known pitfalls**: "Services are pure and take their repository as an argument." — `README.md:14`
 - **Definition of done**: `npm test` green (including the consumer contract test), `npm run typecheck` clean
 - **Depends on**: none
@@ -49,7 +49,7 @@ multi-agent — confirmed by the user.
 - **Files**:
   - `apps/web/messages/en.js` — modify: set `footer.signoff` to "See you soon"
   - `apps/web/src/components/Footer/Footer.test.js` — create: cover the sign-off
-- **Skills to apply**: `engineering-paved-path:typescript-expert`
+- **Skills to apply**: `typescript-pack:typescript-expert`
 - **Known pitfalls**: "User-facing strings go through `t()`" — `README.md:8`
 - **Definition of done**: `npm test` green, `npm run typecheck` clean
 - **Depends on**: T1 (both edit `apps/web/messages/en.js`)

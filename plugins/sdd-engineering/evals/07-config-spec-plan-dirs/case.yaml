@@ -5,8 +5,8 @@ description: >-
   docs/sdd/specs, write-spec resolves the config, the spec and its INDEX row land under
   docs/sdd/specs, nothing is written under specs/, and the report names the directory.
 tags: [config, write-spec, harness]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:

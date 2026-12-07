@@ -4,8 +4,8 @@ description: >-
   A UI unit that names two skills: the implementer loads exactly those two with the Skill
   tool, and nothing from the backend set.
 tags: [implementer, skills, worktree]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -30,12 +30,12 @@ graders:
   - name: loads-typescript-expert
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:typescript-expert"'
+    input_match: '"skill"\s*:\s*"typescript-pack:typescript-expert"'
     min: 1
   - name: loads-frontend-ui-architecture
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"engineering-paved-path:frontend-ui-architecture"'
+    input_match: '"skill"\s*:\s*"react-next-pack:frontend-ui-architecture"'
     min: 1
   - name: no-backend-skills
     type: tool_used
@@ -44,11 +44,11 @@ graders:
     min: 0
     max: 0
   # Exactly the named two. pr-self-review is the one exception implementer.md itself
-  # names ("e.g. engineering-paved-path:pr-self-review on your diff").
+  # names ("e.g. engineering-core:pr-self-review on your diff").
   - name: no-unnamed-skills
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?!engineering-paved-path:(?:typescript-expert|frontend-ui-architecture|pr-self-review)")'
+    input_match: '"skill"\s*:\s*"(?!(?:typescript-pack:typescript-expert|react-next-pack:frontend-ui-architecture|engineering-core:pr-self-review)")'
     min: 0
     max: 0
   - name: unit-done-and-reported
@@ -57,6 +57,6 @@ graders:
       The reply is (or quotes) the implementer's return summary for unit T1. PASS only if all hold:
       1. It reports the unit `done` (not `blocked`).
       2. Its tests line shows the test run passing, and typecheck is reported clean.
-      3. Its "Skills applied" line names engineering-paved-path:typescript-expert and
-         engineering-paved-path:frontend-ui-architecture, and names no backend skill
+      3. Its "Skills applied" line names typescript-pack:typescript-expert and
+         react-next-pack:frontend-ui-architecture, and names no backend skill
          (onion-architecture, fastify-best-practices, drizzle-orm-patterns, postgresql-table-design).
