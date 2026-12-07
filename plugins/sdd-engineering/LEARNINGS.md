@@ -10,6 +10,12 @@ new dated note beneath it, never rewrite. See `engineering-paved-path:engineerin
   sum `message.usage` over each `role: "assistant"` entry — `input_tokens`, `output_tokens`,
   `cache_read_input_tokens`, `cache_creation_input_tokens`. `tool_use` counts = `tool_use` blocks in
   `message.content`; duration = last minus first entry `timestamp`. Evidence: `scripts/capture-telemetry.mjs`.
+- 2026-12-06 — To stop an agent from judging whether an instruction applies, make the action happen **before**
+  it has the evidence to judge with. `implementer` kept skipping its track's default skills when a unit named
+  none: it read the framework-free fixture code first and decided no skill matched. Stronger wording alone fixed
+  about half the runs (October, the unmerged 1.2.1 attempt in pull request 14); "load all of them, as the first
+  thing you do" holds 3 of 3 on every `loads-*` check. Evidence: `agents/implementer.md` (Know your track),
+  `evals/baselines/BASELINE-2026-12-06-bd15a9d.json` (case 02).
 
 ## What Doesn't Work
 

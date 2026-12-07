@@ -104,7 +104,10 @@ function buildGated(commands) {
     });
 }
 
-/** The config reader, loaded lazily so that a missing or broken copy fails open. */
+/**
+ * The config reader, loaded lazily. A missing or broken copy does not turn the gate off: the
+ * caller falls back to the environment variables and the defaults, so the gate stays on.
+ */
 async function loadReader() {
   try {
     return await import(new URL("../../../scripts/engineering-config.mjs", import.meta.url).href);
