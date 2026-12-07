@@ -3,8 +3,8 @@
 - **Plan ID:** PLAN-05   **Spec:** [`specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md`](../specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md) (`approved`, AC-1…AC-32; NC-1…NC-4 → D-4…D-6; revised twice 2026-12-03: AC-29…AC-32 added, AC-8, AC-16 and D-4 rewritten, D-7, D-8)
 - **Date:** 2026-12-03   **Module:** `repo`   **Owner:** RostK
 - **Execution mode:** multi-agent, 11 task units, 1 spike + 2 releases, max concurrency 4
-- **Status:** awaiting plan approval. The spec is approved; execution is blocked on SPEC-03 and SPEC-04
-  being `implemented`, and T0 runs first.
+- **Status:** awaiting plan approval. The spec is approved, SPEC-03 and SPEC-04 are implemented, and
+  the revisit gate ran on 2026-12-07 (§2a). T0 runs first.
 
 > **Naming.** `PLAN-05` pairs with `SPEC-05`, per the `PLAN-01`↔`SPEC-01` precedent.
 
@@ -42,6 +42,27 @@ next to paved-path 2.x, and the R1 READMEs warn against doing that (SPEC-05 EC-3
 | T0 done | plugin-agent result recorded in SPEC-05 D-4; runtime loading of a named skill confirmed for T6/T7 |
 | NC-1…NC-4 | resolved 2026-12-03; SPEC-05 `approved` ✓ |
 | Revisit gate (SPEC-05 header) | SPEC-05 re-checked against SPEC-03/04 as landed; differences folded into the spec and into this plan's `path:line` references; PI-4 (pack list) decided |
+
+## 2a. Revisit, 2026-12-07: what differs from this plan as written
+
+Checked against `main` at `c90e196` (paved-path 2.1.0, sdd-engineering 1.4.0, architecture-review
+1.2.0). The task units below were written on 2026-12-03; where a row here disagrees with a unit, the
+row wins. Find passages by content: the line numbers in the units are from 2026-12-03.
+
+| Where | What is true now |
+| --- | --- |
+| §2 preconditions | SPEC-03 and SPEC-04 rows hold: three per-stack security example files, the generic onion skill, the preamble rule in `lint-skills.mjs`, `pr-gate.mjs` registered in `hooks.json` and reading `review.*`, the config schema at `schemas/engineering-config.schema.json`. The revisit row is done: PI-4 was decided on 2026-12-07 (four packs; `onion-architecture` stays in `node-backend-pack`). Per-path role fillers were decided the same day: not now, `roles` keeps one list per role for the whole repository. |
+| PD-2 | Already partly done. The tenant-key row is `node-backend.unscoped-tenant-query` and names "the project's tenant key", not `workspace_id`. All eight rubric rows carry their final ids (PD-6). What is left for this plan is moving the rows, and the one new id. |
+| T0 (a) | Shown by the eval baseline: `implementer`, a plugin agent with a restricted `tools:` list and no preload, loads seven plugin-namespaced skills in 3 of 3 runs (`BASELINE-2026-12-06-bd15a9d.json`, case 02). No throwaway plugin pair is needed. T0 is (b) only, the parity check, and it still decides nothing structural. |
+| T1 reader | The canonical reader is `scripts/lib/engineering-config.mjs`; `scripts/sync-config-reader.mjs:15–16` lists the two plugin copies, so core is a third entry there. The snapshot is `scripts/fixtures/engineering-config/v1-keys.snapshot.json`. CI already runs `check:config-reader` and `test:config`. |
+| T5 lint | `marketplace-validate.yml` already filters on `plugins/**`, so no path-filter change is needed. Two rules in `lint-skills.mjs` are bound to paved-path paths and both need the new plugins: `preamble`, and `zod` (it checks `plugins/engineering-paved-path/skills/zod/**` only, so the copy in `zod-pack` would be unchecked). |
+| T5 and T10, site | New: the site bundle budget (SPEC-05 EC-10). R1 adds about 56,000 bytes gzipped of copied skill bodies against a 12,288-byte ceiling, so `site-build` fails unless the R1 pull request re-measures `site/dist-budget.json`; R2 shrinks the bundle and re-measures again. Each pull request says so in its description. |
+| T6 line references | `implementation-planner.md`: :156–162, :177–204, :304–305. `implementer.md`: :40, :49–71, :116, :166, :179. `plan-verifier.md:13–16` is unchanged. `run-plan/SKILL.md`: :18 and :336 (`pr-self-review`), :209 (`engineering-insights`), and :258, which names `engineering-paved-path:react-testing-library` as an example and becomes the role `ui-testing`. `retro/SKILL.md:16` is unchanged. |
+| T6 isolation | Since SPEC-04 D-4, `implementer.md` no longer declares `isolation: worktree`; `run-plan` passes it at the call. The "worktree staleness" step 0 in §1 applies only in the default, isolated mode. |
+| T6 dependency ranges | Today `sdd-engineering` requires paved-path `^2.1.0` and `architecture-review` requires `^2.0.0`. |
+| T9 scope | Sixteen case directories name paved-path, not nine `case.yaml` files: also the `prompt.md` of cases 00, 01 and the three 09 cases, the eval `README.md`, and a comment and a test in the runner. Cases 10, 11 and 12 are still free numbers. |
+| §7 baseline | "The baseline PLAN-04 committed" is `BASELINE-2026-12-06-bd15a9d.json`: 34 cases, 102 runs, about $27 at list price for one full run. R1 and R2 each need one. |
+| §7 upgrade rehearsal | PLAN-04 replaced the manual rehearsal with a headless live test in scratch repositories (the maintainer is the only user). The same form fits R1 and R2: load the plugins from the branch with `--plugin-dir`, all of a plugin's dependencies included, or the plugin is skipped without an error. |
 
 ## 3. Decisions taken
 
