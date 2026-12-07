@@ -119,7 +119,7 @@ before:
 
 | Key | Rule |
 |---|---|
-| `roles` | A later layer replaces the **whole list** for a role it names. Roles it does not name keep their value. |
+| `roles` | A later layer replaces the **whole list** for a role it names. Roles it does not name keep their value. Exception: `security-examples` **adds up** across packs (fillers concatenated in `packs` order, without duplicates, and no conflict reported), since a full-stack repository needs both stacks' examples; a project list still replaces it. |
 | `routing` | Pack rows are always **appended**. Project rows come last and keep their `mode`: `add` (default) adds skills to the files it matches; `replace` overrides every pack row for those files, and `replace` with `skills: []` skips them. |
 | `critical` | Later rows are **appended**. A project row `{ "disable": "<id>" }` removes an earlier rule, except a `core.*` rule: that row is reported and ignored. An exception for particular files, core rules included, is a `review.waivers` entry. |
 
@@ -138,7 +138,7 @@ before:
 | `packs` names a plugin whose `conventions` skill is not available | "pack `<name>` listed but not installed" | that layer is skipped |
 | A registry path that does not exist or cannot be read | the pack and the path | that layer is skipped |
 | A registry file that is not valid JSON or breaks the format | the pack and the error | that layer is skipped whole |
-| Two packs fill the same role | the role and both packs | the later pack wins; with `packs` unset the order is alphabetical, so set `packs` to choose |
+| Two packs fill the same role (not `security-examples`) | the role and both packs | the later pack wins; with `packs` unset the order is alphabetical, so set `packs` to choose |
 | A role name outside the table above | "unknown role `<x>` from `<pack>`" | the entry is ignored |
 | A project `disable` of a `core.*` rule | the rule id | the row is ignored |
 
@@ -174,7 +174,7 @@ agents). The merge is done by a script, never by hand.
    |---|---|
    | `packs` | The active packs, in the order applied. |
    | `packsSetBy` | `project` when `packs` came from the file, `discovery` when you found them. |
-   | `roles` | Every role → `{ skills, source }`, where `source` is `core`, a pack name, or `project`. |
+   | `roles` | Every role → `{ skills, source }`, where `source` is `core`, a pack name, or `project`; for `security-examples` filled by several packs, their names joined with `, `. |
    | `unfilledRoles` | The roles with no skill. |
    | `routing` | The merged rows, each with its `source` (and `mode` for project rows). |
    | `critical` | The merged critical rules, each with its `source`. |

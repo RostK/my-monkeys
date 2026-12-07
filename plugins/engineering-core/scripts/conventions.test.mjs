@@ -286,6 +286,44 @@ test("AC-12: with `packs` unset every given pack is active, alphabetically, and 
   assert.match(out.diagnostics.find((d) => d.code === "role-conflict").message, /alphabetically/);
 });
 
+// security-examples adds up across packs (AC-10 / EC-1 exception, PR 34 review).
+const realPack = (name) => loadPack(name, join(PLUGINS, name, "skills", "conventions", "conventions.json"));
+const FOUR = ["node-backend-pack", "react-next-pack", "typescript-pack", "zod-pack"];
+// Built from the pack name: core may not spell another plugin's skill id (lint rule cross-plugin-id).
+const secEx = (pack) => [pack, "security-examples"].join(":");
+
+test("AC-10 exception: with the four packs, security-examples holds both fillers and raises no role-conflict", () => {
+  const out = mergeConventions({ packs: FOUR.map(realPack), project: { packs: null } });
+  assert.deepEqual(out.roles["security-examples"], {
+    skills: [secEx("node-backend-pack"), secEx("react-next-pack")],
+    source: "node-backend-pack, react-next-pack",
+  });
+  assert.deepEqual(codes(out), []);
+  // `packs` order decides the order of the list, still without a conflict.
+  const listed = mergeConventions({ packs: FOUR.map(realPack), project: { packs: ["react-next-pack", "node-backend-pack"] } });
+  assert.deepEqual(listed.roles["security-examples"].skills, [secEx("react-next-pack"), secEx("node-backend-pack")]);
+  assert.ok(!listed.diagnostics.some((d) => d.code === "role-conflict"));
+});
+
+test("AC-10 exception: accumulated security-examples fillers are de-duplicated", () => {
+  const a = { name: "a-conventions", registry: reg({ roles: { "security-examples": ["shared:sec", "a-conventions:sec"] } }) };
+  const b = { name: "b-conventions", registry: reg({ roles: { "security-examples": ["shared:sec", "b-conventions:sec"] } }) };
+  const out = mergeConventions({ packs: [a, b] });
+  assert.deepEqual(out.roles["security-examples"].skills, ["shared:sec", "a-conventions:sec", "b-conventions:sec"]);
+  assert.deepEqual(codes(out), []);
+});
+
+test("AC-10 exception: a project security-examples list replaces the accumulated one", () => {
+  const out = mergeConventions({ packs: FOUR.map(realPack), project: { packs: null, roles: { "security-examples": ["proj:sec"] } } });
+  assert.deepEqual(out.roles["security-examples"], { skills: ["proj:sec"], source: "project" });
+});
+
+test("AC-10 exception is only for security-examples: another role still conflicts and is replaced", () => {
+  const out = mergeConventions({ packs: [UI_PACK, HOUSE_PACK], project: { packs: ["ui-conventions", "house-conventions"] } });
+  assert.deepEqual(out.roles["frontend-architecture"], { skills: ["house-conventions:ui-rules"], source: "house-conventions" });
+  assert.deepEqual(codes(out), ["role-conflict"]);
+});
+
 test("AC-12: with `packs` set only the listed packs are active; `packs: []` means none", () => {
   const one = mergeConventions({ packs: [UI_PACK, TS_PACK], project: { packs: ["ts-conventions"] } });
   assert.deepEqual(one.packs, ["ts-conventions"]);

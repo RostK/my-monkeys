@@ -30,6 +30,9 @@
   releases will exceed). The maintainer decided the pack list on 2026-12-07: four packs (PI-4), and one list of
   fillers per role for the whole repository (no per-path roles; the note under PI-4 has the reasons). PLAN-05 T0
   (b) ran on 2026-12-07; its result is under D-4.
+- **Amended:** 2026-12-07, from the PR 34 review (the maintainer said to fix it before merging):
+  `security-examples` fillers add up across packs instead of replacing each other (AC-10, EC-1),
+  because the AC-2 table has both `react-next-pack` and `node-backend-pack` fill it.
 - **Owner:** RostK
 - **Supersedes:** `docs/SPEC-sdd-engineering-plugins.md` §"dependency graph" and §"Agent → paved-path skill
   preload map" (lines ~41–120), **in part**
@@ -239,7 +242,8 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 - **AC-10.** The effective configuration shall be resolved in this order, each layer replacing the same
   key from the layer before: (1) core defaults in `engineering-core:roles`; (2) each pack's
   `conventions`, **in `packs` order**; (3) `.claude/engineering.json`. For `roles`, a later layer
-  replaces the whole list for that role. For `review.critical`, later rows are **appended**, and a
+  replaces the whole list for that role, except `security-examples`: pack fillers are concatenated
+  in `packs` order without duplicates (a project list still replaces the whole list). For `review.critical`, later rows are **appended**, and a
   project row with `"disable": "<id>"` removes an earlier critical rule, except a `core.*` rule: those
   are the security criticals SPEC-03 D-7 puts beyond project override, so such a row is reported and
   ignored (D-8). An exception to any rule for particular files, core rules included, is a
@@ -394,7 +398,8 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 
 - **EC-1.** Two packs fill the same role (e.g. two `frontend-architecture` packs). The later pack in
   `packs` order replaces the earlier one for that role (AC-10). With `packs` absent the order is
-  alphabetical, which is arbitrary. Core shall flag the conflict in its output.
+  alphabetical, which is arbitrary. Core shall flag the conflict in its output. Exception:
+  `security-examples` adds up across packs (AC-10), so it is no conflict and is not flagged.
 - **EC-2.** A pack fills a role core doesn't know (typo or future role). Core reports "unknown role
   `<x>` from `<pack>`" and ignores it. Adding roles is a core minor release.
 - **EC-3.** A user keeps paved-path 2.x pinned while installing core and the packs. Both sets of skills

@@ -12,7 +12,7 @@ All notable changes to **node-backend-pack** are documented here. The format fol
 - `fastify-best-practices`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
 - `drizzle-orm-patterns`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
 - `postgresql-table-design`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
-- `security-examples` (new): this stack's unsafe/safe code pairs, moved out of paved-path's `security` skill. The method stays in `engineering-core:security`.
+- `security-examples` (new): this stack's unsafe/safe code pairs, moved out of paved-path's `security` skill. The method stays in `engineering-core:security`. Installed with `react-next-pack`, both packs' `security-examples` stay active: core adds this role up across packs instead of letting one replace the other.
 - `conventions`: the registry skill and its `conventions.json`. It fills `backend-architecture`, `backend-framework`, `data-access`, `schema-design` and `security-examples`, routes backend HTTP, service / repository, DB, contract and pure-engine files to its skills, and declares four critical rules (`node-backend.unscoped-tenant-query`, `node-backend.destructive-migration`, `node-backend.impure-domain`, `node-backend.container-bypass`).
 
 ### Notes

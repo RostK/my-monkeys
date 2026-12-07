@@ -12,7 +12,7 @@ All notable changes to **react-next-pack** are documented here. The format follo
 - `next-best-practices`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
 - `react-testing-library`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
 - `frontend-ui-architecture`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
-- `security-examples` (new): this stack's unsafe/safe code pairs, moved out of paved-path's `security` skill. The method stays in `engineering-core:security`.
+- `security-examples` (new): this stack's unsafe/safe code pairs, moved out of paved-path's `security` skill. The method stays in `engineering-core:security`. Installed with `node-backend-pack`, both packs' `security-examples` stay active: core adds this role up across packs instead of letting one replace the other.
 - `conventions`: the registry skill and its `conventions.json`. It fills `frontend-architecture`, `frontend-framework`, `ui-testing` and `security-examples`, routes UI files and UI tests to its skills (and UI files to the `language` role), and declares the critical rule `react-next.server-secret-in-client-graph`.
 
 ### Notes

@@ -17,7 +17,7 @@
       "const": 1
     },
     "roles": {
-      "description": "Role name to an ordered array of skill ids that fill it; the first is primary. The role names are the ones engineering-core:roles defines; an unknown name is reported and ignored.",
+      "description": "Role name to an ordered array of skill ids that fill it; the first is primary. The role names are the ones engineering-core:roles defines; an unknown name is reported and ignored. A later pack's list replaces an earlier pack's for the same role, except security-examples, whose fillers add up across packs.",
       "type": "object",
       "additionalProperties": {
         "type": "array",

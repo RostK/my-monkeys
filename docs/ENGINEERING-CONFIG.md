@@ -246,7 +246,7 @@ core defaults, then each active pack in `packs` order, then this file.
 - **`packs`** lists the active packs by plugin name. Unset, every installed plugin that has a
   `<name>:conventions` skill is active, in alphabetical order, and the orchestrating skill names
   the packs it found. Listing them is the reliable form, and the order matters when two packs fill
-  the same role: the later one wins. A listed pack that is not installed is reported and skipped.
+  the same role: the later one wins (except `security-examples`, which adds up across packs). A listed pack that is not installed is reported and skipped.
 - **`roles`** maps a role to an ordered list of skill ids (the first is primary). A role listed
   here replaces that role's whole list from core and the packs. `[]` leaves the role unfilled on
   purpose. An unknown role name is reported and ignored.

@@ -23,6 +23,8 @@ All notable changes to **engineering-core** are documented here. The format foll
     `.claude/engineering.json` merge.
 - `scripts/resolve-conventions.mjs`: merges the three layers and prints the effective roles,
   review routing and critical rules, each with its source, plus diagnostics. Node built-ins only.
+  A later pack replaces an earlier one for a role, except `security-examples`, whose fillers add
+  up across packs (PR 34 review), so a full-stack repository keeps both stacks' examples.
 - `scripts/engineering-config.mjs`: the project config reader (reader version 2), which now
   reads `packs`, `roles` and `review.critical`.
 

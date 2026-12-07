@@ -58,6 +58,14 @@ export const CORE_CRITICAL = Object.freeze([
 /** What reviews a file that no routing row matches, besides the `language` fillers. */
 export const CORE_SECURITY_SKILL = "engineering-core:security";
 
+/**
+ * Roles whose pack fillers add up instead of replacing each other (SPEC-05 AC-10, EC-1):
+ * a full-stack repository needs both the frontend and the backend security examples. Pack
+ * fillers are concatenated in pack order, without duplicates, and raise no `role-conflict`;
+ * a project `roles` entry still replaces the whole list.
+ */
+export const ACCUMULATING_ROLES = Object.freeze(["security-examples"]);
+
 const RULE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -183,6 +191,10 @@ export function mergeConventions({ packs = [], project = {} } = {}) {
         continue;
       }
       const before = roles[role];
+      if (ACCUMULATING_ROLES.includes(role) && before.source !== "core") {
+        roles[role] = { skills: unique([...before.skills, ...skills]), source: `${before.source}, ${name}` };
+        continue;
+      }
       if (before.source !== "core") {
         diag("warning", "role-conflict",
           `role \`${role}\` is filled by both \`${before.source}\` and \`${name}\`; \`${name}\` wins because it comes later` +
