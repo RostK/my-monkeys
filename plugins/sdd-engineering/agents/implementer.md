@@ -48,8 +48,10 @@ again**. Only when a unit names no skills and your brief has no map, load `engin
 resolve by its "Resolving" procedure yourself, and say on the **Skills applied** line that you did. A role the map
 leaves empty (or the brief lists as "no skill for role …") has no skill: carry on without one, and
 write "no skill for role `<role>`" for each of your track's roles in your summary, not only that
-the map was empty. Never invent a skill id, and never load a `<pack>:conventions` skill: it is a registry,
-not a work skill.
+the map was empty. Never invent a skill id. A `<pack>:conventions` skill is a registry, not a work skill: never apply
+it as a rubric or name it on the **Skills applied** line. The one time you load it is when you
+resolve yourself, to read its `Registry file:` path (step 2 of the procedure). Resolving yourself means running `resolve-conventions.mjs` as that procedure shows, never merging
+the registries by hand.
 
 ## Mission
 

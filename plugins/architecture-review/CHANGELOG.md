@@ -6,6 +6,11 @@ All notable changes to **architecture-review** are documented here. The format f
 
 ## [2.0.0] - 2026-12-07
 
+### Fixed (before release)
+- `architecture-reviewer`, called without a role map: it loads a `<pack>:conventions` skill only
+  to read its registry path and runs `resolve-conventions.mjs`, never merging by hand. It was
+  told both to resolve and never to load one.
+
 ### Changed (breaking)
 - Depends on `engineering-core` `^1.0.0` instead of `engineering-paved-path` (SPEC-05 AC-19).
   Stack skills come from the convention packs you install; see `engineering-paved-path`'s

@@ -11,6 +11,9 @@ All notable changes to **sdd-engineering** are documented here. The format follo
   `[]`, and `run-plan` names each unfilled role the plan's tracks use as "no skill for role
   `<role>`" in its intake line and in the brief; the implementer repeats it per role.
 - `run-plan` passes each brief as the Agent call's prompt, not as a path to a temp file.
+- `implementer` and `plan-verifier`: when they resolve roles themselves, they load a
+  `<pack>:conventions` skill only to read its registry path and run `resolve-conventions.mjs`;
+  the implementer was told both to resolve and never to load one.
 
 ### Changed (breaking)
 - Depends on `engineering-core` `^1.0.0` instead of `engineering-paved-path` (SPEC-05 AC-19), and

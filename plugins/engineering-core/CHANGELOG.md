@@ -14,6 +14,8 @@ All notable changes to **engineering-core** are documented here. The format foll
   skill fills one of the pack's roles, so a role override carries through routing. The example
   registry follows it.
 - `pr-self-review`: the config table lists `review.critical`, `packs` and `roles`.
+- `roles`: loading a `conventions` skill to read its registry path is the one allowed load, and
+  an agent resolving for itself runs the resolver too; registries are never merged by hand.
 
 ## [1.0.0] - 2026-12-07
 

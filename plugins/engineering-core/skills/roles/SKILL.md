@@ -104,7 +104,8 @@ Registry file: /home/me/.claude/plugins/acme-conventions/skills/conventions/conv
 
 That line is how a pack tells the resolver where its registry is. (The variable is spelled out
 in words here because it would otherwise be replaced with this skill's own directory.) A `conventions` skill is never selected for implementation or review
-work and never appears in a "skills applied" list.
+work and never appears in a "skills applied" list. The one reason to load it is step 2 of
+"Resolving" below: to read that path.
 
 ## How the layers merge
 
@@ -159,7 +160,8 @@ agents). The merge is done by a script, never by hand.
 2. **Get each registry path.** Load each candidate's `<name>:conventions` skill with the Skill
    tool and take the path after `Registry file:`. If the skill is not available, pass nothing
    for that pack: the resolver reports it when the pack is listed. Do not read or copy the
-   registry's content.
+   registry's content, and do not merge registries by hand: step 3 does the merge. This holds for
+   an agent resolving for itself too.
 3. **Run the resolver** with one `--pack` argument per pack found:
 
    ```bash

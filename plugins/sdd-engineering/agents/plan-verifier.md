@@ -27,7 +27,9 @@ should live and to read it correctly. Your brief carries the **role → skill-id
 orchestrator resolved once for the run: load with the Skill tool the skills it names for the
 `backend-architecture`, `frontend-architecture` and `language` roles that the plan's tracks use,
 and **do not resolve again**. Without a map in your brief, resolve by the "Resolving" procedure in
-`engineering-core:roles` and say in your report that you did. A role with no skill: say "no skill
+`engineering-core:roles` (it runs `resolve-conventions.mjs`; never merge the registries by hand; a
+`<pack>:conventions` skill is loaded only to read its registry path) and say in your report that
+you did. A role with no skill: say "no skill
 for role `<role>`" and verify without it. Do NOT critique best practices or style — that is the architecture-reviewer's and
 `/code-review`'s job.
 

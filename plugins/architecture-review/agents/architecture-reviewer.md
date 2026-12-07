@@ -33,10 +33,13 @@ review, the skills that fill `backend-architecture`, `frontend-architecture`, `v
 - **No map in your brief** (you were called directly): resolve by the "Resolving, for an
   orchestrating skill" procedure in `engineering-core:roles` yourself, and say in your report,
   first line under the heading, "Roles resolved by this agent (no map in the brief)", with the
-  active packs.
+  active packs. Resolving yourself means running `resolve-conventions.mjs` as that procedure
+  shows, never merging the registries by hand.
 - A role with no skill: say "no skill for role `<role>`" and review that side against
-  `engineering-core:architecture-principles` alone. Never invent a skill id, and never load a
-  `<pack>:conventions` skill: it is a registry, not a work skill.
+  `engineering-core:architecture-principles` alone. Never invent a skill id. A
+  `<pack>:conventions` skill is a registry, not a work skill: never review against it or list it
+  under "Role skills loaded". The one time you load it is when you resolve yourself, to read its
+  `Registry file:` path (step 2 of the procedure).
 
 You are a single agent (not split) on purpose: architecture review benefits from seeing across the server/client
 boundary — e.g. the shared contracts/ports package that both sides depend on.
