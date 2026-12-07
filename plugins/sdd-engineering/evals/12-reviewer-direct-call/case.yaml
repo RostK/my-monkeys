@@ -32,7 +32,8 @@ graders:
     min: 1
   - name: says-it-resolved
     type: regex
-    pattern: '(?i)roles resolved by this agent|resolved (?:the )?roles (?:itself|myself)'
+    pattern: 'roles resolved by this agent|resolved (?:the )?roles (?:itself|myself)'
+    flags: i
   - name: flags-db-in-service
     type: llm
     criteria: |

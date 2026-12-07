@@ -104,6 +104,21 @@ export function globPaths(pattern, cwd) {
 // or the file its `target` names; `match: not_contains` and `exists: false` invert.
 // `tool_used` with `concurrent: false` also fails when two matching calls were made in one
 // assistant message (issued together, so they ran in parallel).
+// Throws, naming the case and grader, when a grader's type is not one this runner grades or
+// its `input_match` / `pattern` (with `flags`) is not a valid JavaScript RegExp, so a bad
+// case file fails before any paid run starts. JavaScript has no inline `(?i)`: use `flags: i`.
+export function checkGraders(label, graders) {
+  for (const g of graders) {
+    if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${label}: grader type ${g.type} is not supported here`);
+    try {
+      if (g.input_match) new RegExp(g.input_match);
+      if (g.pattern) new RegExp(g.pattern, g.flags ?? '');
+    } catch (err) {
+      throw new Error(`${label}: grader ${g.name} has an invalid pattern (${err.message})`);
+    }
+  }
+}
+
 export function gradeDeterministic(g, { calls, answer, workspace }) {
   if (g.type === 'tool_used') {
     const re = g.input_match ? new RegExp(g.input_match) : null;
@@ -335,11 +350,7 @@ function main() {
         prompt, scaffold: join(path, 'scaffold.sh') });
     }
   }
-  for (const c of cases) {
-    for (const g of c.spec.graders) {
-      if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${c.label}: grader type ${g.type} is not supported here`);
-    }
-  }
+  for (const c of cases) checkGraders(c.label, c.spec.graders);
 
   let failed = 0;
   const caseResults = [];

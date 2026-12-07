@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, verdictOf } from './run-outside-harness.mjs';
+import { buildReport, checkGraders, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, verdictOf } from './run-outside-harness.mjs';
 
 test('verdictOf takes the judge\'s last verdict, and FAIL when it gives none', () => {
   assert.equal(verdictOf('PASS: it reports the bug and rates it HIGH.'), 'PASS');
@@ -353,5 +353,19 @@ test('globPaths matches files and directories without fs.globSync (Node 20)', ()
     assert.equal(focusText({ source: 'file', path: 'retros/**' }, { answer: 'a', workspace }), null);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test('checkGraders rejects an invalid pattern before any run, naming the case and grader', () => {
+  assert.throws(() => checkGraders('c', [{ name: 'g', type: 'regex', pattern: '(?i)x' }]), /c: grader g has an invalid pattern/);
+  assert.throws(() => checkGraders('c', [{ name: 'g', type: 'tool_used', tool: 'Bash', input_match: '(' }]), /grader g/);
+  assert.throws(() => checkGraders('c', [{ name: 'g', type: 'script' }]), /not supported/);
+  checkGraders('c', [{ name: 'g', type: 'regex', pattern: 'x', flags: 'i' }]);
+});
+
+test('every case.yaml in the suite passes checkGraders', () => {
+  const dir = fileURLToPath(here('.'));
+  for (const name of readdirSync(dir).filter((n) => /^dd-/.test(n))) {
+    checkGraders(name, parseCase(readFileSync(join(dir, name, 'case.yaml'), 'utf8')).graders);
   }
 });
