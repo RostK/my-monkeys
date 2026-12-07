@@ -1,4 +1,4 @@
-/* URL-owned state (engineering-paved-path:frontend-ui-architecture): the
+/* URL-owned state (react-next-pack:frontend-ui-architecture): the
  * search/filter/sort state and the open-card id live in the URL hash, not in
  * a component. Moved verbatim out of App.jsx so the round-trip is directly
  * testable (AC-18) without mounting React.

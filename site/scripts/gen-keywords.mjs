@@ -47,7 +47,7 @@ const MAX_KEYWORDS = 15;
 
 /**
  * Builds the prompt for one artifact. The model's output is treated as DATA,
- * not instructions (engineering-paved-path:security) — it lands in a
+ * not instructions (engineering-core:security) — it lands in a
  * sidecar entry a human reviews (git diff) before it can ever reach a build.
  */
 export function buildPrompt(artifact) {
@@ -207,7 +207,7 @@ function printDiffSummary(diffs) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
 
-  // Security (engineering-paved-path:security): the key comes from
+  // Security (engineering-core:security): the key comes from
   // process.env ONLY, is never logged, and its absence is a hard refusal —
   // no network call, no write.
   const apiKey = process.env.ANTHROPIC_API_KEY;
