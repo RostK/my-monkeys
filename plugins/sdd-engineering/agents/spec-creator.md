@@ -50,8 +50,10 @@ Pick the mode from the brief:
   READMEs; read any project conventions/insights doc for ONLY the modules this feature touches (not
   every such doc in the repo); infer conventions and the blast radius from the codebase and any
   project rules docs; use the repo map / import graph. Invoke
-  `engineering-paved-path:onion-architecture` / `engineering-paved-path:frontend-ui-architecture` /
-  `engineering-paved-path:security` / `engineering-paved-path:zod` as the touched track(s) require.
+  the skills that fill the `backend-architecture` / `frontend-architecture` / `validation` roles
+  (from the role → skill-id map in your brief; without one, from `engineering-core:roles`'s
+  "Resolving" procedure, stated in your output) and `engineering-core:security`, as the touched
+  track(s) require. A role with no skill: say "no skill for role `<role>`" and go on.
   You **cannot** spawn other agents — if the spec needs external/domain knowledge you lack
   (standards, an unfamiliar library, domain norms), do NOT guess: record it as a
   `[NEEDS CLARIFICATION: NC-n: needs external research — <what>]` so the loop can fan out researchers.

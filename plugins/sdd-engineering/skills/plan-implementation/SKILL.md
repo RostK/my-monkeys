@@ -41,6 +41,17 @@ From its JSON read `values["sdd.specDir"]`, `values["sdd.planDir"]` (absolute pa
 Pass both absolute paths into every `implementation-planner` brief as `Spec directory: <path>` and
 `Plan directory: <path>`.
 
+## Conventions — resolve them once, too
+
+The planner names skills by **role** (`engineering-core:roles`). At INTAKE, load
+`engineering-core:roles` and follow its "Resolving, for an orchestrating skill" procedure once:
+find the active packs, take each `<pack>:conventions` skill's registry path, and run
+`resolve-conventions.mjs`. Put its **role → skill-id map** (`roles`) and `unfilledRoles` into
+every `implementation-planner` brief as `Role map: <JSON>`; the planner names skills from it and
+does not resolve again. Tell the user the active packs and each `error`/`warning` diagnostic. If
+`engineering-core` cannot be loaded, say so and brief the planner without a map (it then resolves
+itself and says so).
+
 You sit between the two other SDD phase skills: **`sdd-engineering:write-spec`** (the WHAT) upstream,
 and **`sdd-engineering:run-plan`** (build → review → fix → gate) downstream, which consumes the plan
 you persist.
@@ -57,12 +68,12 @@ you persist.
 ## Procedure — the loop
 
 ```
-- [ ] 1. INTAKE — resolve the project config (above); stop and ask on an `error` diagnostic. Take the
+- [ ] 1. INTAKE — resolve the project config and the conventions (above); stop and ask on an `error` diagnostic. Take the
          approved spec path (a SPEC-*.md in the effective spec directory). If it is
          still `draft` or has open [NEEDS CLARIFICATION], STOP and route the user to sdd-engineering:write-spec
          to finish it first — do not plan against an unapproved spec.
 - [ ] 2. PLAN — invoke the `implementation-planner` agent (Task) with the approved spec path + the spec and
-         plan directories (absolute) + the instruction to reuse the spec's AC-N ids verbatim. It returns a file-level plan (task units, parallelization graph,
+         plan directories (absolute) + the role map + the instruction to reuse the spec's AC-N ids verbatim. It returns a file-level plan (task units, parallelization graph,
          skills, known pitfalls, test plan) plus its handoff markers.
 - [ ] 3. CLARIFY — act on the planner's markers IN THE MAIN THREAD:
          • "Open questions / clarifications" → ask the user via AskUserQuestion (batch related, recommend a default).
