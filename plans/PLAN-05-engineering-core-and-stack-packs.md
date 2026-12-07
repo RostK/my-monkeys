@@ -3,7 +3,7 @@
 - **Plan ID:** PLAN-05   **Spec:** [`specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md`](../specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md) (`approved`, AC-1…AC-32; NC-1…NC-4 → D-4…D-6; revised twice 2026-12-03: AC-29…AC-32 added, AC-8, AC-16 and D-4 rewritten, D-7, D-8)
 - **Date:** 2026-12-03   **Module:** `repo`   **Owner:** RostK
 - **Execution mode:** multi-agent, 11 task units, 1 spike + 2 releases, max concurrency 4
-- **Status:** awaiting plan approval. The spec is approved, SPEC-03 and SPEC-04 are implemented, and
+- **Status:** approved by the maintainer, 2026-12-07. The spec is approved, SPEC-03 and SPEC-04 are implemented, and
   the revisit gate ran on 2026-12-07 (§2a). T0 runs first.
 
 > **Naming.** `PLAN-05` pairs with `SPEC-05`, per the `PLAN-01`↔`SPEC-01` precedent.
