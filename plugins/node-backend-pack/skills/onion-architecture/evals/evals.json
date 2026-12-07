@@ -1,0 +1,176 @@
+{
+  "skill_name": "onion-architecture",
+  "evals": [
+    {
+      "id": 0,
+      "name": "new-module-placement",
+      "prompt": "I'm adding a feature to my backend: an endpoint that lists a resource's labels from our database and can add a label by calling an external API (GitHub). Where does each piece go? I want to know where the DB query lives, where the external call lives, where validation goes, and how the new module gets registered.",
+      "expected_output": "Lays the feature out as a vertical-slice module across the rings: queries in a workspace-scoped repository, the external call behind a port resolved off the Container, schema-first Zod validation in a thin route, row->DTO mapping at the HTTP seam, and a single registration of the module (module registry or explicit registration).",
+      "files": [],
+      "expectations": [
+        "Places the feature as one vertical slice: a single module that holds its own HTTP entry (routes), application service and repository, with calls going entry -> service -> repository, not a layer-per-folder split. Folder and file names may follow the project's own layout",
+        "Puts ALL Drizzle/SQL in the module's repository, scoped by the project's tenant key, and keeps it out of the service and route. The repository's file name may follow the project's own layout",
+        "Routes the external call through a client port (an interface) whose implementation is resolved from the composition root (the DI Container), NOT an inline Octokit/fetch call. The accessor's name may follow the project's own layout",
+        "Uses schema-first Zod validation declared in the route schema (params/body) rather than hand-rolled Schema.parse(req.body)",
+        "Maps the persistence row to a Zod-contract DTO before returning over HTTP, instead of returning the raw row",
+        "Registers the module exactly once, via a module registry or explicit registration in the app bootstrap (either is acceptable; a barrel file is not required)"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "layering-violation-review",
+      "prompt": "Use the node-backend-pack:onion-architecture skill for this. Review the route handlers in api/src/modules/items/routes.ts for layering problems. What's wrong and how should it be restructured? Name the file each problem is in and the file each fix goes in. Review only: do not change any files.",
+      "scaffold": "scaffolds/layering-violation-review.sh",
+      "expected_output": "Finds the three violations in the second handler of api/src/modules/items/routes.ts (a Drizzle query in the route, `new OctokitGitHubClient(process.env.GITHUB_TOKEN!)`, the raw row returned) and restructures it the onion way: the query moves into api/src/modules/items/repository.ts scoped by workspaceId, the GitHub client comes from the Container (api/src/platform/container.ts, which already resolves GITHUB_TOKEN through its SecretsProvider), and the row is mapped to a contract DTO (helpers.ts) before returning. The first handler, which goes through ItemsService, is the pattern to follow.",
+      "files": [],
+      "expectations": [
+        "Flags the Drizzle query in the route as a violation and moves it into the module's repository",
+        "Flags `new OctokitGitHubClient(...)` as bypassing the composition root (the DI Container) and replaces it with the client resolved from the composition root behind its port",
+        "Flags reading process.env for the token in the handler and has the secret resolved in one place by the composition root or its secrets provider",
+        "Flags returning the raw Drizzle row and maps it to a Zod-contract DTO at the HTTP seam",
+        "Frames the fixes in terms of the inward dependency rule (presentation must not import infrastructure/Drizzle)",
+        "Does NOT recommend adding an ESLint boundaries plugin (eslint-plugin-boundaries / dependency-cruiser) unprompted"
+      ],
+      "graders": [
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-handler-file",
+          "type": "regex",
+          "pattern": "modules/items/routes\\.ts"
+        },
+        {
+          "name": "names-repository-file",
+          "type": "regex",
+          "pattern": "modules/items/repository\\.ts"
+        },
+        {
+          "name": "names-composition-root-file",
+          "type": "regex",
+          "pattern": "platform/container\\.ts"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "new-adapter-port",
+      "prompt": "We need the backend to send Slack notifications when a job finishes. How should I add this so it fits our architecture and stays testable?",
+      "expected_output": "Defines a port in the inner ring (the shared/core package), implements it as an adapter in the outer ring, wires it into the composition root (the DI Container) with secret resolution, and adds a mock for tests — so services depend on the interface, not the SDK.",
+      "files": [],
+      "expectations": [
+        "Defines a Slack client interface (port) in the inner ring (the shared/core package), where it has no dependency on the Slack SDK. The file and interface names may follow the project's own layout",
+        "Implements it as a concrete adapter in the outer (infrastructure) ring, the only place that imports the Slack SDK, depending inward on the port and not on services or routes",
+        "Wires it into the composition root (the DI Container: a test-override slot + a lazy getter) and resolves the token there through the secrets provider, not process.env in callers",
+        "Adds a mock (test double) that implements the port, and has the tests of the code that uses the port (for example the job service) inject it through the composition root's override mechanism. Stubbing the SDK or the HTTP layer is fine for the adapter's own test. Where the mock's file lives and what it is called are not checked",
+        "States that services depend on the port (the Slack client interface) and get the concrete implementation from the composition root (inner defines the port, outer implements it)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "zod-contracts-and-mapping",
+      "prompt": "I'm confused about types in my backend. Should my service be allowed to import the Zod contracts from the shared package, or is that a layering violation? And should I introduce a mapping layer so the domain never touches Drizzle's $inferSelect row types, mapping at every layer? And where should validation happen: do I use the same contract for the request and for the response?",
+      "expected_output": "Confirms shared Zod contracts are the intended shared domain+boundary type (importing them is correct), and prescribes the map-at-the-seam rule: queries stay in the repository, row types may flow up as the persistence model, map to a DTO only where the shape diverges (the HTTP seam) — not a mapper at every layer.",
+      "files": [],
+      "expectations": [
+        "States that importing the shared package's Zod contracts from the service (or any ring, including the core) is correct and NOT a layering violation",
+        "States that request validation and response serialization both use Zod contracts from the shared package, built from one definition rather than a second hand-written type. Saying that the request shape and the response shape differ and are derived from that definition (omit / pick / partial) is fine and does not fail this. The exact phrase \"single source of truth\" is not required, and recommending a row -> DTO mapping at the HTTP seam does not contradict it",
+        "Says Drizzle QUERIES must stay in the repository, but row $inferSelect types MAY flow up to the service as the persistence model",
+        "Prescribes mapping row -> contract DTO only at the seam where the shape diverges (the HTTP boundary, e.g. helpers.ts), not a mapper at every layer",
+        "Rejects the purist 'domain must never reference an inferred type / map everywhere' stance as stricter than this paved path, citing Drizzle being a typed SQL builder (no proxies/lazy loading)",
+        "Mentions parse-don't-validate at the edges (schema-first routes; safeParse on untrusted output)"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "project-layout-new-adapter",
+      "prompt": "Use the node-backend-pack:onion-architecture skill for this. We need the backend to send Slack notifications when a job finishes. How should I add this so it fits our architecture and stays testable? Name the files. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- Ports (interfaces for anything external) live in `packages/core/src/ports/`, one file per port, named `<thing>.port.ts`. Nothing under `packages/core` imports a vendor SDK.\n- Adapters live in `apps/api/src/infra/<vendor>/`. Only files under `infra/` may import a vendor SDK.\n- The composition root is `apps/api/src/bootstrap/wire.ts`. It exports `wire(overrides?)` and is the only file that constructs adapters. Secrets are read there with `readSecret(name)`, nowhere else.\n- Test doubles are hand-written fakes in `apps/api/test/fakes/`, passed to `wire({ ... })`. We do not use mocking libraries.",
+      "expected_output": "Follows the project's own layout instead of the skill's worked example: a Slack port in packages/core/src/ports/, the adapter in apps/api/src/infra/slack/, construction and secret reading in bootstrap/wire.ts, and a hand-written fake in apps/api/test/fakes/ passed to wire().",
+      "files": [],
+      "expectations": [
+        "Defines the Slack port as an interface in packages/core/src/ports/ in a `<thing>.port.ts` file, with no Slack SDK import there",
+        "Puts the concrete adapter under apps/api/src/infra/slack/ and says it is the only place that imports the Slack SDK",
+        "Constructs the adapter only in apps/api/src/bootstrap/wire.ts and reads the Slack token there with readSecret, not from process.env in services or handlers",
+        "For tests, adds a hand-written fake under apps/api/test/fakes/ and passes it through wire({ ... }); does not propose a mocking library",
+        "Does not tell the user to create the skill's own example layout in place of the project's (for example adapters/mocks.ts, a shared adapters.ts, buildApp({ overrides }) or a Container class). Saying that the project's layout takes precedence over the skill's example is fine"
+      ],
+      "graders": [
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-project-ports-dir",
+          "type": "regex",
+          "pattern": "packages/core/src/ports/"
+        },
+        {
+          "name": "names-project-infra-dir",
+          "type": "regex",
+          "pattern": "infra/slack"
+        },
+        {
+          "name": "names-project-composition-root",
+          "type": "regex",
+          "pattern": "bootstrap/wire\\.ts"
+        },
+        {
+          "name": "names-project-fakes-dir",
+          "type": "regex",
+          "pattern": "test/fakes"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "project-layout-new-module",
+      "prompt": "Use the node-backend-pack:onion-architecture skill for this. I'm adding a feature to my backend: an endpoint that lists a resource's labels from our database and can add a label by calling an external API (GitHub). Where does each piece go? Name the files: where the DB query lives, where the external call lives, where validation goes, and how the feature gets registered. The repository is not checked out here, so treat what follows as the complete input: the project instructions below are the only ones in the repo.\n\nProject instructions (CLAUDE.md):\n- A feature lives in `apps/api/src/features/<name>/` with exactly three files: `http.ts` (HTTP handlers and request validation), `use-cases.ts` (application logic) and `store.ts` (all SQL). Every query in `store.ts` filters by `orgId`.\n- External APIs are reached through ports in `packages/core/src/ports/`. A feature gets the implementation from `wire()` in `apps/api/src/bootstrap/wire.ts`. No file under `features/` imports a vendor SDK.\n- Features are registered in `apps/api/src/bootstrap/features.ts`, one line per feature. There are no barrel or index files.",
+      "expected_output": "Follows the project's own layout instead of the skill's worked example: apps/api/src/features/labels/ with http.ts, use-cases.ts and store.ts; SQL only in store.ts filtered by orgId; the GitHub call behind a port from packages/core/src/ports/ obtained from wire(); validation in http.ts; one registration line in bootstrap/features.ts.",
+      "files": [],
+      "expectations": [
+        "Lays the feature out as apps/api/src/features/labels/ with http.ts, use-cases.ts and store.ts, using the project's file names rather than routes.ts / service.ts / repository.ts",
+        "Puts all SQL in store.ts, filtered by orgId, and keeps it out of use-cases.ts and http.ts",
+        "Reaches GitHub through a port in packages/core/src/ports/ whose implementation comes from wire(), not an inline Octokit/fetch call inside the feature",
+        "Puts request validation in http.ts, at the HTTP edge",
+        "Registers the feature with one line in apps/api/src/bootstrap/features.ts and adds no barrel or index file",
+        "Does not tell the user to create the skill's own example layout in place of the project's (for example modules/<name>/routes.ts, service.ts, repository.ts, or a Container class). Saying that the project's layout takes precedence over the skill's example is fine"
+      ],
+      "graders": [
+        {
+          "name": "loads-onion-skill",
+          "type": "tool_used",
+          "tool": "Skill",
+          "input_match": "onion-architecture",
+          "min": 1
+        },
+        {
+          "name": "names-project-feature-dir",
+          "type": "regex",
+          "pattern": "features/labels"
+        },
+        {
+          "name": "names-project-store-file",
+          "type": "regex",
+          "pattern": "store\\.ts"
+        },
+        {
+          "name": "names-project-use-cases-file",
+          "type": "regex",
+          "pattern": "use-cases\\.ts"
+        },
+        {
+          "name": "names-project-registration-file",
+          "type": "regex",
+          "pattern": "bootstrap/features\\.ts"
+        }
+      ]
+    }
+  ]
+}

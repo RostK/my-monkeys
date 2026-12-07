@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "roles": {
+    "backend-architecture": [
+      "node-backend-pack:onion-architecture"
+    ],
+    "backend-framework": [
+      "node-backend-pack:fastify-best-practices"
+    ],
+    "data-access": [
+      "node-backend-pack:drizzle-orm-patterns"
+    ],
+    "schema-design": [
+      "node-backend-pack:postgresql-table-design"
+    ],
+    "security-examples": [
+      "node-backend-pack:security-examples"
+    ]
+  },
+  "routing": [
+    {
+      "match": [
+        "**/routes.{ts,js}",
+        "**/*.routes.{ts,js}",
+        "**/routes/**",
+        "**/platform/**",
+        "**/http/**"
+      ],
+      "skills": [
+        "node-backend-pack:fastify-best-practices",
+        "node-backend-pack:onion-architecture"
+      ],
+      "bucket": "Backend HTTP",
+      "why": "HTTP routes and the framework layer. fastify-best-practices: schema-first validation, plugins, hooks, error handling, serialization, CORS/security headers, logging. onion-architecture: routes stay thin HTTP glue: no direct DB access, no adapter `new`, no sibling-module imports; resolve the request context; map rows to a contract DTO before returning."
+    },
+    {
+      "match": [
+        "**/{service,repository}*.{ts,js}",
+        "**/*.{service,repository}.{ts,js}",
+        "**/services/**",
+        "**/repository/**",
+        "**/repositories/**"
+      ],
+      "skills": [
+        "node-backend-pack:onion-architecture",
+        "node-backend-pack:drizzle-orm-patterns"
+      ],
+      "bucket": "Backend app / data",
+      "why": "Services and repositories. onion-architecture: services depend on the injected container and their repository, not on concrete adapters or process.env; all DB access stays in the repository; every query scoped by the project's tenant key; no cross-module reach. drizzle-orm-patterns: query, relations and transaction correctness, schema usage."
+    },
+    {
+      "match": [
+        "**/db/schema*",
+        "**/db/schema*/**",
+        "**/db/migrations/**",
+        "**/migrations/**",
+        "**/drizzle/**",
+        "**/*.sql"
+      ],
+      "skills": [
+        "node-backend-pack:postgresql-table-design",
+        "node-backend-pack:drizzle-orm-patterns"
+      ],
+      "bucket": "DB",
+      "why": "Schema and migrations. postgresql-table-design: data types, indexing, constraints, normalization. drizzle-orm-patterns: schema definition and migration mechanics. Migration files are usually generated: flag any hand-edit (regenerate with the ORM's migration tool). Destructive migrations (drop column/table, type narrowing) are critical."
+    },
+    {
+      "match": [
+        "**/contracts/**",
+        "**/*.schema.{ts,js}",
+        "**/*.contract.{ts,js}"
+      ],
+      "skills": [
+        "node-backend-pack:onion-architecture"
+      ],
+      "roles": [
+        "validation"
+      ],
+      "bucket": "Contracts",
+      "why": "Shared contracts. onion-architecture: shared contracts are the single source of truth (request validation, response serialization, LLM / external output). If the same contract is vendored into more than one package, the copies must stay in sync: never fork one. The validation role: schema correctness."
+    },
+    {
+      "match": [
+        "**/domain/**",
+        "**/engine/**",
+        "**/core/**"
+      ],
+      "skills": [
+        "node-backend-pack:onion-architecture"
+      ],
+      "roles": [
+        "language"
+      ],
+      "bucket": "Pure engine",
+      "why": "Framework-free core. onion-architecture: no web framework, no DB, no fs, no imports from outer infrastructure rings; its only side effects are injected dependencies. Any outer-ring import here is critical. The language role: keep the engine's public types tight."
+    }
+  ],
+  "critical": [
+    {
+      "id": "node-backend.unscoped-tenant-query",
+      "roles": [
+        "backend-architecture",
+        "data-access"
+      ],
+      "rule": "A database query not scoped by the project's tenant key (whatever column or mechanism the project uses to separate tenants): a cross-tenant data leak"
+    },
+    {
+      "id": "node-backend.destructive-migration",
+      "roles": [
+        "schema-design",
+        "data-access"
+      ],
+      "rule": "A hand-edited migration, or a destructive migration (drop/narrow) risking data loss"
+    },
+    {
+      "id": "node-backend.impure-domain",
+      "roles": [
+        "backend-architecture"
+      ],
+      "rule": "A pure-domain/engine module importing from an outer framework / infrastructure ring: engine purity broken"
+    },
+    {
+      "id": "node-backend.container-bypass",
+      "roles": [
+        "backend-architecture"
+      ],
+      "rule": "A secret read via process.env instead of the app's secret store, or a `new Adapter(...)` bypassing the container"
+    }
+  ]
+}

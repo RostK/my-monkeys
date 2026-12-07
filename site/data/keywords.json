@@ -487,6 +487,358 @@
       ],
       "contentHash": "sha256:280c374ffd30e473cf3551f6f08c9c5f803d00091b2d1f89b9c1b671f7aaa1f3",
       "generatedAt": "2026-07-14T00:00:00.000Z"
+    },
+    "engineering-core/plugin/engineering-core": {
+      "keywords": [
+        "stack-neutral base plugin",
+        "pre-push review gate",
+        "convention packs",
+        "pluggable conventions",
+        "role registry",
+        "review gate hook",
+        "project engineering config",
+        "skill routing",
+        "critical rules",
+        "private conventions pack"
+      ],
+      "contentHash": "sha256:7852d90eacc5dd2fa6fa81a0db2ed4f0a2df6e752e28ed05693cc1f71eb35051",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "engineering-core/skill/architecture-principles": {
+      "keywords": [
+        "dependency rule",
+        "inward dependencies",
+        "ports and adapters",
+        "hexagonal architecture",
+        "composition root",
+        "clean architecture",
+        "layering",
+        "dependency inversion",
+        "validate input at boundaries",
+        "framework-agnostic design"
+      ],
+      "contentHash": "sha256:1bafaf5e90d46a996e0930a7ca7f06df5983ce97328dadc26ca075e7196a08b4",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "engineering-core/skill/engineering-insights": {
+      "keywords": [
+        "learnings file",
+        "LEARNINGS.md",
+        "capture tribal knowledge",
+        "record gotchas",
+        "postmortem notes",
+        "durable notes for future sessions",
+        "module memory",
+        "document non-obvious findings",
+        "session wrap-up notes",
+        "avoid repeating mistakes",
+        "knowledge base for a codebase"
+      ],
+      "contentHash": "sha256:78a0ccdd1898d3e9140da2f4e4ca8a2a1235d9ff64495414881f874011b2735d",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "engineering-core/skill/pr-self-review": {
+      "keywords": [
+        "check my code before pushing",
+        "pre-push review gate",
+        "sanity check my diff",
+        "pull request checklist",
+        "catch bugs before code review",
+        "self-review before opening a PR",
+        "route diff to relevant skills",
+        "block push on critical findings",
+        "pre-flight check",
+        "gate the pull request",
+        "review changes before they leave the machine"
+      ],
+      "contentHash": "sha256:ec2c78f164703b024d85e1303c0e1658f2b134de44319fa15eb07154f1d076a4",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "engineering-core/skill/security": {
+      "keywords": [
+        "owasp top 10",
+        "vulnerability review",
+        "authentication and authorization",
+        "input validation",
+        "sql injection",
+        "nosql injection",
+        "cross-site scripting xss",
+        "jwt security",
+        "secrets management",
+        "file upload security",
+        "rate limiting",
+        "security headers"
+      ],
+      "contentHash": "sha256:fea36a2afb62f9f2ebf34f5c6ec198ff24a77acd674e1d1d596b6ae2f78d66cc",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "typescript-pack/plugin/typescript-pack": {
+      "keywords": [
+        "typescript conventions",
+        "language role",
+        "strict typing rules",
+        "type safety guidance",
+        "convention pack",
+        "engineering-core pack",
+        "utility types",
+        "type-level programming"
+      ],
+      "contentHash": "sha256:836341b9f7fe39599c898679b15963d64b7589c01b2930256ab6cb3647d398b7",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "typescript-pack/skill/typescript-expert": {
+      "keywords": [
+        "type-level programming",
+        "generic types",
+        "type inference issues",
+        "typescript compiler errors",
+        "monorepo typescript setup",
+        "javascript to typescript migration",
+        "branded types",
+        "strict mode configuration",
+        "build performance tuning",
+        "module resolution problems",
+        "type testing",
+        "advanced typescript patterns"
+      ],
+      "contentHash": "sha256:05341a0729a9860248df2b10f11435af8361a6fe3e61a2481a6e0824ec452981",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "zod-pack/plugin/zod-pack": {
+      "keywords": [
+        "zod 4 conventions",
+        "validation role",
+        "schema validation rules",
+        "runtime validation",
+        "contract validation",
+        "convention pack",
+        "parse at boundaries",
+        "engineering-core pack"
+      ],
+      "contentHash": "sha256:4397f396ea1ce74e7c4747124c3629527925042d6c4120a89c300908ce8389ee",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "zod-pack/skill/zod": {
+      "keywords": [
+        "schema validation library",
+        "runtime type checking",
+        "parse and safeparse",
+        "type inference from schema",
+        "form validation schema",
+        "request body validation",
+        "error message formatting",
+        "discriminated unions",
+        "schema composition",
+        "data transforms and refinements",
+        "bundle size optimization for schemas"
+      ],
+      "contentHash": "sha256:13ea4b932f4e74432f13c2c76303a83ea2d4a1046d8d8f35ec830cec75125460",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/plugin/react-next-pack": {
+      "keywords": [
+        "frontend conventions",
+        "next.js app router",
+        "feature-based ui structure",
+        "component testing",
+        "server and client components",
+        "convention pack",
+        "frontend roles",
+        "engineering-core pack",
+        "ui architecture rules"
+      ],
+      "contentHash": "sha256:f059af896a8608dbe57d8fed6be887b7cbcb9416f594189ca2c2182b0ceff0d9",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/skill/frontend-ui-architecture": {
+      "keywords": [
+        "folder structure for react",
+        "feature-based organization",
+        "where should this file go",
+        "component file placement",
+        "server client boundary",
+        "colocation of code",
+        "module boundaries",
+        "utils vs lib vs helpers",
+        "barrel files",
+        "project structure review",
+        "next.js app router layout",
+        "code organization"
+      ],
+      "contentHash": "sha256:676e16bdd7972134f579d69a4b202d304fe968c577a86de45e058666e6b8bc9f",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/skill/next-best-practices": {
+      "keywords": [
+        "nextjs conventions",
+        "app router file conventions",
+        "react server components",
+        "async params and searchParams",
+        "route handlers",
+        "server actions",
+        "metadata and og images",
+        "image optimization",
+        "font optimization",
+        "hydration errors",
+        "suspense boundaries",
+        "middleware to proxy rename",
+        "self hosting nextjs"
+      ],
+      "contentHash": "sha256:606cf28517f628fff69e01e71d95fcf27246e230d496a13e045b6a30c53db027",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/skill/react-best-practices": {
+      "keywords": [
+        "react anti-patterns",
+        "component design rules",
+        "hooks misuse",
+        "derive dont store",
+        "state management patterns",
+        "memoization guidance",
+        "render factories",
+        "conditional rendering pitfalls",
+        "accessibility in react",
+        "data fetching in hooks",
+        "key prop pitfalls",
+        "error boundaries"
+      ],
+      "contentHash": "sha256:74563adf2002cadd5671cc7999f63b695d0401fb4720a4fb04d309829325c039",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/skill/react-testing-library": {
+      "keywords": [
+        "rtl testing guide",
+        "vitest component tests",
+        "testing react components",
+        "user event interactions",
+        "query priority getByRole",
+        "mocking api calls in tests",
+        "msw network mocking",
+        "async testing findBy waitFor",
+        "hook testing renderHook",
+        "testing trophy philosophy",
+        "jsdom test environment",
+        "test file conventions"
+      ],
+      "contentHash": "sha256:543401c4bdad3cbfcbf262ef42ddfc568c4a8cb5ff57f82344bb9514c7290697",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "react-next-pack/skill/security-examples": {
+      "keywords": [
+        "next.js security",
+        "server actions authorization",
+        "route handler security",
+        "vulnerable and safe code pairs",
+        "client bundle secrets",
+        "owasp for next.js",
+        "server-only data",
+        "xss in react"
+      ],
+      "contentHash": "sha256:d8504bf1c0f97cc6912b5830b369f9e7eebd00fca50361db2007b31b38c87739",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/plugin/node-backend-pack": {
+      "keywords": [
+        "backend conventions",
+        "ports and adapters",
+        "fastify routes",
+        "drizzle orm",
+        "postgres table design",
+        "layered backend",
+        "convention pack",
+        "backend roles",
+        "engineering-core pack",
+        "api server structure"
+      ],
+      "contentHash": "sha256:b1985c8f84a3f68db5dfb65bcbbbfbad522fd63fcc884eca6b1ed04745f0e1e0",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/skill/drizzle-orm-patterns": {
+      "keywords": [
+        "orm",
+        "sql toolkit",
+        "database migrations",
+        "query builder",
+        "type-safe database access",
+        "schema definition",
+        "table relations",
+        "drizzle kit",
+        "database transactions",
+        "postgres queries",
+        "mysql queries",
+        "sqlite queries",
+        "crud operations"
+      ],
+      "contentHash": "sha256:41980178091362c23f40fe2b8f37b129187649be20ffe383504a289a6b2c7dc7",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/skill/fastify-best-practices": {
+      "keywords": [
+        "node.js server framework",
+        "rest api backend",
+        "http server routes",
+        "json schema validation",
+        "plugin encapsulation",
+        "request lifecycle hooks",
+        "pino logging",
+        "authentication middleware",
+        "cors and security headers",
+        "websocket support",
+        "server error handling",
+        "backend performance tuning"
+      ],
+      "contentHash": "sha256:4fdbf87e479fc5782432613ccfd908c7098a5a702cb280cac1e5f0cabc4c66a3",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/skill/onion-architecture": {
+      "keywords": [
+        "ports and adapters",
+        "layered backend architecture",
+        "dependency injection container",
+        "routes service repository pattern",
+        "inward dependency rule",
+        "composition root",
+        "where does this backend logic go",
+        "can a route import the database",
+        "clean architecture backend",
+        "domain core purity",
+        "adapter interfaces",
+        "module boundaries for backend"
+      ],
+      "contentHash": "sha256:9660a2e9b027897f987a0f0a69fd2e1d97d9e0f888ca555178648435a1ac11c9",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/skill/postgresql-table-design": {
+      "keywords": [
+        "database schema design",
+        "postgres data types",
+        "primary keys and foreign keys",
+        "indexing strategy",
+        "normalization",
+        "constraints and checks",
+        "jsonb columns",
+        "partitioning large tables",
+        "row level security",
+        "upsert design",
+        "timestamptz vs timestamp",
+        "postgres gotchas"
+      ],
+      "contentHash": "sha256:3d432e13b0db97d928b23853106f1fb5633bf98f9bc32c9c73bc9899e90ba915",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
+    },
+    "node-backend-pack/skill/security-examples": {
+      "keywords": [
+        "fastify security",
+        "sql injection drizzle",
+        "postgres row level security",
+        "express mongodb jwt",
+        "vulnerable and safe code pairs",
+        "nosql injection",
+        "owasp for node",
+        "api authorization examples"
+      ],
+      "contentHash": "sha256:9e110d69ff9c96e6ef2b4f2fa3cafd01bd72ea4575d8e492b5aaf7084e48fe2f",
+      "generatedAt": "2026-12-07T00:00:00.000Z"
     }
   }
 }

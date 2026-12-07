@@ -6,21 +6,20 @@ For the marketplace's on-disk structure and the tag grammar, see [`../README.md`
 
 ## `plugin.json` fields
 
-The fields below are what the four plugins actually published in this marketplace today
-(`architecture-review`, `engineering-paved-path`, `research-tools`, `sdd-engineering`) use in their
-`plugins/<name>/.claude-plugin/plugin.json`. Verify against those files directly if in doubt — they
+The fields below are what the plugins published in this marketplace use in their
+`plugins/<name>/.claude-plugin/plugin.json` ("all" below means every one of them). Verify against those files directly if in doubt — they
 are the source of truth, not this table.
 
 | Field | Used by | Notes |
 |---|---|---|
-| `name` | all 4 | kebab-case (lowercase + hyphens). **Immutable slug** once published — see below. |
-| `displayName` | all 4 | The human-readable label shown in UI. Legitimate and expected on every plugin, even though `README.md`'s minimal "add your first plugin" example omits it for brevity. |
-| `version` | all 4 | Semver (`X.Y.Z`). **Authoritative** for this plugin — see below. |
-| `description` | all 4 | One sentence, what the plugin does. |
-| `author` | all 4 | Object: `{ "name": ..., "email": ... }`. |
-| `keywords` | all 4 | Array of lowercase strings for discoverability. |
-| `license` | all 4 | `"MIT"` on all four today. |
-| `dependencies` | 2 of 4 (`architecture-review`, `sdd-engineering`) | Optional. Array of `{ "name": "<plugin>", "version": "<semver-range>" }`. See "Dependencies" below. |
+| `name` | all | kebab-case (lowercase + hyphens). **Immutable slug** once published — see below. |
+| `displayName` | all | The human-readable label shown in UI. Legitimate and expected on every plugin, even though `README.md`'s minimal "add your first plugin" example omits it for brevity. |
+| `version` | all | Semver (`X.Y.Z`). **Authoritative** for this plugin — see below. |
+| `description` | all | One sentence, what the plugin does. |
+| `author` | all | Object: `{ "name": ..., "email": ... }`. |
+| `keywords` | all | Array of lowercase strings for discoverability. |
+| `license` | all | `"MIT"` on all of them today. |
+| `dependencies` | `architecture-review`, `sdd-engineering`, and the four packs | Optional. Array of `{ "name": "<plugin>", "version": "<semver-range>" }`. See "Dependencies" below. |
 
 ### `plugin.json` is authoritative for `version`
 
@@ -89,18 +88,126 @@ A plugin may declare other marketplace plugins it depends on via `dependencies`,
 `{ "name": "<plugin>", "version": "<semver-range>" }`. **A plugin declaring `dependencies` must name
 only plugins present in `.claude-plugin/marketplace.json`, with a range satisfied by that plugin's
 current version.** The real dependency edges in this marketplace today
-(`.claude-plugin/marketplace.json:26-28,35-39`) satisfy that rule:
+(`.claude-plugin/marketplace.json`) satisfy that rule:
 
-- `architecture-review` depends on `engineering-paved-path` (`^1.0.0`) — satisfied by
-  `engineering-paved-path`'s current `1.0.0`.
-- `sdd-engineering` depends on `engineering-paved-path` (`^1.0.0`), `research-tools` (`^1.0.0`), and
-  `architecture-review` (`^1.0.0`) — satisfied by their current `1.0.0`, `1.0.0`, and `1.1.0`.
+- `architecture-review` depends on `engineering-paved-path` (`^2.0.0`).
+- `sdd-engineering` depends on `engineering-paved-path` (`^2.1.0`), `research-tools` (`^1.0.0`), and
+  `architecture-review` (`^1.0.0`).
+- `typescript-pack`, `zod-pack`, `react-next-pack` and `node-backend-pack` each depend on
+  `engineering-core` (`^1.0.0`), and on nothing else. `engineering-core` has no dependencies.
 
 **This is documentation, not enforcement.** Neither `scripts/validate-manifests.mjs` nor the CI
 `Marketplace validate` check resolves these ranges against the depended-on plugin's actual
 `version`, and nothing prevents publishing a `dependencies` entry whose range can never be
 satisfied by the target plugin's current version. Declare dependencies accurately for the reader's
 benefit; don't rely on tooling to catch a mismatch.
+
+## Convention packs
+
+A **convention pack** is a plugin that gives `engineering-core` the conventions of one stack. It
+carries ordinary skills plus a registry that says how they fit core's **roles** (`language`,
+`validation`, `frontend-architecture`, `backend-architecture` and the others). The contract is
+the `engineering-core:roles` skill; the registry format is fixed by
+[`schemas/engineering-conventions.schema.json`](../schemas/engineering-conventions.schema.json).
+
+### Rules for a pack in this marketplace
+
+- **Stack-generic.** A pack describes a language, framework or database in terms any project on
+  that stack could adopt. It names no company, product, repository or team-specific rule.
+- **Organisation- or project-specific conventions do not belong here.** They go in the consumer's
+  own plugin, published from the consumer's own marketplace, listed in the project's `packs`,
+  and are never contributed to this repository.
+- **Depends on `engineering-core` only** (`^1.0.0`). No pack depends on another pack.
+- **Names no other pack's skill id** and no `engineering-paved-path:` id, in any file except its
+  `CHANGELOG.md`. Refer to a neighbouring concern by role ("the skill that fills the
+  `validation` role"). In a routing row, list the role under `roles`. `npm run lint:skills`
+  enforces this (rule `cross-plugin-id`).
+- **Ships the registry**: `skills/conventions/conventions.json` and, beside it, a skill named
+  `conventions` whose description says it is a registry read by `engineering-core` and not a
+  skill for implementation or review work. `npm run test:conventions` validates every registry
+  in this repository.
+- **Critical rule ids** are `<short pack name>.<kebab-name>`, and are never renamed once
+  released: projects name them in `review.waivers`. The owner `core` is reserved.
+- Adding a pack to this marketplace is a spec-level decision (it changes the catalog and the
+  deprecated `engineering-paved-path` bundle). Open an issue first.
+
+### Writing a private conventions pack
+
+Your organisation's or project's own rules go in a plugin of your own. A minimal one:
+
+```
+acme-conventions/
+├── .claude-plugin/
+│   └── plugin.json
+└── skills/
+    ├── ui-structure/
+    │   └── SKILL.md              # your rules, written as an ordinary skill
+    └── conventions/
+        ├── SKILL.md              # the registry pointer
+        └── conventions.json      # the registry
+```
+
+`.claude-plugin/plugin.json`:
+
+```json
+{
+  "name": "acme-conventions",
+  "version": "1.0.0",
+  "description": "Acme's own engineering conventions for engineering-core.",
+  "dependencies": [{ "name": "engineering-core", "version": "^1.0.0" }]
+}
+```
+
+`skills/conventions/conventions.json`:
+
+```json
+{
+  "format": 1,
+  "roles": { "frontend-architecture": ["acme-conventions:ui-structure"] },
+  "routing": [
+    { "match": ["apps/web/**"], "skills": ["acme-conventions:ui-structure"], "bucket": "UI", "why": "Acme's UI layout rules" }
+  ],
+  "critical": [
+    { "id": "acme.cross-feature-import", "roles": ["frontend-architecture"], "rule": "A feature imports another feature's internals" }
+  ]
+}
+```
+
+`skills/conventions/SKILL.md`:
+
+```markdown
+---
+name: conventions
+description: "Registry of acme-conventions, read by engineering-core. Not a skill for implementation or review work. It states where this pack's conventions.json is."
+---
+
+# acme-conventions conventions registry
+
+Registry file: ${CLAUDE_SKILL_DIR}/conventions.json
+```
+
+Claude Code replaces `${CLAUDE_SKILL_DIR}` with the skill's directory when it loads the skill,
+which is how the pack tells core where its registry is.
+
+Then, in the project that uses it, commit `.claude/engineering.json`:
+
+```json
+{
+  "version": 1,
+  "packs": ["typescript-pack", "react-next-pack", "acme-conventions"]
+}
+```
+
+- `packs` order matters: a later pack replaces an earlier pack's filler for the same role, so
+  list your own pack last. A single role can also be set directly with `roles`.
+- Give the plugin **a name of its own**. Skill ids do not include the marketplace, so a private
+  plugin named like a public pack collides with it.
+- Publish it from your own marketplace (a repository with its own
+  `.claude-plugin/marketplace.json`) and install it beside `engineering-core`.
+- To see what is in effect, run `engineering-core`'s `scripts/resolve-conventions.mjs` with one
+  `--pack <name>=<path to its conventions.json>` per pack: it prints each role's skills and the
+  layer they came from, and reports a listed pack that is not installed, two packs filling one
+  role, an unknown role and a malformed registry.
 
 ## Registering a new plugin
 

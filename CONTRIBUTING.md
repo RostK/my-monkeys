@@ -61,6 +61,20 @@ catalog):
   above. `plugin.json`'s `version` is authoritative; never hand-edit
   `.claude-plugin/marketplace.json`'s `version`.
 
+## Convention packs must be stack-generic
+
+`engineering-core` takes its conventions from **packs**: plugins that carry the skills for one
+stack and a registry file saying which roles they fill
+(see [`docs/PLUGIN-GUIDELINES.md`](docs/PLUGIN-GUIDELINES.md#convention-packs)).
+
+- A pack in this marketplace describes a **stack** (a language, a framework, a database), in terms
+  any project on that stack could adopt. It names no company, product, repository or team rule.
+- **Organisation- or project-specific conventions are never contributed here.** They belong in the
+  consumer's own plugin, published from the consumer's own marketplace and listed in that
+  project's `packs`. A pull request that adds one will be declined.
+- Neither `engineering-core` nor a pack names another pack's skill id; a pack refers to a
+  neighbouring concern by role. `npm run lint:skills` checks this.
+
 ## Test locally
 
 The `claude` CLI is your local iteration loop — it's how you exercise the marketplace and a plugin
@@ -92,6 +106,9 @@ Every pull request that touches `.claude-plugin/marketplace.json`, `plugins/**`,
 root `package.json`/`package-lock.json`, or the validation scripts runs the **`Marketplace validate
 / validate`** check (`.github/workflows/marketplace-validate.yml`). It:
 
+0. Lints the skill content (`npm run lint:skills`) and runs the script, hook, config-reader and
+   conventions tests (`npm test`, `npm run test:hooks`, `npm run test:config`,
+   `npm run test:conventions`).
 1. Runs `npm run validate:manifests` — validates every manifest against the schemas committed in
    [`schemas/`](schemas) (ajv, draft-07 + ajv-formats), plus two repo-local rules ajv can't express
    (a plugin's `source` must resolve inside the repo; no two plugins may share a `name`).

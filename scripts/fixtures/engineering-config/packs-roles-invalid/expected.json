@@ -1,0 +1,45 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "packs"
+    },
+    {
+      "level": "error",
+      "key": "roles"
+    },
+    {
+      "level": "error",
+      "key": "review.critical"
+    },
+    {
+      "level": "error",
+      "key": "review.critical"
+    },
+    {
+      "level": "error",
+      "key": "review.critical"
+    }
+  ],
+  "values": {
+    "roles": {
+      "validation": [
+        "zod-pack:zod"
+      ]
+    },
+    "review.critical": [
+      {
+        "id": "acme.ok",
+        "rule": "A kept rule",
+        "roles": []
+      }
+    ]
+  },
+  "source": {
+    "roles": "file",
+    "review.critical": "file"
+  }
+}

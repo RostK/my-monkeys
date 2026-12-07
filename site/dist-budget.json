@@ -1,6 +1,6 @@
 {
-  "baselineGzipBytes": 219075,
+  "baselineGzipBytes": 293927,
   "maxDeltaBytes": 12288,
-  "measuredFrom": "e1ddd899732f850117d0dd64161e9b4071c3ab77",
-  "note": "baselineGzipBytes is the sum of gzipped bytes of dist/assets/*.js, dist/assets/*.css, and dist/index.html on `main`, measured with scripts/check-dist.mjs's sumGzippedDistBytes() against a real `npm run build` in a disposable worktree of `main` (AC-21). maxDeltaBytes is the 12 KiB ceiling from SPEC-01 AC-21 (12,288 bytes). Re-measure and update both fields whenever main's baseline bundle changes for reasons unrelated to this feature."
+  "measuredFrom": "d5291e268e253350e85fec7b640e09043fbf678c",
+  "note": "baselineGzipBytes is the sum of gzipped bytes of dist/assets/*.js, dist/assets/*.css, and dist/index.html on `main`, measured with scripts/check-dist.mjs's sumGzippedDistBytes() against a real `npm run build` in a disposable worktree of `main` (AC-21). maxDeltaBytes is the 12 KiB ceiling from SPEC-01 AC-21 (12,288 bytes). Re-measure and update both fields whenever main's baseline bundle changes for reasons unrelated to this feature. Re-measured 2026-12-07 for SPEC-05's additive release (EC-10): `main` at 577af87 measured 226,283 bytes, and the release adds 67,644 bytes of content, not of site code: five plugin READMEs and the bodies of the skills copied into engineering-core and the four packs, which the site bundles. Measured from an LF export of the commit in measuredFrom (a Windows CRLF checkout measures about 2,200 bytes more). SPEC-05's cut-over release removes the paved-path copies and re-measures again."
 }

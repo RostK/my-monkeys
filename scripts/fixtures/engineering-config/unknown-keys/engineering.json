@@ -1,17 +1,14 @@
 {
   "version": 1,
-  "packs": [
-    "node-backend"
-  ],
-  "roles": {
-    "review": "x"
+  "future": {
+    "anything": true
   },
   "sdd": {
     "typo": true,
     "specDir": "docs/specs"
   },
   "review": {
-    "critical": [
+    "severity": [
       "core.leaked-secret"
     ],
     "gate": "ask"

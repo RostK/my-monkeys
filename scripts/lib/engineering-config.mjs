@@ -28,7 +28,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Raised whenever the key table grows (AC-39). Keys are never renamed or retyped. */
-export const READER_VERSION = 1;
+export const READER_VERSION = 2;
 
 export const CONFIG_RELATIVE_PATH = ".claude/engineering.json";
 
@@ -43,8 +43,8 @@ const INSIGHTS_PATH_DEFAULTS = Object.freeze({
 
 /**
  * The v1 key table (P-5). `type` is one of: path, string, string[], boolean,
- * enum:<a>|<b>…, routing[], waiver[]. A `null` default means "unset"; the
- * comment on each such key says what unset resolves to.
+ * enum:<a>|<b>…, routing[], waiver[], roles, critical[]. A `null` default means
+ * "unset"; the comment on each such key says what unset resolves to.
  */
 export const KEYS = Object.freeze([
   { key: "sdd.specDir", type: "path", default: "specs", env: "SDD_SPEC_DIR" },
@@ -66,12 +66,21 @@ export const KEYS = Object.freeze([
   // unset -> per target: learnings LEARNINGS.md, rules .claude/rules, adr docs/adr, file (required).
   // INSIGHTS_FILE overrides it only when the effective target is `learnings` (AC-30).
   { key: "insights.path", type: "path", default: null, env: "INSIGHTS_FILE" },
+  // readerVersion 2 (SPEC-05 AC-11, AC-32). The reader checks their shape only; the merge with
+  // the packs' registries is engineering-core's resolve-conventions.mjs.
+  // unset -> null: every installed pack is active (SPEC-05 AC-12). [] means no pack.
+  { key: "packs", type: "string[]", default: null, env: null },
+  { key: "roles", type: "roles", default: {}, env: null },
+  { key: "review.critical", type: "critical[]", default: [], env: null },
 ]);
+
+/** Keys that sit at the top level of the file, outside sdd / review / insights. */
+const TOP_LEVEL_KEYS = ["packs", "roles"];
 
 const SECTIONS = {
   sdd: ["specDir", "planDir", "retroDir", "telemetryLedger", "worktrees"],
   "sdd.worktrees": ["mode", "setup"],
-  review: ["gate", "baseBranch", "gatedCommands", "extraSkills", "routing", "waivers"],
+  review: ["gate", "baseBranch", "gatedCommands", "extraSkills", "routing", "waivers", "critical"],
   insights: ["nudge", "target", "path"],
 };
 
@@ -167,6 +176,58 @@ function checkRows(type, value) {
   return { ok, problems };
 }
 
+/** `roles`: an object of role name -> skill ids. A bad entry is dropped with a problem. */
+function checkRoles(value) {
+  if (!isObject(value)) return { error: "must be an object of role name to an array of skill ids" };
+  const ok = {};
+  const problems = [];
+  for (const [role, skills] of Object.entries(value)) {
+    const list = checkStringList(skills);
+    if (role.trim() === "" || list.error) {
+      problems.push(`entry ${JSON.stringify(role)} ${list.error || "has an empty role name"}; ignored`);
+      continue;
+    }
+    ok[role] = list.ok;
+  }
+  return { ok, problems };
+}
+
+/** `review.critical`: rows { id, rule, roles? } or { disable: "<id>" }. */
+function checkCritical(value) {
+  if (!Array.isArray(value)) return { error: "must be an array" };
+  const ok = [];
+  const problems = [];
+  value.forEach((row, i) => {
+    if (!isObject(row)) {
+      problems.push(`entry ${i} is not an object; ignored`);
+      return;
+    }
+    if (row.disable !== undefined) {
+      if (typeof row.disable !== "string" || !RULE_ID.test(row.disable)) {
+        problems.push(`entry ${i}: "disable" must be a rule id such as node-backend.destructive-migration; ignored`);
+        return;
+      }
+      ok.push({ disable: row.disable });
+      return;
+    }
+    if (typeof row.id !== "string" || !RULE_ID.test(row.id)) {
+      problems.push(`entry ${i}: "id" must be a rule id such as acme.unreviewed-export; ignored`);
+      return;
+    }
+    if (!isNonEmptyString(row.rule)) {
+      problems.push(`entry ${i} (${row.id}): "rule" must be a non-empty string; ignored`);
+      return;
+    }
+    const roles = row.roles === undefined ? { ok: [] } : checkStringList(row.roles);
+    if (roles.error) {
+      problems.push(`entry ${i} (${row.id}): "roles" ${roles.error}; ignored`);
+      return;
+    }
+    ok.push({ id: row.id, rule: row.rule.trim(), roles: roles.ok });
+  });
+  return { ok, problems };
+}
+
 function checkFileValue(spec, value) {
   const { type } = spec;
   if (type === "path" || type === "string") {
@@ -175,6 +236,8 @@ function checkFileValue(spec, value) {
   if (type === "boolean") return typeof value === "boolean" ? { ok: value } : { error: "must be true or false" };
   if (type.startsWith("enum:")) return checkEnum(type, value);
   if (type === "string[]") return checkStringList(value);
+  if (type === "roles") return checkRoles(value);
+  if (type === "critical[]") return checkCritical(value);
   return checkRows(type, value);
 }
 
@@ -246,6 +309,10 @@ function readConfigFile(configFile, diagnostics) {
   };
   for (const [name, value] of Object.entries(doc)) {
     if (name === "version" || name === "$schema") continue;
+    if (TOP_LEVEL_KEYS.includes(name)) {
+      found.set(name, value);
+      continue;
+    }
     if (!SECTIONS[name]) continue; // unknown top-level key (e.g. a later spec's): ignored silently
     if (isObject(value)) visit(name, value);
     else fileDiag(name, `"${name}" must be an object; its keys use env and defaults`);
@@ -353,7 +420,7 @@ export function resolveConfig(options = {}) {
   for (const key of [
     "sdd.worktrees.mode", "sdd.worktrees.setup", "review.gate", "review.baseBranch",
     "review.gatedCommands", "review.extraSkills", "review.routing", "review.waivers",
-    "insights.nudge", "insights.target",
+    "insights.nudge", "insights.target", "packs", "roles", "review.critical",
   ]) {
     const { value, from } = pick(spec[key]);
     values[key] = value;

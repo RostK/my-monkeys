@@ -31,6 +31,7 @@ const CANONICAL = join(REPO, "scripts", "lib", "engineering-config.mjs");
 const COPIES = [
   join(REPO, "plugins", "engineering-paved-path", "scripts", "engineering-config.mjs"),
   join(REPO, "plugins", "sdd-engineering", "scripts", "engineering-config.mjs"),
+  join(REPO, "plugins", "engineering-core", "scripts", "engineering-config.mjs"),
 ];
 const FIXTURES = join(REPO, "scripts", "fixtures", "engineering-config");
 const SCHEMA = JSON.parse(readFileSync(join(REPO, "schemas", "engineering-config.schema.json"), "utf8"));
@@ -61,6 +62,9 @@ function defaultValues(projectRoot) {
     "insights.nudge": true,
     "insights.target": "learnings",
     "insights.path": "LEARNINGS.md",
+    "packs": null,
+    "roles": {},
+    "review.critical": [],
   };
 }
 
@@ -107,7 +111,7 @@ test("the fixture set covers the cases PLAN-04 T1 names", () => {
     "absent", "full", "env-wins", "env-list-json", "env-list-plain", "malformed-json", "bad-version",
     "wrong-type-one-key", "unknown-keys", "schema-key", "outside-project", "found-at-git-root",
     "package-file-ignored", "package-file-only", "no-git-session-file", "no-git-no-file", "retro-dir",
-    "waivers",
+    "waivers", "packs-roles-critical", "packs-roles-invalid",
   ]) assert.ok(cases.includes(name), `missing fixture ${name}`);
 });
 
@@ -178,9 +182,10 @@ test("AC-4: every schema key has a description; sections are closed, the top lev
   assert.notEqual(SCHEMA.additionalProperties, false);
 });
 
-/** Leaf keys of the schema, as dotted names. */
+/** Leaf keys of the schema, as dotted names; `packs` and `roles` sit at the top level. */
 function schemaKeys() {
-  const out = [];
+  const out = ["packs", "roles"];
+  for (const name of out) assert.ok(SCHEMA.properties[name], `schema has no top-level ${name}`);
   const walk = (node, prefix) => {
     for (const [name, sub] of Object.entries(node.properties || {})) {
       if (sub.properties) walk(sub, `${prefix}${name}.`);
@@ -217,7 +222,7 @@ test("AC-34: the keys in docs/ENGINEERING-CONFIG.md's key table equal the schema
   const start = doc.indexOf("<!-- keys:start -->");
   const end = doc.indexOf("<!-- keys:end -->");
   assert.ok(start >= 0 && end > start, "the doc marks its key table with <!-- keys:start --> / <!-- keys:end -->");
-  const keys = [...doc.slice(start, end).matchAll(/^\|\s*`([a-z]+\.[A-Za-z.]+)`/gm)].map((m) => m[1]).sort();
+  const keys = [...doc.slice(start, end).matchAll(/^\|\s*`([a-z]+(?:\.[A-Za-z.]+)?)`/gm)].map((m) => m[1]).sort();
   assert.deepEqual(keys, schemaKeys());
 });
 
@@ -237,7 +242,7 @@ test("AC-12: the CLI prints the resolved config with readerVersion, configFile a
       for (const spec of SNAPSHOT.keys) if (spec.env) delete env[spec.env];
       const out = execFileSync(process.execPath, [reader, "resolve", "--project", tmp], { encoding: "utf8", env });
       const got = JSON.parse(out);
-      assert.equal(got.readerVersion, 1);
+      assert.equal(got.readerVersion, SNAPSHOT.readerVersion);
       assert.equal(got.configFile, join(tmp, ".claude", "engineering.json"));
       assert.equal(got.values["sdd.specDir"], join(tmp, "docs", "specs"));
       assert.equal(got.source["sdd.specDir"], "file");

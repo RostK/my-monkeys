@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "roles": {
+    "validation": [
+      "zod-pack:zod"
+    ]
+  },
+  "routing": [
+    {
+      "match": [
+        "**/contracts/**",
+        "**/schemas/**",
+        "**/*.schema.{ts,js}",
+        "**/*.contract.{ts,js}"
+      ],
+      "skills": [
+        "zod-pack:zod"
+      ],
+      "bucket": "Contracts",
+      "why": "Shared contracts and any file that defines a z.object schema, wherever it lives: schema correctness, safeParse at boundaries, discriminated unions, no double validation, error shape."
+    }
+  ],
+  "critical": [
+    {
+      "id": "zod.forked-contract",
+      "roles": [
+        "validation"
+      ],
+      "rule": "A forked / out-of-sync shared contract copy (one vendored copy drifting from another)"
+    },
+    {
+      "id": "zod.unvalidated-boundary",
+      "roles": [
+        "validation"
+      ],
+      "rule": "Boundary validation dropped: untrusted input reaches domain code without a schema parse (no schema-first route, or no safeParse on LLM / external output)"
+    }
+  ]
+}

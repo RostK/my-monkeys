@@ -4,6 +4,13 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-07
+
+### Changed
+- Config reader copy synced (`scripts/engineering-config.mjs`, reader version 2): it now also
+  reads `packs`, `roles` and `review.critical`, the keys `engineering-core` uses (SPEC-05).
+  This plugin does not act on them. No behaviour change.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

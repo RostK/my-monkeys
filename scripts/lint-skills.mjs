@@ -8,13 +8,14 @@
  *
  * Rule groups (`--only` takes one or more of the group names, comma-separated):
  *
- *   zod       AC-12. Every file under plugins/engineering-paved-path/skills/zod/**:
+ *   zod       AC-12. Every file under a Zod skill directory (ZOD_DIRS below: the
+ *             engineering-paved-path copy and, since SPEC-05, the zod-pack copy):
  *             no line may match a Zod 3 pattern (ZOD3_PATTERNS below, copied from the
  *             spec) outside the region fenced by
  *               <!-- zod3-migration:start -->  ...  <!-- zod3-migration:end -->
  *             Per PLAN-03 P-1 the only fenced region allowed is the AC-11 table, so
- *             exactly one region is honoured, and only in
- *             skills/zod/references/migrating-from-zod-3.md. A fence in any other
+ *             exactly one region is honoured, and only in that directory's
+ *             references/migrating-from-zod-3.md. A fence in any other
  *             file, a second region, a stray end marker or an unclosed fence is
  *             itself a hit, and exempts nothing.
  *             Rule ids: zod3-pattern, zod3-fence.
@@ -30,15 +31,24 @@
  *             exists in this marketplace.
  *             Rule id: skill-ref.
  *
- *   preamble  AC-24/AC-25. Every plugins/engineering-paved-path/skills/<skill>/SKILL.md
- *             has the exact precedence line (PREAMBLE below) as the first non-blank
+ *   preamble  AC-24/AC-25. Every SKILL.md of engineering-paved-path, engineering-core
+ *             and the packs (plugins/<name>-pack) has the exact precedence line (PREAMBLE below) as the first non-blank
  *             line after its H1. A SKILL.md without an H1 must carry it as the
  *             first non-blank line of the body (after the frontmatter).
  *             Rule id: preamble.
  *
+ *   ids       SPEC-05 AC-30 (PLAN-05 PD-5). No file under plugins/engineering-core/**
+ *             names a pack skill id (`<x>-pack:<name>`) or an
+ *             `engineering-paved-path:<name>` id; no file under plugins/<x>-pack/**
+ *             names an `engineering-paved-path:` id or another pack's id. A pack
+ *             refers to a neighbouring concern by role name. CHANGELOG.md files
+ *             are not checked.
+ *             Rule id: cross-plugin-id.
+ *
  * Usage:  node scripts/lint-skills.mjs [--only <group>[,<group>...]] [--help]
  *           --only zod            run just the AC-12 rules
  *           --only refs,preamble  run two groups
+ *           --only ids            run just the SPEC-05 AC-30 rule
  * Exit:   0 when clean; 1 printing `file:line  rule-id  message` per hit;
  *         2 on a usage error.
  */
@@ -50,9 +60,12 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const PAVED_SKILLS = "plugins/engineering-paved-path/skills/";
 const ZOD_DIR = `${PAVED_SKILLS}zod/`;
-const ZOD_SKILL_MD = `${ZOD_DIR}SKILL.md`;
-/** P-1: the one file that may carry the fenced AC-11 table. */
+/** Every directory that holds the Zod skill: the paved-path one and its copy in zod-pack. */
+const ZOD_DIRS = [ZOD_DIR, "plugins/zod-pack/skills/zod/"];
+const zodDirOf = (file) => ZOD_DIRS.find((dir) => file.startsWith(dir)) ?? null;
+/** P-1: the one file per Zod directory that may carry the fenced AC-11 table. */
 const ZOD_MIGRATION_FILE = `${ZOD_DIR}references/migrating-from-zod-3.md`;
+const migrationFileOf = (dir) => `${dir}references/migrating-from-zod-3.md`;
 
 /** AC-24, verbatim. */
 const PREAMBLE =
@@ -77,7 +90,7 @@ const ZOD3_PATTERNS = [
 const FENCE_START = /<!--\s*zod3-migration:start\s*-->/;
 const FENCE_END = /<!--\s*zod3-migration:end\s*-->/;
 
-const GROUPS = ["zod", "refs", "preamble"];
+const GROUPS = ["zod", "refs", "preamble", "ids"];
 
 /** Repo-relative, forward-slash path — what every rule and every report line uses. */
 const toPosix = (p) => p.replace(/\\/g, "/");
@@ -96,7 +109,9 @@ const hit = (file, line, rule, message) => ({ file, line, rule, message });
 function scanZod3Fences(path, text) {
   const file = toPosix(path);
   const lines = splitLines(text);
-  const allowedFile = file === ZOD_MIGRATION_FILE;
+  const zodDir = zodDirOf(file);
+  const migrationFile = zodDir ? migrationFileOf(zodDir) : ZOD_MIGRATION_FILE;
+  const allowedFile = file === migrationFile;
   const hits = [];
   const exempt = new Set();
   let open = null; // 1-based line of the currently open start marker
@@ -116,7 +131,7 @@ function scanZod3Fences(path, text) {
       openHonoured = false;
       if (!allowedFile) {
         hits.push(
-          hit(file, n, "zod3-fence", `zod3-migration fence is only allowed in ${ZOD_MIGRATION_FILE} (the AC-11 table)`),
+          hit(file, n, "zod3-fence", `zod3-migration fence is only allowed in ${migrationFile} (the AC-11 table)`),
         );
       } else if (regions > 1) {
         hits.push(hit(file, n, "zod3-fence", "more than one zod3-migration region; only the AC-11 table may be fenced"));
@@ -141,10 +156,10 @@ function scanZod3Fences(path, text) {
   return { exempt, hits };
 }
 
-/** AC-12 over one file. Applies to every file under skills/zod/**; others return []. */
+/** AC-12 over one file. Applies to every file under a Zod skill directory; others return []. */
 function checkZod3(path, text) {
   const file = toPosix(path);
-  if (!file.startsWith(ZOD_DIR)) return [];
+  if (!zodDirOf(file)) return [];
   const { exempt, hits } = scanZod3Fences(file, text);
   splitLines(text).forEach((lineText, i) => {
     const n = i + 1;
@@ -220,7 +235,7 @@ function checkSkillRefs(path, text, catalog) {
     });
   }
 
-  if (file === ZOD_SKILL_MD) {
+  if (ZOD_DIRS.some((dir) => file === `${dir}SKILL.md`)) {
     lines.forEach((lineText, i) => {
       for (const m of lineText.matchAll(PHRASE_RE)) {
         const name = m[2];
@@ -236,9 +251,9 @@ function checkSkillRefs(path, text, catalog) {
 // AC-25 — precedence preamble
 // ---------------------------------------------------------------------------
 
-const PAVED_SKILL_MD = /^plugins\/engineering-paved-path\/skills\/[^/]+\/SKILL\.md$/;
+const PAVED_SKILL_MD = /^plugins\/(?:engineering-paved-path|engineering-core|[a-z0-9-]+-pack)\/skills\/[^/]+\/SKILL\.md$/;
 
-/** AC-25 over one paved-path SKILL.md. Other files return []. */
+/** AC-25 over one SKILL.md of paved-path, core or a pack. Other files return []. */
 function checkPreamble(path, text) {
   const file = toPosix(path);
   if (!PAVED_SKILL_MD.test(file)) return [];
@@ -284,6 +299,42 @@ function checkPreamble(path, text) {
 }
 
 // ---------------------------------------------------------------------------
+// SPEC-05 AC-30 — no cross-plugin skill ids in core or in a pack
+// ---------------------------------------------------------------------------
+
+const CORE_DIR = "plugins/engineering-core/";
+const PACK_DIR = /^plugins\/([a-z0-9-]+-pack)\//;
+/** A skill id of a pack or of paved-path: the plugin name, a colon, then the skill name. */
+const FOREIGN_ID = /(?<![A-Za-z0-9_-])((?:[a-z0-9]+-)+pack|engineering-paved-path):([A-Za-z0-9][A-Za-z0-9_-]*)/g;
+const BINARY_FILE = /\.(png|jpe?g|gif|ico|webp|pdf|woff2?|ttf|zip)$/i;
+
+/** True when the AC-30 rule reads this file. */
+function wantsIdCheck(file) {
+  if (file.endsWith("/CHANGELOG.md") || BINARY_FILE.test(file)) return false;
+  return file.startsWith(CORE_DIR) || PACK_DIR.test(file);
+}
+
+/**
+ * AC-30 over one file under plugins/engineering-core/ or plugins/<x>-pack/.
+ * Core may name no pack id and no paved-path id. A pack may name its own ids only.
+ */
+function checkCrossPluginIds(path, text) {
+  const file = toPosix(path);
+  if (!wantsIdCheck(file)) return [];
+  const ownPack = PACK_DIR.exec(file)?.[1] ?? null;
+  const hits = [];
+  splitLines(text).forEach((lineText, i) => {
+    for (const m of lineText.matchAll(FOREIGN_ID)) {
+      if (m[1] === ownPack) continue;
+      const where = ownPack ? `pack ${ownPack}` : "engineering-core";
+      const instead = ownPack ? "name the role that skill fills" : "name the role, or use a placeholder pack name in a format example";
+      hits.push(hit(file, i + 1, "cross-plugin-id", `"${m[1]}:${m[2]}" is a skill id of another plugin; ${where} must not name it (SPEC-05 AC-30): ${instead}`));
+    }
+  });
+  return hits;
+}
+
+// ---------------------------------------------------------------------------
 // Runner (pure: the file system arrives as `paths` + `readText`)
 // ---------------------------------------------------------------------------
 
@@ -315,14 +366,16 @@ function lintTree(paths, readText, { groups = GROUPS } = {}) {
   const catalog = buildCatalog(files);
   const hits = [];
   for (const file of files) {
-    const wantZod = groups.includes("zod") && file.startsWith(ZOD_DIR);
+    const wantZod = groups.includes("zod") && zodDirOf(file) !== null;
     const wantRefs = groups.includes("refs") && file.startsWith("plugins/") && file.endsWith(".md");
     const wantPreamble = groups.includes("preamble") && PAVED_SKILL_MD.test(file);
-    if (!wantZod && !wantRefs && !wantPreamble) continue;
+    const wantIds = groups.includes("ids") && wantsIdCheck(file);
+    if (!wantZod && !wantRefs && !wantPreamble && !wantIds) continue;
     const text = readText(file);
     if (wantZod) hits.push(...checkZod3(file, text));
     if (wantRefs) hits.push(...checkSkillRefs(file, text, catalog));
     if (wantPreamble) hits.push(...checkPreamble(file, text));
+    if (wantIds) hits.push(...checkCrossPluginIds(file, text));
   }
   return hits.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 }
@@ -336,12 +389,15 @@ const formatHit = (h) => `${h.file}:${h.line}  ${h.rule}  ${h.message}`;
 const HELP = `Usage: node scripts/lint-skills.mjs [--only <group>[,<group>...]] [--help]
 
 Checks the skill content under plugins/ (SPEC-03). Groups:
-  zod       AC-12  no Zod 3 API under engineering-paved-path/skills/zod/** outside the
-                   fenced migration table (rules: zod3-pattern, zod3-fence)
+  zod       AC-12  no Zod 3 API under a Zod skill directory (engineering-paved-path and
+                   zod-pack) outside the fenced migration table (rules: zod3-pattern,
+                   zod3-fence)
   refs      AC-15  every <plugin>:<name> reference in plugins/**/*.md resolves; "use X
                    skill" phrases in zod/SKILL.md name a real skill (rule: skill-ref)
-  preamble  AC-25  every paved-path SKILL.md has the precedence line right after its H1
-                   (rule: preamble)
+  preamble  AC-25  every SKILL.md of paved-path, engineering-core and the packs has the
+                   precedence line right after its H1 (rule: preamble)
+  ids       SPEC-05 AC-30  engineering-core names no pack or paved-path skill id; a pack
+                   names no other pack's id and no paved-path id (rule: cross-plugin-id)
 
   --only   run only the named group(s), e.g. --only zod or --only refs,preamble
 Exit: 0 clean, 1 with one "file:line  rule-id  message" line per hit, 2 usage error.`;
@@ -418,6 +474,8 @@ export {
   buildCatalog,
   checkSkillRefs,
   checkPreamble,
+  checkCrossPluginIds,
+  ZOD_DIRS,
   parseOnly,
   lintTree,
   formatHit,

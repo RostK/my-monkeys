@@ -14,6 +14,7 @@ export const CANONICAL = join(REPO_ROOT, "scripts", "lib", "engineering-config.m
 export const COPIES = [
   join(REPO_ROOT, "plugins", "engineering-paved-path", "scripts", "engineering-config.mjs"),
   join(REPO_ROOT, "plugins", "sdd-engineering", "scripts", "engineering-config.mjs"),
+  join(REPO_ROOT, "plugins", "engineering-core", "scripts", "engineering-config.mjs"),
 ];
 
 const rel = (p) => p.slice(REPO_ROOT.length + 1).replace(/\\/g, "/");

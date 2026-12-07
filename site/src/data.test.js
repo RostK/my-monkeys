@@ -7,19 +7,23 @@ import { DATA, ALL_TAGS, TYPE_COUNTS, PLUGIN_COUNTS } from "./data.js";
 // the real values out of the generated src/catalog.json, then updating this file by
 // hand — do not blindly accept a failing run.
 describe("data.js facet baseline (AC-13)", () => {
-  it("loads exactly 29 artifacts from the generated catalog", () => {
-    expect(DATA.length).toBe(29);
+  it("loads exactly 50 artifacts from the generated catalog", () => {
+    expect(DATA.length).toBe(50);
   });
 
   it("derives the exact ALL_TAGS facet", () => {
     expect(ALL_TAGS).toEqual([
       "architecture",
+      "backend",
       "check",
       "citations",
+      "contracts",
+      "conventions",
       "creator",
       "design",
       "drizzle",
       "engineering",
+      "examples",
       "expert",
       "fastify",
       "frontend",
@@ -27,9 +31,11 @@ describe("data.js facet baseline (AC-13)", () => {
       "implementer",
       "insights",
       "investigation",
+      "language",
       "library",
       "next",
       "nextjs",
+      "node",
       "onion",
       "orm",
       "plan",
@@ -37,6 +43,7 @@ describe("data.js facet baseline (AC-13)", () => {
       "planning",
       "postgresql",
       "pr",
+      "principles",
       "react",
       "read-only",
       "requirements",
@@ -46,6 +53,7 @@ describe("data.js facet baseline (AC-13)", () => {
       "review",
       "reviewer",
       "run",
+      "schemas",
       "sdd",
       "security",
       "self",
@@ -54,8 +62,10 @@ describe("data.js facet baseline (AC-13)", () => {
       "structure",
       "table",
       "testing",
+      "types",
       "typescript",
       "ui",
+      "validation",
       "verification",
       "verifier",
       "version",
@@ -66,8 +76,8 @@ describe("data.js facet baseline (AC-13)", () => {
 
   it("derives the exact TYPE_COUNTS facet", () => {
     expect(TYPE_COUNTS).toEqual({
-      plugin: 4,
-      skill: 18,
+      plugin: 9,
+      skill: 34,
       agent: 6,
       command: 1,
     });
@@ -79,6 +89,11 @@ describe("data.js facet baseline (AC-13)", () => {
       "research-tools": 2,
       "architecture-review": 3,
       "sdd-engineering": 10,
+      "engineering-core": 5,
+      "typescript-pack": 2,
+      "zod-pack": 2,
+      "react-next-pack": 6,
+      "node-backend-pack": 6,
     });
   });
 });

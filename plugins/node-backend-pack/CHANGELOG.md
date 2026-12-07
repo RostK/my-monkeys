@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to **node-backend-pack** are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-07
+
+### Added
+- Initial release (SPEC-05): a convention pack for `engineering-core`.
+- `onion-architecture`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
+- `fastify-best-practices`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
+- `drizzle-orm-patterns`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
+- `postgresql-table-design`: copied from `engineering-paved-path` 2.1.0. The content is the same; references to skills of other plugins now name a role.
+- `security-examples` (new): this stack's unsafe/safe code pairs, moved out of paved-path's `security` skill. The method stays in `engineering-core:security`. Installed with `react-next-pack`, both packs' `security-examples` stay active: core adds this role up across packs instead of letting one replace the other.
+- `conventions`: the registry skill and its `conventions.json`. It fills `backend-architecture`, `backend-framework`, `data-access`, `schema-design` and `security-examples`, routes backend HTTP, service / repository, DB, contract and pure-engine files to its skills, and declares four critical rules (`node-backend.unscoped-tenant-query`, `node-backend.destructive-migration`, `node-backend.impure-domain`, `node-backend.container-bypass`).
+
+### Notes
+- Do not enable this pack next to `engineering-paved-path` 2.x: the skills are duplicated, and
+  with `engineering-core` beside paved-path the push gate and the insights hook run twice. See
+  the README.

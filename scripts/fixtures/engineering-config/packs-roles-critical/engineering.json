@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "packs": [
+    "typescript-pack",
+    "acme-conventions"
+  ],
+  "roles": {
+    "frontend-architecture": [
+      "acme-conventions:ui-structure"
+    ],
+    "ui-testing": []
+  },
+  "review": {
+    "critical": [
+      {
+        "id": "acme.unreviewed-export",
+        "rule": "A data export endpoint without an audit log entry",
+        "roles": [
+          "backend-framework"
+        ]
+      },
+      {
+        "id": "acme.no-feature-flag",
+        "rule": "A new user-facing route that is not behind a feature flag"
+      },
+      {
+        "disable": "node-backend.destructive-migration"
+      }
+    ]
+  }
+}

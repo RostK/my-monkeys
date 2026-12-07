@@ -1,0 +1,12 @@
+{
+  "name": "node-backend-pack",
+  "displayName": "Node Backend Pack",
+  "version": "1.0.0",
+  "description": "Convention pack for a TypeScript/Node backend: onion architecture, Fastify, Drizzle ORM, PostgreSQL table design, and security examples. Fills the backend roles of engineering-core.",
+  "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
+  "keywords": ["node", "backend", "fastify", "drizzle", "postgresql", "onion", "architecture", "conventions"],
+  "license": "MIT",
+  "dependencies": [
+    { "name": "engineering-core", "version": "^1.0.0" }
+  ]
+}

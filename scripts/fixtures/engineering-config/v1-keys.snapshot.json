@@ -1,6 +1,6 @@
 {
-  "description": "SPEC-04 AC-39: the v1 key table as released. A key may never be removed or change its type, default or env name. A new key is allowed only together with a higher readerVersion, and this snapshot is updated in the same change.",
-  "readerVersion": 1,
+  "description": "SPEC-04 AC-39: the v1 key table as released. A key may never be removed or change its type, default or env name. A new key is allowed only together with a higher readerVersion, and this snapshot is updated in the same change. readerVersion 2 (SPEC-05 AC-32) added packs, roles and review.critical.",
+  "readerVersion": 2,
   "keys": [
     { "key": "sdd.specDir", "type": "path", "default": "specs", "env": "SDD_SPEC_DIR" },
     { "key": "sdd.planDir", "type": "path", "default": "plans", "env": "SDD_PLAN_DIR" },
@@ -16,6 +16,9 @@
     { "key": "review.waivers", "type": "waiver[]", "default": [], "env": null },
     { "key": "insights.nudge", "type": "boolean", "default": true, "env": "INSIGHTS_NUDGE" },
     { "key": "insights.target", "type": "enum:learnings|file|rules|adr", "default": "learnings", "env": "INSIGHTS_TARGET" },
-    { "key": "insights.path", "type": "path", "default": null, "env": "INSIGHTS_FILE" }
+    { "key": "insights.path", "type": "path", "default": null, "env": "INSIGHTS_FILE" },
+    { "key": "packs", "type": "string[]", "default": null, "env": null },
+    { "key": "roles", "type": "roles", "default": {}, "env": null },
+    { "key": "review.critical", "type": "critical[]", "default": [], "env": null }
   ]
 }
