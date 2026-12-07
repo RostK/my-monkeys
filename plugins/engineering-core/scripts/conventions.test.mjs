@@ -35,6 +35,37 @@ const PACKS = readdirSync(PLUGINS, { withFileTypes: true })
 // The registries shipped in this repository (AC-8, AC-9)
 // ---------------------------------------------------------------------------
 
+test("the four packs of SPEC-05 AC-1 each ship a registry", () => {
+  assert.deepEqual(PACKS, ["node-backend-pack", "react-next-pack", "typescript-pack", "zod-pack"]);
+});
+
+test("AC-2: skills are distributed as the spec's table says", () => {
+  const skillsOf = (plugin) => readdirSync(join(PLUGINS, plugin, "skills"), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(PLUGINS, plugin, "skills", d.name, "SKILL.md"))).map((d) => d.name).sort();
+  assert.deepEqual(skillsOf("engineering-core"), ["architecture-principles", "engineering-insights", "pr-self-review", "roles", "security"]);
+  assert.deepEqual(skillsOf("typescript-pack"), ["conventions", "typescript-expert"]);
+  assert.deepEqual(skillsOf("zod-pack"), ["conventions", "zod"]);
+  assert.deepEqual(skillsOf("react-next-pack"), ["conventions", "frontend-ui-architecture", "next-best-practices", "react-best-practices", "react-testing-library", "security-examples"]);
+  assert.deepEqual(skillsOf("node-backend-pack"), ["conventions", "drizzle-orm-patterns", "fastify-best-practices", "onion-architecture", "postgresql-table-design", "security-examples"]);
+});
+
+test("AC-5: core security holds no per-stack example file; each pack's security-examples points back to the core method", () => {
+  assert.ok(!existsSync(join(PLUGINS, "engineering-core", "skills", "security", "examples")));
+  for (const pack of ["react-next-pack", "node-backend-pack"]) {
+    const skill = readFileSync(join(PLUGINS, pack, "skills", "security-examples", "SKILL.md"), "utf8");
+    assert.ok(skill.includes("engineering-core:security"), pack);
+  }
+  assert.ok(existsSync(join(PLUGINS, "react-next-pack", "skills", "security-examples", "examples", "nextjs-app-router.md")));
+  for (const f of ["fastify-drizzle-postgres.md", "express-mongodb-jwt.md"]) {
+    assert.ok(existsSync(join(PLUGINS, "node-backend-pack", "skills", "security-examples", "examples", f)), f);
+  }
+});
+
+test("AC-4: architecture-principles names no framework, ORM, database, file path or tenant key", () => {
+  const skill = readFileSync(join(PLUGINS, "engineering-core", "skills", "architecture-principles", "SKILL.md"), "utf8");
+  assert.equal(skill.match(/Fastify|Drizzle|Postgres|Next|React|Express|Mongo|workspace_id|container\.ts/), null);
+});
+
 for (const pack of PACKS) {
   const dir = join(PLUGINS, pack, "skills", "conventions");
   const doc = JSON.parse(readFileSync(join(dir, "conventions.json"), "utf8"));
@@ -160,27 +191,27 @@ for (const [name, doc] of Object.entries(INVALID)) {
 const reg = (doc) => parseRegistry({ format: 1, ...doc }).registry;
 
 const TS_PACK = {
-  name: "ts-pack",
+  name: "ts-conventions",
   registry: reg({
-    roles: { language: ["ts-pack:typescript"] },
-    routing: [{ match: ["**/*.ts", "**/*.tsx"], skills: ["ts-pack:typescript"], bucket: "Language" }],
+    roles: { language: ["ts-conventions:typescript"] },
+    routing: [{ match: ["**/*.ts", "**/*.tsx"], skills: ["ts-conventions:typescript"], bucket: "Language" }],
   }),
 };
 const UI_PACK = {
-  name: "ui-pack",
+  name: "ui-conventions",
   registry: reg({
-    roles: { "frontend-architecture": ["ui-pack:structure"], "ui-testing": ["ui-pack:testing"] },
+    roles: { "frontend-architecture": ["ui-conventions:structure"], "ui-testing": ["ui-conventions:testing"] },
     routing: [
-      { match: "**/*.tsx", skills: ["ui-pack:structure"], bucket: "UI" },
-      { match: "**/*.test.tsx", skills: ["ui-pack:testing"], bucket: "UI tests" },
+      { match: "**/*.tsx", skills: ["ui-conventions:structure"], bucket: "UI" },
+      { match: "**/*.test.tsx", skills: ["ui-conventions:testing"], bucket: "UI tests" },
     ],
     critical: [{ id: "ui.cross-feature-import", roles: ["frontend-architecture"], rule: "A feature imports another feature's internals" }],
   }),
 };
 const HOUSE_PACK = {
-  name: "house-pack",
+  name: "house-conventions",
   registry: reg({
-    roles: { "frontend-architecture": ["house-pack:ui-rules"] },
+    roles: { "frontend-architecture": ["house-conventions:ui-rules"] },
     critical: [{ id: "house.no-inline-style", roles: ["frontend-architecture"], rule: "An inline style attribute" }],
   }),
 };
@@ -202,7 +233,7 @@ test("AC-10: three layers give the documented effective result", () => {
   const out = mergeConventions({
     packs: [HOUSE_PACK, TS_PACK, UI_PACK], // passed in any order; `packs` decides
     project: {
-      packs: ["ts-pack", "ui-pack", "house-pack"],
+      packs: ["ts-conventions", "ui-conventions", "house-conventions"],
       roles: { "ui-testing": ["proj:test-style"], "data-access": [] },
       critical: [
         { id: "proj.audit-log", rule: "An export without an audit entry", roles: ["backend-framework"] },
@@ -214,10 +245,10 @@ test("AC-10: three layers give the documented effective result", () => {
       ],
     },
   });
-  assert.deepEqual(out.packs, ["ts-pack", "ui-pack", "house-pack"]);
+  assert.deepEqual(out.packs, ["ts-conventions", "ui-conventions", "house-conventions"]);
   // roles: a later layer replaces the whole list for the role it names.
-  assert.deepEqual(out.roles.language, { skills: ["ts-pack:typescript"], source: "ts-pack" });
-  assert.deepEqual(out.roles["frontend-architecture"], { skills: ["house-pack:ui-rules"], source: "house-pack" });
+  assert.deepEqual(out.roles.language, { skills: ["ts-conventions:typescript"], source: "ts-conventions" });
+  assert.deepEqual(out.roles["frontend-architecture"], { skills: ["house-conventions:ui-rules"], source: "house-conventions" });
   assert.deepEqual(out.roles["ui-testing"], { skills: ["proj:test-style"], source: "project" });
   assert.deepEqual(out.roles["data-access"], { skills: [], source: "project" });
   assert.deepEqual(out.roles.validation, { skills: [], source: "core" });
@@ -225,9 +256,9 @@ test("AC-10: three layers give the documented effective result", () => {
   assert.ok(!out.unfilledRoles.includes("language"));
   // routing: pack rows appended in pack order, project rows last with their mode.
   assert.deepEqual(out.routing.map((r) => [r.source, r.mode, r.skills.join(",")]), [
-    ["ts-pack", "add", "ts-pack:typescript"],
-    ["ui-pack", "add", "ui-pack:structure"],
-    ["ui-pack", "add", "ui-pack:testing"],
+    ["ts-conventions", "add", "ts-conventions:typescript"],
+    ["ui-conventions", "add", "ui-conventions:structure"],
+    ["ui-conventions", "add", "ui-conventions:testing"],
     ["project", "add", "proj:web"],
     ["project", "replace", ""],
   ]);
@@ -235,31 +266,31 @@ test("AC-10: three layers give the documented effective result", () => {
   assert.deepEqual(out.critical.map((c) => [c.id, c.source]), [
     ["core.leaked-secret", "core"],
     ["core.missing-authz", "core"],
-    ["house.no-inline-style", "house-pack"],
+    ["house.no-inline-style", "house-conventions"],
     ["proj.audit-log", "project"],
   ]);
   // EC-1: two packs filled frontend-architecture.
   assert.deepEqual(codes(out), ["role-conflict"]);
-  assert.match(out.diagnostics[0].message, /frontend-architecture.*ui-pack.*house-pack/);
+  assert.match(out.diagnostics[0].message, /frontend-architecture.*ui-conventions.*house-conventions/);
 });
 
 test("AC-10: `packs` order decides which pack wins a role", () => {
-  const out = mergeConventions({ packs: [UI_PACK, HOUSE_PACK], project: { packs: ["house-pack", "ui-pack"] } });
-  assert.deepEqual(out.roles["frontend-architecture"], { skills: ["ui-pack:structure"], source: "ui-pack" });
+  const out = mergeConventions({ packs: [UI_PACK, HOUSE_PACK], project: { packs: ["house-conventions", "ui-conventions"] } });
+  assert.deepEqual(out.roles["frontend-architecture"], { skills: ["ui-conventions:structure"], source: "ui-conventions" });
 });
 
 test("AC-12: with `packs` unset every given pack is active, alphabetically, and EC-1 says the order is arbitrary", () => {
   const out = mergeConventions({ packs: [UI_PACK, TS_PACK, HOUSE_PACK], project: { packs: null } });
-  assert.deepEqual(out.packs, ["house-pack", "ts-pack", "ui-pack"]);
-  assert.deepEqual(out.roles["frontend-architecture"].source, "ui-pack");
+  assert.deepEqual(out.packs, ["house-conventions", "ts-conventions", "ui-conventions"]);
+  assert.deepEqual(out.roles["frontend-architecture"].source, "ui-conventions");
   assert.match(out.diagnostics.find((d) => d.code === "role-conflict").message, /alphabetically/);
 });
 
 test("AC-12: with `packs` set only the listed packs are active; `packs: []` means none", () => {
-  const one = mergeConventions({ packs: [UI_PACK, TS_PACK], project: { packs: ["ts-pack"] } });
-  assert.deepEqual(one.packs, ["ts-pack"]);
+  const one = mergeConventions({ packs: [UI_PACK, TS_PACK], project: { packs: ["ts-conventions"] } });
+  assert.deepEqual(one.packs, ["ts-conventions"]);
   assert.deepEqual(one.roles["frontend-architecture"].skills, []);
-  assert.deepEqual(one.routing.map((r) => r.source), ["ts-pack"]);
+  assert.deepEqual(one.routing.map((r) => r.source), ["ts-conventions"]);
   assert.deepEqual(codes(one), ["pack-not-listed"]);
   assert.equal(one.diagnostics[0].level, "info");
 
@@ -269,9 +300,9 @@ test("AC-12: with `packs` set only the listed packs are active; `packs: []` mean
 });
 
 test("AC-13: a listed pack that was not found is reported and the rest still applies", () => {
-  const out = mergeConventions({ packs: [TS_PACK], project: { packs: ["ghost-pack", "ts-pack"] } });
-  assert.deepEqual(out.packs, ["ts-pack"]);
-  assert.deepEqual(out.roles.language.skills, ["ts-pack:typescript"]);
+  const out = mergeConventions({ packs: [TS_PACK], project: { packs: ["ghost-pack", "ts-conventions"] } });
+  assert.deepEqual(out.packs, ["ts-conventions"]);
+  assert.deepEqual(out.roles.language.skills, ["ts-conventions:typescript"]);
   assert.deepEqual(codes(out), ["pack-not-installed"]);
   assert.equal(out.diagnostics[0].message, "pack `ghost-pack` listed but not installed");
 });
@@ -281,20 +312,20 @@ test("AC-13 / EC-7: a missing or malformed registry file skips that layer and co
     packs: [{ name: "gone-pack", missing: "/nowhere/conventions.json" }, { name: "bad-pack", error: "not valid JSON: x" }, TS_PACK],
     project: { packs: null },
   });
-  assert.deepEqual(out.packs, ["ts-pack"]);
+  assert.deepEqual(out.packs, ["ts-conventions"]);
   assert.deepEqual(codes(out), ["pack-file-missing", "pack-malformed"]);
   assert.match(out.diagnostics.find((d) => d.code === "pack-malformed").message, /bad-pack.*not valid JSON/);
   assert.match(out.diagnostics.find((d) => d.code === "pack-file-missing").message, /gone-pack.*\/nowhere\/conventions\.json/);
 });
 
 test("EC-2: an unknown role from a pack or from the project is reported and ignored", () => {
-  const typo = { name: "typo-pack", registry: reg({ roles: { "front-end": ["typo-pack:x"], language: ["typo-pack:lang"] } }) };
+  const typo = { name: "typo-conventions", registry: reg({ roles: { "front-end": ["typo-conventions:x"], language: ["typo-conventions:lang"] } }) };
   const out = mergeConventions({ packs: [typo], project: { packs: null, roles: { "ui-tests": ["proj:x"] } } });
   assert.equal(out.roles["front-end"], undefined);
   assert.equal(out.roles["ui-tests"], undefined);
-  assert.deepEqual(out.roles.language.skills, ["typo-pack:lang"]);
+  assert.deepEqual(out.roles.language.skills, ["typo-conventions:lang"]);
   assert.deepEqual(codes(out), ["unknown-role", "unknown-role"]);
-  assert.equal(out.diagnostics[0].message, "unknown role `front-end` from `typo-pack`; ignored");
+  assert.equal(out.diagnostics[0].message, "unknown role `front-end` from `typo-conventions`; ignored");
 });
 
 test("AC-10 / D-8: a project `disable` of a core rule is reported and ignored", () => {
@@ -337,36 +368,36 @@ test("AC-10: pack rows add up, a project `replace` row shadows them, and an empt
     },
   });
   const route = (file, extra) => skillsForFile(effective, file, extra);
-  assert.deepEqual(route("apps/web/src/Card.tsx").skills, ["ts-pack:typescript", "ui-pack:structure", "proj:web"]);
-  assert.deepEqual(route("apps/web/src/Card.test.tsx").skills, ["ts-pack:typescript", "ui-pack:structure", "ui-pack:testing", "proj:web"]);
+  assert.deepEqual(route("apps/web/src/Card.tsx").skills, ["ts-conventions:typescript", "ui-conventions:structure", "proj:web"]);
+  assert.deepEqual(route("apps/web/src/Card.test.tsx").skills, ["ts-conventions:typescript", "ui-conventions:structure", "ui-conventions:testing", "proj:web"]);
   // The project's replace row shadows both pack rows for the files it matches.
-  assert.deepEqual(route("apps/web/legacy/Old.tsx"), { skills: ["proj:legacy"], skipped: false, unmatched: false, sources: ["ts-pack", "ui-pack", "project"] });
+  assert.deepEqual(route("apps/web/legacy/Old.tsx"), { skills: ["proj:legacy"], skipped: false, unmatched: false, sources: ["ts-conventions", "ui-conventions", "project"] });
   assert.deepEqual(route("apps/web/legacy/Old.tsx", ["proj:house"]).skills, ["proj:legacy", "proj:house"]);
-  assert.deepEqual(route("apps/web/src/api.gen.tsx", ["proj:house"]), { skills: [], skipped: true, unmatched: false, sources: ["ts-pack", "ui-pack", "project"] });
+  assert.deepEqual(route("apps/web/src/api.gen.tsx", ["proj:house"]), { skills: [], skipped: true, unmatched: false, sources: ["ts-conventions", "ui-conventions", "project"] });
   // extraSkills join every reviewed file.
-  assert.deepEqual(route("packages/core/src/x.ts", ["proj:house"]).skills, ["ts-pack:typescript", "proj:house"]);
+  assert.deepEqual(route("packages/core/src/x.ts", ["proj:house"]).skills, ["ts-conventions:typescript", "proj:house"]);
 });
 
 test("a pack routing row may name roles; they resolve to the effective fillers after every layer", () => {
   const ui = {
-    name: "ui-pack",
+    name: "ui-conventions",
     registry: reg({
-      roles: { "frontend-architecture": ["ui-pack:structure"] },
+      roles: { "frontend-architecture": ["ui-conventions:structure"] },
       routing: [
-        { match: "**/*.tsx", skills: ["ui-pack:structure"], roles: ["language"], bucket: "UI" },
+        { match: "**/*.tsx", skills: ["ui-conventions:structure"], roles: ["language"], bucket: "UI" },
         { match: "**/contracts/**", roles: ["validation"], bucket: "Contracts" },
       ],
     }),
   };
   assert.equal(validate({ format: 1, routing: [{ match: "**/*.tsx", roles: ["language"] }] }), true);
-  const withTs = mergeConventions({ packs: [ui, TS_PACK], project: { packs: ["ui-pack", "ts-pack"], roles: { validation: ["proj:schemas"] } } });
-  assert.deepEqual(withTs.routing[0].skills, ["ui-pack:structure", "ts-pack:typescript"]);
+  const withTs = mergeConventions({ packs: [ui, TS_PACK], project: { packs: ["ui-conventions", "ts-conventions"], roles: { validation: ["proj:schemas"] } } });
+  assert.deepEqual(withTs.routing[0].skills, ["ui-conventions:structure", "ts-conventions:typescript"]);
   assert.deepEqual(withTs.routing[0].roles, ["language"]);
   assert.deepEqual(withTs.routing[1].skills, ["proj:schemas"], "the project's filler, not a pack's");
   assert.deepEqual(skillsForFile(withTs, "src/contracts/item.js").skills, ["proj:schemas"]);
   // With the role unfilled the row adds nothing, and a file only it matches counts as unmatched.
   const alone = mergeConventions({ packs: [ui], project: { packs: null } });
-  assert.deepEqual(alone.routing[0].skills, ["ui-pack:structure"]);
+  assert.deepEqual(alone.routing[0].skills, ["ui-conventions:structure"]);
   assert.deepEqual(alone.routing[1].skills, []);
   assert.equal(skillsForFile(alone, "src/contracts/item.js").unmatched, true);
 });
@@ -374,7 +405,7 @@ test("a pack routing row may name roles; they resolve to the effective fillers a
 test("AC-7: a file no row matches gets the language fillers and core security; with none, security alone", () => {
   const withTs = mergeConventions({ packs: [TS_PACK], project: { packs: null } });
   assert.deepEqual(skillsForFile(withTs, "scripts/deploy.sh"), {
-    skills: ["ts-pack:typescript", CORE_SECURITY_SKILL], skipped: false, unmatched: true, sources: [],
+    skills: ["ts-conventions:typescript", CORE_SECURITY_SKILL], skipped: false, unmatched: true, sources: [],
   });
   const bare = mergeConventions();
   assert.deepEqual(skillsForFile(bare, "src/a.ts").skills, [CORE_SECURITY_SKILL]);
@@ -427,7 +458,7 @@ test("CLI: three layers from files, with --pack arguments, the project file and 
     mkdirSync(join(project, ".claude"));
     writeFileSync(join(project, ".claude", "engineering.json"), JSON.stringify({
       version: 1,
-      packs: ["ts-pack", "acme-conventions", "ghost-pack"],
+      packs: ["ts-conventions", "acme-conventions", "ghost-pack"],
       roles: { "ui-testing": ["proj:test-style"] },
       review: {
         extraSkills: ["proj:house"],
@@ -445,19 +476,19 @@ test("CLI: three layers from files, with --pack arguments, the project file and 
       "--project", project,
       // Given out of order on purpose: the project's `packs` decides.
       "--pack", pack("acme-conventions", { roles: { language: ["acme-conventions:ts-house"], "frontend-architecture": ["acme-conventions:ui"] } }),
-      "--pack", pack("ts-pack", { roles: { language: ["ts-pack:typescript"] }, routing: [{ match: "**/*.ts", skills: ["ts-pack:typescript"] }] }),
-      "--pack", pack("unlisted-pack", { roles: { validation: ["unlisted-pack:v"] } }),
+      "--pack", pack("ts-conventions", { roles: { language: ["ts-conventions:typescript"] }, routing: [{ match: "**/*.ts", skills: ["ts-conventions:typescript"] }] }),
+      "--pack", pack("unlisted-conventions", { roles: { validation: ["unlisted-conventions:v"] } }),
       "--file", "src/a.ts", "--file", "src/legacy/b.ts", "--file", "README.md",
     ]);
     assert.equal(got.configFile, join(project, ".claude", "engineering.json"));
     assert.equal(got.packsSetBy, "project");
-    assert.deepEqual(got.packs, ["ts-pack", "acme-conventions"]);
+    assert.deepEqual(got.packs, ["ts-conventions", "acme-conventions"]);
     assert.deepEqual(got.roles.language, { skills: ["acme-conventions:ts-house"], source: "acme-conventions" });
     assert.deepEqual(got.roles["frontend-architecture"], { skills: ["acme-conventions:ui"], source: "acme-conventions" });
     assert.deepEqual(got.roles["ui-testing"], { skills: ["proj:test-style"], source: "project" });
     assert.deepEqual(got.roles.validation, { skills: [], source: "core" });
     assert.deepEqual(got.critical.map((c) => c.id), ["core.leaked-secret", "core.missing-authz", "proj.audit-log"]);
-    assert.deepEqual(got.files["src/a.ts"].skills, ["ts-pack:typescript", "proj:house"]);
+    assert.deepEqual(got.files["src/a.ts"].skills, ["ts-conventions:typescript", "proj:house"]);
     assert.deepEqual(got.files["src/legacy/b.ts"].skills, ["proj:legacy", "proj:house"]);
     assert.deepEqual(got.files["README.md"], { skills: ["acme-conventions:ts-house", CORE_SECURITY_SKILL, "proj:house"], skipped: false, unmatched: true, sources: [] });
     assert.deepEqual(got.diagnostics.map((d) => d.code).sort(), ["core-rule-disable", "pack-not-installed", "pack-not-listed", "role-conflict"]);

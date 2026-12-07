@@ -9,8 +9,50 @@
     {
       "name": "engineering-paved-path",
       "source": "./plugins/engineering-paved-path",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "description": "Reusable engineering skills: React, Next.js, Fastify, architecture, testing, security, TypeScript, Zod, Drizzle, PostgreSQL, insights."
+    },
+    {
+      "name": "engineering-core",
+      "source": "./plugins/engineering-core",
+      "version": "1.0.0",
+      "description": "Stack-neutral engineering base: self-review push gate, security method, architecture principles, insights, and the roles contract for convention packs."
+    },
+    {
+      "name": "typescript-pack",
+      "source": "./plugins/typescript-pack",
+      "version": "1.0.0",
+      "description": "Convention pack for TypeScript. Fills the language role of engineering-core.",
+      "dependencies": [
+        { "name": "engineering-core", "version": "^1.0.0" }
+      ]
+    },
+    {
+      "name": "zod-pack",
+      "source": "./plugins/zod-pack",
+      "version": "1.0.0",
+      "description": "Convention pack for Zod 4. Fills the validation role of engineering-core.",
+      "dependencies": [
+        { "name": "engineering-core", "version": "^1.0.0" }
+      ]
+    },
+    {
+      "name": "react-next-pack",
+      "source": "./plugins/react-next-pack",
+      "version": "1.0.0",
+      "description": "Convention pack for React and the Next.js App Router. Fills the frontend roles of engineering-core.",
+      "dependencies": [
+        { "name": "engineering-core", "version": "^1.0.0" }
+      ]
+    },
+    {
+      "name": "node-backend-pack",
+      "source": "./plugins/node-backend-pack",
+      "version": "1.0.0",
+      "description": "Convention pack for a Node backend: onion architecture, Fastify, Drizzle, PostgreSQL. Fills the backend roles of engineering-core.",
+      "dependencies": [
+        { "name": "engineering-core", "version": "^1.0.0" }
+      ]
     },
     {
       "name": "research-tools",
@@ -30,7 +72,7 @@
     {
       "name": "sdd-engineering",
       "source": "./plugins/sdd-engineering",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "description": "Spec-Driven Development engineering workflow: spec to plan to implement to verify to retro.",
       "dependencies": [
         { "name": "engineering-paved-path", "version": "^2.1.0" },

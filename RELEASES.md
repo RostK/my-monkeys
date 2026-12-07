@@ -24,7 +24,7 @@ far are on `origin`. Each affected entry below is marked **(backfilled tag)**.
 
 ## At a glance
 
-All fifteen versions ever released, across all four catalog plugins:
+All twenty-two versions ever released, across all nine catalog plugins:
 
 | Plugin | Version | Date | Tag | Status |
 |---|---|---|---|---|
@@ -32,7 +32,13 @@ All fifteen versions ever released, across all four catalog plugins:
 | `engineering-paved-path` | 1.0.1 | 2026-10-21 | `engineering-paved-path--v1.0.1` | tagged on merge |
 | `engineering-paved-path` | 2.0.0 | 2026-12-05 | `engineering-paved-path--v2.0.0` | tagged on merge |
 | `engineering-paved-path` | 2.0.1 | 2026-12-06 | `engineering-paved-path--v2.0.1` | tagged on merge |
-| `engineering-paved-path` | 2.1.0 | 2026-12-06 | `engineering-paved-path--v2.1.0` | tagged on merge; current |
+| `engineering-paved-path` | 2.1.0 | 2026-12-06 | `engineering-paved-path--v2.1.0` | tagged on merge |
+| `engineering-paved-path` | 2.1.1 | 2026-12-07 | `engineering-paved-path--v2.1.1` | tagged on merge; current |
+| `engineering-core` | 1.0.0 | 2026-12-07 | `engineering-core--v1.0.0` | tagged on merge; current |
+| `typescript-pack` | 1.0.0 | 2026-12-07 | `typescript-pack--v1.0.0` | tagged on merge; current |
+| `zod-pack` | 1.0.0 | 2026-12-07 | `zod-pack--v1.0.0` | tagged on merge; current |
+| `react-next-pack` | 1.0.0 | 2026-12-07 | `react-next-pack--v1.0.0` | tagged on merge; current |
+| `node-backend-pack` | 1.0.0 | 2026-12-07 | `node-backend-pack--v1.0.0` | tagged on merge; current |
 | `research-tools` | 1.0.0 | 2026-07-13 | `research-tools--v1.0.0` | tagged |
 | `architecture-review` | 1.0.0 | 2026-07-13 | `architecture-review--v1.0.0` | tagged |
 | `architecture-review` | 1.1.0 | 2026-07-14 | `architecture-review--v1.1.0` | shipped before tagged; backfilled tag |
@@ -42,11 +48,21 @@ All fifteen versions ever released, across all four catalog plugins:
 | `sdd-engineering` | 1.1.1 | 2026-07-14 | `sdd-engineering--v1.1.1` | shipped before tagged; backfilled tag |
 | `sdd-engineering` | 1.2.0 | 2026-10-21 | `sdd-engineering--v1.2.0` | tagged on merge |
 | `sdd-engineering` | 1.3.0 | 2026-12-05 | `sdd-engineering--v1.3.0` | tagged on merge |
-| `sdd-engineering` | 1.4.0 | 2026-12-06 | `sdd-engineering--v1.4.0` | tagged on merge; current |
+| `sdd-engineering` | 1.4.0 | 2026-12-06 | `sdd-engineering--v1.4.0` | tagged on merge |
+| `sdd-engineering` | 1.4.1 | 2026-12-07 | `sdd-engineering--v1.4.1` | tagged on merge; current |
 
 ## engineering-paved-path
 
-### [2.1.0] - 2026-12-06 — current
+### [2.1.1] - 2026-12-07 — current
+
+**Tag:** `engineering-paved-path--v2.1.1` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The bundled config reader is synced to reader version 2, which also reads the `packs`, `roles` and
+`review.critical` keys that `engineering-core` uses (SPEC-05). This plugin does not act on them, and
+nothing else changes. Shipped alongside the first release of `engineering-core` and the four packs.
+
+### [2.1.0] - 2026-12-06
 
 **Tag:** `engineering-paved-path--v2.1.0` — cut by the `Tag on merge` workflow when this version lands
 on `main`.
@@ -144,9 +160,79 @@ Initial release: a generalized, read-only `architecture-reviewer` agent covering
 and feature-based frontend topology checks, with Violation/Smell/Nit tiering and `path:line`
 citations. Declares a dependency on `engineering-paved-path` `^1.0.0`.
 
+## engineering-core
+
+### [1.0.0] - 2026-12-07 — current
+
+**Tag:** `engineering-core--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+First release (SPEC-05): the stack-neutral half of `engineering-paved-path`, with no dependencies.
+`pr-self-review` and its push gate, the `security` method, `engineering-insights`, and two new
+skills: `architecture-principles` and `roles`. Review routing and critical rules are no longer
+written into the skill; `scripts/resolve-conventions.mjs` merges them from the installed convention
+packs and the project's `.claude/engineering.json` (`packs`, `roles`, `review.critical`). New and
+opt-in: `engineering-paved-path` stays the base of `sdd-engineering` and `architecture-review`
+until its 3.0 release, and the two must not be enabled together.
+
+## typescript-pack
+
+### [1.0.0] - 2026-12-07 — current
+
+**Tag:** `typescript-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+First release (SPEC-05): `typescript-expert`, copied from `engineering-paved-path` 2.1.0, with a
+registry that fills the `language` role. Depends on `engineering-core` `^1.0.0`.
+
+## zod-pack
+
+### [1.0.0] - 2026-12-07 — current
+
+**Tag:** `zod-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+First release (SPEC-05): `zod` (Zod 4), copied from `engineering-paved-path` 2.1.0, with a registry
+that fills the `validation` role, routes contract files and declares the critical rules
+`zod.forked-contract` and `zod.unvalidated-boundary`. Depends on `engineering-core` `^1.0.0`.
+
+## react-next-pack
+
+### [1.0.0] - 2026-12-07 — current
+
+**Tag:** `react-next-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+First release (SPEC-05): `frontend-ui-architecture`, `react-best-practices`, `next-best-practices`
+and `react-testing-library`, copied from `engineering-paved-path` 2.1.0, plus `security-examples`
+for the Next.js App Router. Its registry fills `frontend-architecture`, `frontend-framework`,
+`ui-testing` and `security-examples`, and declares `react-next.server-secret-in-client-graph`.
+Depends on `engineering-core` `^1.0.0`.
+
+## node-backend-pack
+
+### [1.0.0] - 2026-12-07 — current
+
+**Tag:** `node-backend-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+First release (SPEC-05): `onion-architecture`, `fastify-best-practices`, `drizzle-orm-patterns` and
+`postgresql-table-design`, copied from `engineering-paved-path` 2.1.0, plus `security-examples` for
+Fastify + Drizzle + PostgreSQL (and Express + MongoDB + JWT as a secondary example). Its registry
+fills the five backend roles and declares the four `node-backend.*` critical rules under the ids
+they already had. Depends on `engineering-core` `^1.0.0`.
+
 ## sdd-engineering
 
-### [1.4.0] - 2026-12-06 — current
+### [1.4.1] - 2026-12-07 — current
+
+**Tag:** `sdd-engineering--v1.4.1` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The bundled config reader is synced to reader version 2 (see `engineering-paved-path` 2.1.1). No
+behaviour change; it still depends on `engineering-paved-path` `^2.1.0`.
+
+### [1.4.0] - 2026-12-06
 
 **Tag:** `sdd-engineering--v1.4.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.

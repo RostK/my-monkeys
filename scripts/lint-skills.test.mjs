@@ -8,6 +8,8 @@ import {
   buildCatalog,
   checkSkillRefs,
   checkPreamble,
+  checkCrossPluginIds,
+  ZOD_DIRS,
   parseOnly,
   lintTree,
   formatHit,
@@ -63,6 +65,17 @@ describe("checkZod3 (AC-12)", () => {
     const hits = checkZod3(RULE_FILE.replace(/\//g, "\\"), "# T\r\n\r\nA.merge(B)\r\n");
     expect(hits).toHaveLength(1);
     expect(formatHit(hits[0])).toMatch(new RegExp(`^${RULE_FILE}:3  zod3-pattern  `));
+  });
+
+  it("checks the copy in zod-pack too, with its own migration file (SPEC-05)", () => {
+    expect(ZOD_DIRS).toEqual(["plugins/engineering-paved-path/skills/zod/", "plugins/zod-pack/skills/zod/"]);
+    const packRule = "plugins/zod-pack/skills/zod/references/schema-string-validations.md";
+    const packMigration = "plugins/zod-pack/skills/zod/references/migrating-from-zod-3.md";
+    expect(checkZod3(packRule, lines("# T", "z.string().email()")).map((h) => h.rule)).toEqual(["zod3-pattern"]);
+    expect(checkZod3(packMigration, lines("# Coming from Zod 3", START, "| `.merge(` | `.extend(` |", END))).toEqual([]);
+    const elsewhere = checkZod3(packRule, lines("# T", START, "A.merge(B)", END));
+    expect(elsewhere.map((h) => h.rule)).toEqual(["zod3-fence", "zod3-pattern"]);
+    expect(elsewhere[0].message).toContain(packMigration);
   });
 
   describe("fence handling (P-1)", () => {
@@ -222,10 +235,60 @@ describe("checkPreamble (AC-24 / AC-25)", () => {
     expect(hits[0].message).toMatch(/no H1/);
   });
 
-  it("only applies to paved-path SKILL.md files", () => {
+  it("applies to engineering-core and to every pack (SPEC-05)", () => {
+    for (const file of [
+      "plugins/engineering-core/skills/roles/SKILL.md",
+      "plugins/zod-pack/skills/conventions/SKILL.md",
+      "plugins/node-backend-pack/skills/security-examples/SKILL.md",
+    ]) {
+      expect(checkPreamble(file, lines(...FM, "# Demo", "", "Body.")).map((h) => h.rule)).toEqual(["preamble"]);
+      expect(checkPreamble(file, lines(...FM, "# Demo", "", PREAMBLE))).toEqual([]);
+    }
+  });
+
+  it("does not apply to other plugins or to files that are not a skill's SKILL.md", () => {
     expect(checkPreamble("plugins/sdd-engineering/skills/retro/SKILL.md", "# Retro")).toEqual([]);
     expect(checkPreamble("plugins/engineering-paved-path/skills/demo/README.md", "# Demo")).toEqual([]);
     expect(checkPreamble("plugins/engineering-paved-path/skills/demo/references/SKILL.md", "# Demo")).toEqual([]);
+  });
+});
+
+describe("checkCrossPluginIds (SPEC-05 AC-30)", () => {
+  const CORE = "plugins/engineering-core/skills/pr-self-review/SKILL.md";
+  const PACK = "plugins/node-backend-pack/skills/onion-architecture/SKILL.md";
+
+  it("flags a pack id and a paved-path id in engineering-core, with file:line", () => {
+    const hits = checkCrossPluginIds(CORE, lines("# T", "Load zod-pack:zod here.", "", "and engineering-paved-path:security."));
+    expect(hits.map((h) => [h.line, h.rule])).toEqual([[2, "cross-plugin-id"], [4, "cross-plugin-id"]]);
+    expect(hits[0].message).toContain('"zod-pack:zod"');
+    expect(formatHit(hits[1]).startsWith(`${CORE}:4  cross-plugin-id  `)).toBe(true);
+  });
+
+  it("lets engineering-core name its own ids, roles and a placeholder pack", () => {
+    const text = lines("engineering-core:security and engineering-core:roles", "the `language` role", '"acme-conventions:ui-structure"',
+      "typescript-pack fills `language`", "zod-pack: the validation pack", "--pack zod-pack=<path>");
+    expect(checkCrossPluginIds(CORE, text)).toEqual([]);
+  });
+
+  it("lets a pack name its own ids, and flags another pack's id and a paved-path id", () => {
+    expect(checkCrossPluginIds(PACK, "use node-backend-pack:drizzle-orm-patterns and engineering-core:security")).toEqual([]);
+    const hits = checkCrossPluginIds(PACK, lines("use zod-pack:zod", "use engineering-paved-path:zod", "use react-next-pack:frontend-ui-architecture"));
+    expect(hits.map((h) => h.line)).toEqual([1, 2, 3]);
+    expect(hits[0].message).toMatch(/pack node-backend-pack must not name it/);
+  });
+
+  it("reads every text file of core and the packs, not only Markdown", () => {
+    expect(checkCrossPluginIds("plugins/node-backend-pack/skills/onion-architecture/evals/evals.json", '"prompt": "Use the engineering-paved-path:onion-architecture skill"')).toHaveLength(1);
+    expect(checkCrossPluginIds("plugins/zod-pack/skills/conventions/conventions.json", '"skills": ["typescript-pack:typescript-expert"]')).toHaveLength(1);
+  });
+
+  it("skips CHANGELOG.md, binary files and every other plugin", () => {
+    const bad = "engineering-paved-path:zod and zod-pack:zod";
+    expect(checkCrossPluginIds("plugins/engineering-core/CHANGELOG.md", bad)).toEqual([]);
+    expect(checkCrossPluginIds("plugins/zod-pack/CHANGELOG.md", bad)).toEqual([]);
+    expect(checkCrossPluginIds("plugins/zod-pack/skills/zod/assets/logo.png", bad)).toEqual([]);
+    expect(checkCrossPluginIds("plugins/sdd-engineering/agents/implementer.md", bad)).toEqual([]);
+    expect(checkCrossPluginIds("plugins/engineering-paved-path/skills/zod/SKILL.md", bad)).toEqual([]);
   });
 });
 
@@ -256,7 +319,7 @@ describe("parseOnly / lintTree (--only)", () => {
       "references/a.md:2 zod3-pattern",
       "sdd-engineering/README.md:1 skill-ref",
     ]);
-    expect(GROUPS).toEqual(["zod", "refs", "preamble"]);
+    expect(GROUPS).toEqual(["zod", "refs", "preamble", "ids"]);
   });
 
   it("--only zod runs just the AC-12 rules", () => {
@@ -271,6 +334,21 @@ describe("parseOnly / lintTree (--only)", () => {
       "plugins/engineering-paved-path/skills/security/SKILL.md",
       "plugins/engineering-paved-path/skills/zod/SKILL.md",
     ]);
+  });
+
+  it("--only ids runs just the SPEC-05 AC-30 rule, over core and pack files", () => {
+    const t = {
+      ...tree,
+      "plugins/engineering-core/skills/roles/SKILL.md": lines("# Roles", "", PREAMBLE, "", "see typescript-pack:typescript-expert"),
+      "plugins/zod-pack/README.md": "Pairs with engineering-paved-path:zod.",
+    };
+    const seen = [];
+    const hits = lintTree(Object.keys(t), (p) => (seen.push(p), t[p]), { groups: ["ids"] });
+    expect(hits.map((h) => `${h.file}:${h.line} ${h.rule}`)).toEqual([
+      "plugins/engineering-core/skills/roles/SKILL.md:5 cross-plugin-id",
+      "plugins/zod-pack/README.md:1 cross-plugin-id",
+    ]);
+    expect(seen.sort()).toEqual(["plugins/engineering-core/skills/roles/SKILL.md", "plugins/zod-pack/README.md"]);
   });
 
   it("is clean on a clean tree", () => {
