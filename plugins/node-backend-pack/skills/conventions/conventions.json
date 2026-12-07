@@ -26,9 +26,9 @@
         "**/platform/**",
         "**/http/**"
       ],
-      "skills": [
-        "node-backend-pack:fastify-best-practices",
-        "node-backend-pack:onion-architecture"
+      "roles": [
+        "backend-framework",
+        "backend-architecture"
       ],
       "bucket": "Backend HTTP",
       "why": "HTTP routes and the framework layer. fastify-best-practices: schema-first validation, plugins, hooks, error handling, serialization, CORS/security headers, logging. onion-architecture: routes stay thin HTTP glue: no direct DB access, no adapter `new`, no sibling-module imports; resolve the request context; map rows to a contract DTO before returning."
@@ -41,9 +41,9 @@
         "**/repository/**",
         "**/repositories/**"
       ],
-      "skills": [
-        "node-backend-pack:onion-architecture",
-        "node-backend-pack:drizzle-orm-patterns"
+      "roles": [
+        "backend-architecture",
+        "data-access"
       ],
       "bucket": "Backend app / data",
       "why": "Services and repositories. onion-architecture: services depend on the injected container and their repository, not on concrete adapters or process.env; all DB access stays in the repository; every query scoped by the project's tenant key; no cross-module reach. drizzle-orm-patterns: query, relations and transaction correctness, schema usage."
@@ -57,9 +57,9 @@
         "**/drizzle/**",
         "**/*.sql"
       ],
-      "skills": [
-        "node-backend-pack:postgresql-table-design",
-        "node-backend-pack:drizzle-orm-patterns"
+      "roles": [
+        "schema-design",
+        "data-access"
       ],
       "bucket": "DB",
       "why": "Schema and migrations. postgresql-table-design: data types, indexing, constraints, normalization. drizzle-orm-patterns: schema definition and migration mechanics. Migration files are usually generated: flag any hand-edit (regenerate with the ORM's migration tool). Destructive migrations (drop column/table, type narrowing) are critical."
@@ -70,10 +70,8 @@
         "**/*.schema.{ts,js}",
         "**/*.contract.{ts,js}"
       ],
-      "skills": [
-        "node-backend-pack:onion-architecture"
-      ],
       "roles": [
+        "backend-architecture",
         "validation"
       ],
       "bucket": "Contracts",
@@ -85,10 +83,8 @@
         "**/engine/**",
         "**/core/**"
       ],
-      "skills": [
-        "node-backend-pack:onion-architecture"
-      ],
       "roles": [
+        "backend-architecture",
         "language"
       ],
       "bucket": "Pure engine",

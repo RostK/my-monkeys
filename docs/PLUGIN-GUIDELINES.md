@@ -122,7 +122,7 @@ the `engineering-core:roles` skill; the registry format is fixed by
 - **Depends on `engineering-core` only** (`^1.0.0`). No pack depends on another pack.
 - **Names no other pack's skill id** and no `engineering-paved-path:` id, in any file except its
   `CHANGELOG.md`. Refer to a neighbouring concern by role ("the skill that fills the
-  `validation` role"). In a routing row, list the role under `roles`. `npm run lint:skills`
+  `validation` role"). In a routing row, list the role under `roles`, and list the pack's own skill there too (by its role) whenever it fills one of the pack's roles, so a role override carries through routing; `skills` is only for skills that fill no role (`npm run test:conventions` checks this). `npm run lint:skills`
   enforces this (rule `cross-plugin-id`).
 - **Ships the registry**: `skills/conventions/conventions.json` and, beside it, a skill named
   `conventions` whose description says it is a registry read by `engineering-core` and not a
@@ -167,7 +167,7 @@ acme-conventions/
   "format": 1,
   "roles": { "frontend-architecture": ["acme-conventions:ui-structure"] },
   "routing": [
-    { "match": ["apps/web/**"], "skills": ["acme-conventions:ui-structure"], "bucket": "UI", "why": "Acme's UI layout rules" }
+    { "match": ["apps/web/**"], "roles": ["frontend-architecture"], "bucket": "UI", "why": "Acme's UI layout rules" }
   ],
   "critical": [
     { "id": "acme.cross-feature-import", "roles": ["frontend-architecture"], "rule": "A feature imports another feature's internals" }

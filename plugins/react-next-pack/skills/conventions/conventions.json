@@ -24,12 +24,9 @@
         "**/features/**",
         "**/hooks/**"
       ],
-      "skills": [
-        "react-next-pack:frontend-ui-architecture",
-        "react-next-pack:react-best-practices",
-        "react-next-pack:next-best-practices"
-      ],
       "roles": [
+        "frontend-architecture",
+        "frontend-framework",
         "language"
       ],
       "bucket": "UI",
@@ -42,8 +39,8 @@
         "**/__tests__/**/*.{tsx,jsx}",
         "**/e2e/**"
       ],
-      "skills": [
-        "react-next-pack:react-testing-library"
+      "roles": [
+        "ui-testing"
       ],
       "bucket": "UI tests",
       "why": "Test files under the UI: query priority, userEvent, async patterns, no implementation testing, mocking. The UI row above still applies to the code under test. An e2e suite is typically the deterministic, no-LLM browser suite."

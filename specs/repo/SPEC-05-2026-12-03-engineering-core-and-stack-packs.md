@@ -226,7 +226,9 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 ### 5.3 Pack registry (D-1)
 
 - **AC-8.** Every pack shall ship a registry file, `skills/conventions/conventions.json`, declaring
-  `roles` (role → skill IDs), `routing` (rows of `{match, skills}`) and `critical` (rows of
+  `roles` (role → skill IDs), `routing` (rows of `{match, skills, roles}`: a row names a role, not
+  the skill, wherever the skill fills one of the pack's roles, so a role override replaces it in
+  routing too; `skills` holds only skills that fill no role) and `critical` (rows of
   `{id, rule, roles}`), and beside it a skill named `conventions` (ID `<pack>:conventions`) whose body
   gives the file's absolute path as `${CLAUDE_SKILL_DIR}/conventions.json`. Claude Code substitutes
   that variable in plugin skill content, so the skill is how a pack tells the resolver where its
