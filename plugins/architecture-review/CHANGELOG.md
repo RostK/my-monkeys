@@ -4,6 +4,18 @@ All notable changes to **architecture-review** are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-07
+
+### Changed (breaking)
+- Depends on `engineering-core` `^1.0.0` instead of `engineering-paved-path` (SPEC-05 AC-19).
+  Stack skills come from the convention packs you install; see `engineering-paved-path`'s
+  `MIGRATION-3.0.md`.
+- `architecture-reviewer` preloads only `engineering-core:roles`,
+  `engineering-core:architecture-principles` and `engineering-core:security` (AC-16). It loads
+  the skills that fill `backend-architecture`, `frontend-architecture`, `validation`, `language`
+  and `security-examples` from the role → skill-id map in its brief, and does not resolve again.
+  Called directly, with no map, it resolves the roles itself and says so in its report.
+
 ## [1.2.0] - 2026-12-05
 
 ### Changed
