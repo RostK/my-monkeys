@@ -22,6 +22,13 @@
   `draft` for approval. The pack list (PI-4) is looked at again at the same time, and so is whether
   a role filler needs to vary by path within one repository (SPEC-04 EC-10): today `roles` holds one
   list per role for the whole repository.
+- **Revisit done:** 2026-12-07, against `main` at `c90e196` (SPEC-03 shipped as paved-path 2.0.0 and
+  2.0.1, SPEC-04 as paved-path 2.1.0 and sdd-engineering 1.4.0). No acceptance criterion changed
+  meaning, so the spec stays `approved`. Folded in: the `path:line` references and counts in §1.2,
+  §1.3, §1.5, AC-17 and AC-31; the wording SPEC-04 actually uses for a missing review skill (EC-6);
+  new evidence for D-4; and one new edge case, EC-10 (the site's bundle-size budget, which both
+  releases will exceed). Still the maintainer's to decide: the pack list (PI-4) and per-path role
+  fillers; the note under PI-4 gives the recommendation. PLAN-05 T0 has not run.
 - **Owner:** RostK
 - **Supersedes:** `docs/SPEC-sdd-engineering-plugins.md` §"dependency graph" and §"Agent → paved-path skill
   preload map" (lines ~41–120), **in part**
@@ -53,33 +60,40 @@ all of them. Everything installed counts as the reviewer's rubric (§1.3).
 
 ### 1.2 Downstream plugins name paved-path skills by ID
 
-Occurrences of `engineering-paved-path` outside `CHANGELOG`/`LEARNINGS`/`evals` (re-verified 2026-12-03):
+Occurrences of `engineering-paved-path` outside `CHANGELOG`/`LEARNINGS`/`evals` (re-verified
+2026-12-07 at `c90e196`; line numbers are as of that commit):
 
 | File | Refs | Form |
 | --- | --- | --- |
-| `plugins/sdd-engineering/agents/implementation-planner.md` | 24 | prose: role table at :155–161, skill catalogue at :176–187 |
-| `plugins/sdd-engineering/agents/implementer.md` | 22 | prose: per-track skill list at :43–50, insights hand-off at :103, :166 |
+| `plugins/sdd-engineering/agents/implementation-planner.md` | 24 | prose: structural skills to invoke at :156–162, skill catalogue at :177–204, self-check at :304–305 |
+| `plugins/sdd-engineering/agents/implementer.md` | 22 | prose: per-track default set at :49–71 (and :40), insights hand-off at :116, :166, :179 |
 | `plugins/sdd-engineering/agents/plan-verifier.md` | 6 | **`skills:` frontmatter preload** at :13–16 (onion, frontend-ui-architecture, typescript-expert) |
-| `plugins/sdd-engineering/agents/spec-creator.md` | 4 | prose |
-| `plugins/sdd-engineering/skills/run-plan/SKILL.md` | 4 | hard-wires `pr-self-review` (:18, :260) and `engineering-insights` (:164) |
+| `plugins/sdd-engineering/agents/spec-creator.md` | 4 | prose (:53–54) |
+| `plugins/sdd-engineering/skills/run-plan/SKILL.md` | 4 | hard-wires `pr-self-review` (:18, :336) and `engineering-insights` (:209); names `react-testing-library` as an example of a project testing skill (:258) |
 | `plugins/sdd-engineering/skills/retro/SKILL.md` | 3 | names `engineering-insights` as the code-learnings sink (:16) |
-| `plugins/sdd-engineering/README.md` | 4 | docs |
+| `plugins/sdd-engineering/README.md` | 6 | docs |
 | `plugins/architecture-review/agents/architecture-reviewer.md` | 10 | **`skills:` frontmatter preload** at :13–18 (onion, frontend-ui-architecture, zod, security, typescript-expert) |
 | `plugins/architecture-review/README.md` | 3 | docs |
+
+Both plugins' `plugin.json` name it too, as a dependency.
 
 Both preloading agents already declare `tools: … Skill` (`plan-verifier.md:11`,
 `architecture-reviewer.md:11`), so they can load a skill at runtime as well as by preload.
 
 ### 1.3 Requiring paved-path forces all of it on every consumer
 
-`.claude-plugin/marketplace.json:26–27` makes `architecture-review` require `engineering-paved-path ^1.0.0`;
-`:35–36` makes `sdd-engineering` require it too (plus `research-tools`, `architecture-review`). The
+`.claude-plugin/marketplace.json:27` makes `architecture-review` require `engineering-paved-path ^2.0.0`;
+`:36` makes `sdd-engineering` require `^2.1.0` (plus `research-tools`, `architecture-review`). The
 vendored manifest schema defines `dependencies` as *"Plugins that must be enabled for this plugin to
 function"* (`schemas/claude-code-plugin-manifest.json:65`). **There is no optional dependency.**
 Installing `sdd-engineering` therefore always enables every paved-path skill. Because
 `pr-self-review`'s routing table (`plugins/engineering-paved-path/skills/pr-self-review/references/skill-routing.md`)
-and severity rubric (`…/references/severity-rubric.md:16`: tenant key `workspace_id`) are written
-against that one stack, the gate holds the reporting consumer to rules from a stack they don't use.
+and severity rubric (`…/references/severity-rubric.md`: rows such as `node-backend.container-bypass`
+and `node-backend.unscoped-tenant-query` at :16) are written against that one stack, the gate holds
+the reporting consumer to rules from a stack they don't use. Since SPEC-03 the tenant-key row no
+longer names `workspace_id`, and since SPEC-04 a project can route, waive and add review skills per
+file (`review.routing`, `review.waivers`, `review.extraSkills`); the rubric rows and the default
+routing table are still one stack's.
 
 ### 1.4 Plugins can't be renamed
 
@@ -92,8 +106,10 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 - `site/data/keywords.json` keys entries by `<plugin>/skill/<skill>` (e.g. `:22`
   `engineering-paved-path/skill/drizzle-orm-patterns`). Moved skills leave stale keys behind and arrive
   at new IDs with no keywords.
-- `plugins/sdd-engineering/evals/` — cases 01–06 `case.yaml`, `01/prompt.md`, `fixtures/lib.sh:13`, and
-  `fixtures/plans/PLAN-01-personalised-greeting.md` all name paved-path skills or hooks.
+- `plugins/sdd-engineering/evals/` — all sixteen case directories (`00`–`06`, and the nine `07`–`09`
+  cases SPEC-04 added), `01`'s and several later cases' `prompt.md`, `fixtures/lib.sh:13`,
+  `fixtures/plans/PLAN-01-personalised-greeting.md`, the eval `README.md` and the runner's own comment
+  and test name paved-path skills or hooks.
 - `docs/SPEC-sdd-engineering-plugins.md:41–120` describes the old dependency graph and the preload map
   as normative.
 
@@ -280,8 +296,8 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   roles (e.g. backend track → `backend-architecture`, `backend-framework`, `data-access`,
   `schema-design`, `validation`, `language`, `security-examples`), preserving today's
   `[invoke]`/`[name-only]` distinction per role.
-  *Verify:* diff review against `implementation-planner.md:155–187` and `implementer.md:43–50`: each
-  former skill line maps to exactly one role line.
+  *Verify:* diff review against `implementation-planner.md:156–204` and `implementer.md:49–71` (as of
+  `c90e196`): each former skill line maps to exactly one role line.
 - **AC-18.** `run-plan` and `retro` shall name `engineering-core:pr-self-review` and
   `engineering-core:engineering-insights`.
   *Verify:* AC-15 grep plus a targeted grep for the two core IDs.
@@ -309,7 +325,7 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 - **AC-31.** When `run-plan` builds a unit brief, it shall add to the unit's named skills every skill
   that the effective `routing` assigns to the unit's files, and every `review.extraSkills` entry
   (SPEC-04 AC-25). A skill the unit's role list already names is not repeated. Added skills are marked
-  `[name-only]` in the sense of `implementation-planner.md:173`: named for the unit, and loaded by the
+  `[name-only]` in the sense of `implementation-planner.md:174`: named for the unit, and loaded by the
   implementer when its work touches that concern. A skill that will review a file is thereby
   available to the agent that writes it, instead of first appearing as review findings.
   *Verify:* eval: a project routing row maps `**/*.spec.ts` to a fixture skill; the brief of a unit
@@ -390,8 +406,9 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 - **EC-5.** `.claude/engineering.json` absent entirely: AC-12 auto-discovery applies; SPEC-04 defaults
   apply for its keys.
 - **EC-6.** A project's `review.routing` row names a skill that isn't installed. `pr-self-review`
-  reports the row as "unrouted — skill missing" (same spirit as `skill-routing.md` §"When a file
-  matches nothing") and doesn't count that as critical.
+  reports it as "unavailable project review skill", the wording SPEC-04 shipped
+  (`skill-routing.md:96`), continues the review, and doesn't count that as critical. A pack row that
+  names a missing skill is reported the same way.
 - **EC-7.** A pack's `conventions.json` is malformed. Core reports the pack and parse error, skips that
   layer and continues (same as AC-13).
 - **EC-9.** An existing user updates the marketplace. `sdd-engineering` 2.0.0 no longer needs
@@ -400,6 +417,15 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   subset G1 describes until they uninstall `engineering-paved-path` and set `packs`; AC-22 says so.
 - **EC-8.** One PR bumps seven plugins. SPEC-02 AC-36 creates seven Family-P tags at one merge commit.
   This is expected (SPEC-02 EC-4).
+- **EC-10.** *(Revisit, 2026-12-07.)* The site bundles every plugin README and every `SKILL.md` body
+  (`site/scripts/build-index.mjs`), and CI fails a pull request whose bundle grows more than 12,288
+  bytes gzipped over the baseline in `site/dist-budget.json` (SPEC-01 AC-21). The additive release
+  copies thirteen skills whose bodies are about 56,000 bytes gzipped together, and adds five READMEs,
+  so it exceeds the ceiling several times over; the cut-over release then shrinks the bundle again
+  when the 2.x copies go. Neither is a site change. Each release pull request shall re-measure the
+  baseline, as the budget file's own note allows for growth that does not come from the site, and
+  say so in its description. Leaving `conventions` and `roles` out of the listing (D-6) does not
+  change this: they are small.
 
 ## 7. Assumptions, decisions, dependencies
 
@@ -428,6 +454,11 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   the same for a **plugin** agent with a restricted `tools:` list loading a **plugin-namespaced**
   skill, and parity of review quality with a frontmatter preload. PLAN-05 T0 checks both. If runtime
   loading fails for plugin agents there is no second fallback: this spec returns to `draft`.
+  *Revisit, 2026-12-07:* the first of the two is now shown by the eval baseline. `implementer` is a
+  plugin agent with a restricted `tools:` list (`implementer.md:11`) and no `skills:` preload, and in
+  `BASELINE-2026-12-06-bd15a9d.json` case 02 it loads seven plugin-namespaced skills through `Skill`
+  in 3 of 3 runs (the `loads-*` checks read the tool calls). Parity of review quality is still
+  unshown and stays with T0.
 - **D-5** (maintainer, 2026-12-03, NC-3). `express-mongodb-jwt` moves to `node-backend-pack` as a
   labelled secondary example (AC-5).
 - **D-6** (maintainer, 2026-12-03, NC-4). Registry skills (`<pack>:conventions`, `engineering-core:roles`)
@@ -476,6 +507,12 @@ malformed or hostile block must not cause code execution (no `eval`; the hook pa
   SPEC-06 `detect` seeds. It stays four packs for now: no consumer has asked for Postgres alone (the
   reporting consumer uses no backend pack at all), and splitting later only adds a plugin, while
   merging two back is not possible because plugin names are permanent.
+  *Revisit, 2026-12-07 (recommendation; the maintainer has not decided):* keep four packs. Nothing
+  that landed with SPEC-03 or SPEC-04 changes the reasoning above. The second question the gate
+  asks, whether a role filler must vary by path within one repository, also gets "not now": SPEC-04's
+  `review.routing` rows already bring a skill to a file glob for review, and AC-31 carries the same
+  rows into the implementer's brief, which covers a repository with two stacks without a per-path
+  `roles` shape.
 - **PI-5.** *(Second review, 2026-12-03; examined, not applied.)* The role vocabulary is closed and
   shaped like a web application, so a private pack for another domain cannot add a role (EC-2). An
   open vocabulary was considered. It would not help by itself: a role only matters if an agent asks
