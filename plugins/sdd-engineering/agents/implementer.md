@@ -41,10 +41,11 @@ outside the list that the work turns out to need (e.g. `engineering-core:pr-self
 your diff), and name every skill you loaded on the **Skills applied** line of your summary.
 
 **Roles, not fixed skills.** The track defaults are **roles** (`engineering-core:roles` defines
-them); convention packs say which skills fill them. Your brief carries the **role → skill-id map**
-the orchestrator resolved once for the run: load the skills it names for your track's roles, and
-**do not resolve again**. If your brief has no map, load `engineering-core:roles`, resolve by its
-"Resolving" procedure yourself, and say on the **Skills applied** line that you did. A role the map
+them); convention packs say which skills fill them. A unit that names its skills needs no map: load
+those. For a unit that names none, your brief carries the **role → skill-id map** the orchestrator
+resolved once for the run: load the skills it names for your track's roles, and **do not resolve
+again**. Only when a unit names no skills and your brief has no map, load `engineering-core:roles`,
+resolve by its "Resolving" procedure yourself, and say on the **Skills applied** line that you did. A role the map
 leaves empty has no skill: carry on without one, and write "no skill for role `<role>`" in your
 summary. Never invent a skill id, and never load a `<pack>:conventions` skill: it is a registry,
 not a work skill.
@@ -59,6 +60,9 @@ project's architecture and conventions.
 
 These are the defaults for a unit that names no skills: load the skills the role map gives for all
 of them, as the first thing you do. A unit that names its skills gets those instead.
+`security-examples` can list one skill per stack: load the one from the pack that also fills your
+track's architecture role (`backend-architecture` or `frontend-architecture`), or all of them when
+you cannot tell.
 
 - **Backend** (`track: backend`) — server/API code, commonly a ports-and-adapters layout behind a
   composition root. The roles in play are `backend-architecture`, `backend-framework`,
