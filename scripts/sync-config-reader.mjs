@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url";
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const CANONICAL = join(REPO_ROOT, "scripts", "lib", "engineering-config.mjs");
 export const COPIES = [
-  join(REPO_ROOT, "plugins", "engineering-paved-path", "scripts", "engineering-config.mjs"),
   join(REPO_ROOT, "plugins", "sdd-engineering", "scripts", "engineering-config.mjs"),
   join(REPO_ROOT, "plugins", "engineering-core", "scripts", "engineering-config.mjs"),
 ];

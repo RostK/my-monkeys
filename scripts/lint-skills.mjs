@@ -26,7 +26,8 @@
  *             that plugin: agents/<name>.md, commands/<name>.md — those share the
  *             same `plugin:name` namespace). Tokens whose left side is not a plugin
  *             directory (URLs, times, `node:fs`, `key: value`, npm scopes) are never
- *             looked at. In skills/zod/SKILL.md only, the prose forms
+ *             looked at. The paved-path migration document (MIGRATION-3.0.md) is
+ *             skipped: it names the removed ids on purpose. In skills/zod/SKILL.md only, the prose forms
  *             "use|see|load|invoke [the] X skill" must also name a skill that
  *             exists in this marketplace.
  *             Rule id: skill-ref.
@@ -66,6 +67,9 @@ const zodDirOf = (file) => ZOD_DIRS.find((dir) => file.startsWith(dir)) ?? null;
 /** P-1: the one file per Zod directory that may carry the fenced AC-11 table. */
 const ZOD_MIGRATION_FILE = `${ZOD_DIR}references/migrating-from-zod-3.md`;
 const migrationFileOf = (dir) => `${dir}references/migrating-from-zod-3.md`;
+
+/** Documents whose job is to name removed skill ids (SPEC-05 AC-22): the refs rule skips them. */
+const MIGRATION_DOCS = ["plugins/engineering-paved-path/MIGRATION-3.0.md"];
 
 /** AC-24, verbatim. */
 const PREAMBLE =
@@ -217,6 +221,8 @@ const PHRASE_RE = /\b(?:[Uu]se|[Ss]ee|[Ll]oad|[Ii]nvoke)\s+(?:the\s+)?(`?)([a-z0
 function checkSkillRefs(path, text, catalog) {
   const file = toPosix(path);
   if (!file.startsWith("plugins/") || !file.endsWith(".md")) return [];
+  // The paved-path migration document lists the removed ids on purpose (SPEC-05 AC-22).
+  if (MIGRATION_DOCS.includes(file)) return [];
   const hits = [];
   const lines = splitLines(text);
 

@@ -4,6 +4,18 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-07
+
+### Removed (breaking)
+- **Deprecated: now a bundle** (SPEC-05 D-3, AC-20). The plugin ships no skills, no hooks and no
+  scripts. It depends on `engineering-core` `^1.0.0` and the four convention packs
+  (`typescript-pack`, `zod-pack`, `react-next-pack`, `node-backend-pack`, each `^1.0.0`), so
+  updating installs them. Every `engineering-paved-path:*` skill id is gone; the new ids, the
+  `.claude/engineering.json` that keeps 2.x behaviour, the one critical id that changed, and how
+  to keep only some packs are in [MIGRATION-3.0.md](MIGRATION-3.0.md).
+- The push gate and the insights nudge now come from `engineering-core`, with the same config
+  keys; this plugin registers no hooks, so each fires once.
+
 ## [2.1.1] - 2026-12-07
 
 ### Changed

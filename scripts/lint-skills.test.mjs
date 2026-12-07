@@ -149,6 +149,12 @@ describe("checkSkillRefs (AC-15)", () => {
     expect(checkSkillRefs(DOC, text, catalog)).toEqual([]);
   });
 
+  it("skips the paved-path migration document, which names removed ids on purpose (SPEC-05 AC-22)", () => {
+    const text = "| `engineering-paved-path:react-hook-form` | `zod-pack:zod` |";
+    expect(checkSkillRefs("plugins/engineering-paved-path/MIGRATION-3.0.md", text, catalog)).toEqual([]);
+    expect(checkSkillRefs("plugins/engineering-paved-path/README.md", text, catalog)).toHaveLength(1);
+  });
+
   it("flags a reference to a skill that does not exist, with file:line", () => {
     const text = lines("# T", "", "See `engineering-paved-path:react-hook-form` and sdd-engineering:nope.");
     const hits = checkSkillRefs(DOC, text, catalog);

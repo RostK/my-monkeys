@@ -29,7 +29,6 @@ import Ajv from "ajv";
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CANONICAL = join(REPO, "scripts", "lib", "engineering-config.mjs");
 const COPIES = [
-  join(REPO, "plugins", "engineering-paved-path", "scripts", "engineering-config.mjs"),
   join(REPO, "plugins", "sdd-engineering", "scripts", "engineering-config.mjs"),
   join(REPO, "plugins", "engineering-core", "scripts", "engineering-config.mjs"),
 ];
