@@ -85,7 +85,7 @@ plugins/<pack>/skills/conventions/conventions.json
 |---|---|
 | `format` | Must be `1`. |
 | `roles` | Role name → ordered skill ids that fill it. |
-| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills`. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
+| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
 | `critical` | Findings that block the review gate. `id` is `<owner>.<kebab-name>` and is never renamed, because project waivers name it. `rule` is one sentence. `roles` lists the roles whose skills judge it. The owner `core` is reserved. |
 
 The format is fixed by `schemas/engineering-conventions.schema.json` in the marketplace

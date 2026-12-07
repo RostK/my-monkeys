@@ -91,8 +91,13 @@ export function parseRegistry(doc) {
       if (!isObject(row)) return { error: `"routing[${i}]" must be an object` };
       const match = isText(row.match) ? [row.match] : row.match;
       if (!isTextList(match) || match.length === 0) return { error: `"routing[${i}].match" must be a glob or a non-empty array of globs` };
-      if (!isTextList(row.skills) || row.skills.length === 0) return { error: `"routing[${i}].skills" must be a non-empty array of skill ids` };
-      const out = { match: match.map((s) => s.trim()), skills: row.skills.map((s) => s.trim()) };
+      const skills = row.skills === undefined ? [] : row.skills;
+      const rowRoles = row.roles === undefined ? [] : row.roles;
+      if (!isTextList(skills)) return { error: `"routing[${i}].skills" must be an array of skill ids` };
+      if (!isTextList(rowRoles)) return { error: `"routing[${i}].roles" must be an array of role names` };
+      if (skills.length === 0 && rowRoles.length === 0) return { error: `"routing[${i}]" needs at least one entry in "skills" or "roles"` };
+      const out = { match: match.map((s) => s.trim()), skills: skills.map((s) => s.trim()) };
+      if (rowRoles.length > 0) out.roles = rowRoles.map((s) => s.trim());
       for (const key of ["bucket", "why"]) {
         if (row[key] === undefined) continue;
         if (!isText(row[key])) return { error: `"routing[${i}].${key}" must be a non-empty string` };
@@ -186,7 +191,12 @@ export function mergeConventions({ packs = [], project = {} } = {}) {
       }
       roles[role] = { skills: [...skills], source: name };
     }
-    for (const row of pack.registry.routing) routing.push({ ...row, mode: "add", source: name });
+    for (const row of pack.registry.routing) {
+      for (const role of row.roles || []) {
+        if (!CORE_ROLES.includes(role)) diag("warning", "unknown-role", "unknown role '" + role + "' on a routing row from '" + name + "'; ignored", { pack: name, role });
+      }
+      routing.push({ ...row, mode: "add", source: name });
+    }
     for (const row of pack.registry.critical) {
       for (const role of row.roles) {
         if (!CORE_ROLES.includes(role)) diag("warning", "unknown-role", `unknown role \`${role}\` on critical rule \`${row.id}\` from \`${name}\``, { pack: name, role });
@@ -236,6 +246,14 @@ export function mergeConventions({ packs = [], project = {} } = {}) {
     else critical.push(next);
   }
 
+  // A pack row may name roles beside its own skills ("these files also go to whatever fills
+  // `language`"). They are turned into skill ids here, once every layer has had its say.
+  for (const row of routing) {
+    if (!row.roles) continue;
+    const fromRoles = row.roles.filter((role) => CORE_ROLES.includes(role)).flatMap((role) => roles[role].skills);
+    row.skills = unique([...row.skills, ...fromRoles]);
+  }
+
   const unfilledRoles = CORE_ROLES.filter((role) => roles[role].skills.length === 0);
   return { packs: active, roles, unfilledRoles, routing, critical, diagnostics };
 }
@@ -280,7 +298,10 @@ const CONFIG_FILE = ".claude/engineering.json";
  */
 export function skillsForFile(effective, file, extraSkills = []) {
   const path = String(file).replace(/\\/g, "/").replace(/^\.\//, "");
-  const matched = effective.routing.filter((row) => row.match.some((glob) => globToRegExp(glob).test(path)));
+  // A pack row whose roles are all unfilled and that has no skills of its own reviews nothing.
+  const matched = effective.routing.filter(
+    (row) => (row.skills.length > 0 || row.mode === "replace") && row.match.some((glob) => globToRegExp(glob).test(path)),
+  );
   const replace = matched.filter((row) => row.mode === "replace");
   const sources = unique(matched.map((row) => row.source));
   if (replace.length > 0) {

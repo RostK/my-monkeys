@@ -29,7 +29,11 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["match", "skills"],
+        "required": ["match"],
+        "anyOf": [
+          { "required": ["skills"], "properties": { "skills": { "minItems": 1 } } },
+          { "required": ["roles"], "properties": { "roles": { "minItems": 1 } } }
+        ],
         "additionalProperties": false,
         "properties": {
           "match": {
@@ -40,9 +44,13 @@
             ]
           },
           "skills": {
-            "description": "Skill ids that review matching files.",
+            "description": "Skill ids that review matching files. A pack names only its own skills here.",
             "type": "array",
-            "minItems": 1,
+            "items": { "$ref": "#/definitions/text" }
+          },
+          "roles": {
+            "description": "Roles whose effective fillers also review matching files, whichever pack or project fills them. This is how a row reaches a neighbouring concern without naming another pack's skill. A row needs at least one entry in skills or roles.",
+            "type": "array",
             "items": { "$ref": "#/definitions/text" }
           },
           "bucket": {

@@ -127,7 +127,8 @@ const INVALID = {
   "format 2": { format: 2 },
   "roles as a list": { format: 1, roles: ["language"] },
   "role value not a list": { format: 1, roles: { language: "acme-conventions:ts" } },
-  "routing row without skills": { format: 1, routing: [{ match: "**/*.ts" }] },
+  "routing row without skills or roles": { format: 1, routing: [{ match: "**/*.ts" }] },
+  "routing row with empty skills and roles": { format: 1, routing: [{ match: "**/*.ts", skills: [], roles: [] }] },
   "routing row with no globs": { format: 1, routing: [{ match: [], skills: ["a:b"] }] },
   "critical row without a rule": { format: 1, critical: [{ id: "acme.x" }] },
   "critical id not kebab": { format: 1, critical: [{ id: "Acme X", rule: "r" }] },
@@ -344,6 +345,30 @@ test("AC-10: pack rows add up, a project `replace` row shadows them, and an empt
   assert.deepEqual(route("apps/web/src/api.gen.tsx", ["proj:house"]), { skills: [], skipped: true, unmatched: false, sources: ["ts-pack", "ui-pack", "project"] });
   // extraSkills join every reviewed file.
   assert.deepEqual(route("packages/core/src/x.ts", ["proj:house"]).skills, ["ts-pack:typescript", "proj:house"]);
+});
+
+test("a pack routing row may name roles; they resolve to the effective fillers after every layer", () => {
+  const ui = {
+    name: "ui-pack",
+    registry: reg({
+      roles: { "frontend-architecture": ["ui-pack:structure"] },
+      routing: [
+        { match: "**/*.tsx", skills: ["ui-pack:structure"], roles: ["language"], bucket: "UI" },
+        { match: "**/contracts/**", roles: ["validation"], bucket: "Contracts" },
+      ],
+    }),
+  };
+  assert.equal(validate({ format: 1, routing: [{ match: "**/*.tsx", roles: ["language"] }] }), true);
+  const withTs = mergeConventions({ packs: [ui, TS_PACK], project: { packs: ["ui-pack", "ts-pack"], roles: { validation: ["proj:schemas"] } } });
+  assert.deepEqual(withTs.routing[0].skills, ["ui-pack:structure", "ts-pack:typescript"]);
+  assert.deepEqual(withTs.routing[0].roles, ["language"]);
+  assert.deepEqual(withTs.routing[1].skills, ["proj:schemas"], "the project's filler, not a pack's");
+  assert.deepEqual(skillsForFile(withTs, "src/contracts/item.js").skills, ["proj:schemas"]);
+  // With the role unfilled the row adds nothing, and a file only it matches counts as unmatched.
+  const alone = mergeConventions({ packs: [ui], project: { packs: null } });
+  assert.deepEqual(alone.routing[0].skills, ["ui-pack:structure"]);
+  assert.deepEqual(alone.routing[1].skills, []);
+  assert.equal(skillsForFile(alone, "src/contracts/item.js").unmatched, true);
 });
 
 test("AC-7: a file no row matches gets the language fillers and core security; with none, security alone", () => {
