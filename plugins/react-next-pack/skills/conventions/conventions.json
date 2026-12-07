@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "roles": {
+    "frontend-architecture": [
+      "react-next-pack:frontend-ui-architecture"
+    ],
+    "frontend-framework": [
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices"
+    ],
+    "ui-testing": [
+      "react-next-pack:react-testing-library"
+    ],
+    "security-examples": [
+      "react-next-pack:security-examples"
+    ]
+  },
+  "routing": [
+    {
+      "match": [
+        "**/*.tsx",
+        "**/*.jsx",
+        "**/components/**",
+        "**/features/**",
+        "**/hooks/**"
+      ],
+      "skills": [
+        "react-next-pack:frontend-ui-architecture",
+        "react-next-pack:react-best-practices",
+        "react-next-pack:next-best-practices"
+      ],
+      "roles": [
+        "language"
+      ],
+      "bucket": "UI",
+      "why": "Frontend components and any other source file of a web/client package (also plain .ts/.js there). frontend-ui-architecture: file placement, feature boundaries, Server/Client split, business logic out of components, junk-drawer utils, cross-feature imports, secrets in a \"use client\" graph. react-best-practices: hooks rules, state, rendering, memoization, effects, data fetching. next-best-practices: App Router mechanics, RSC boundaries, async APIs, metadata, route handlers, image/font/bundling. The language role: type safety at the seams, any/unsafe casts, public types."
+    },
+    {
+      "match": [
+        "**/*.test.{tsx,jsx}",
+        "**/*.spec.{tsx,jsx}",
+        "**/__tests__/**/*.{tsx,jsx}",
+        "**/e2e/**"
+      ],
+      "skills": [
+        "react-next-pack:react-testing-library"
+      ],
+      "bucket": "UI tests",
+      "why": "Test files under the UI: query priority, userEvent, async patterns, no implementation testing, mocking. The UI row above still applies to the code under test. An e2e suite is typically the deterministic, no-LLM browser suite."
+    }
+  ],
+  "critical": [
+    {
+      "id": "react-next.server-secret-in-client-graph",
+      "roles": [
+        "frontend-architecture",
+        "security-examples"
+      ],
+      "rule": "A server-only secret reaching a \"use client\" module graph or the client bundle"
+    }
+  ]
+}
