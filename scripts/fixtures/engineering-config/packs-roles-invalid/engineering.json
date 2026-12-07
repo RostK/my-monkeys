@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "packs": "typescript-pack",
+  "roles": {
+    "language": "typescript-pack:typescript-expert",
+    "validation": [
+      "zod-pack:zod"
+    ]
+  },
+  "review": {
+    "critical": [
+      "core.leaked-secret",
+      {
+        "id": "Not An Id",
+        "rule": "x"
+      },
+      {
+        "id": "acme.ok",
+        "rule": "A kept rule"
+      },
+      {
+        "disable": 7
+      }
+    ]
+  }
+}

@@ -48,7 +48,12 @@ and onto a scheduled, non-gating drift check instead.
   `.claude/engineering.json` (SPEC-04). Its reference is
   [`docs/ENGINEERING-CONFIG.md`](../docs/ENGINEERING-CONFIG.md).
 
-This file is ours: edit it like any other source file. It has no entry in `provenance.json`, and the
-drift job ignores it. `npm run test:config` compiles it with `ajv`, validates every conformance
+- `engineering-conventions.schema.json` — the schema of a convention pack's registry file,
+  `plugins/<pack>/skills/conventions/conventions.json` (SPEC-05). Its reference is the
+  `engineering-core:roles` skill. `npm run test:conventions` compiles it with `ajv` and validates
+  every pack registry in this repository against it.
+
+These files are ours: edit them like any other source file. They have no entry in
+`provenance.json`, and the drift job ignores them. For the config schema: `npm run test:config` compiles it with `ajv`, validates every conformance
 fixture against it, and checks that its keys match the reader's key table and the doc's key table.
 Within config `version: 1`, keys are only added (SPEC-04 AC-39).

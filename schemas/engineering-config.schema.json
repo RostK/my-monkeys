@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/engineering-config.schema.json",
   "title": "Project engineering config (.claude/engineering.json)",
-  "description": "Committed project config read by the my-monkeys plugins (sdd-engineering, engineering-paved-path). One file per repository, at <repo root>/.claude/engineering.json. Precedence per key: env var > this file > built-in default. Reference: docs/ENGINEERING-CONFIG.md. Unknown top-level keys are allowed so that a file written for a later spec still validates; inside sdd, review and insights the keys are closed.",
+  "description": "Committed project config read by the my-monkeys plugins (sdd-engineering, engineering-core, engineering-paved-path). One file per repository, at <repo root>/.claude/engineering.json. Precedence per key: env var > this file > built-in default. Reference: docs/ENGINEERING-CONFIG.md. Unknown top-level keys are allowed so that a file written for a later spec still validates; inside sdd, review and insights the keys are closed.",
   "type": "object",
   "required": ["version"],
   "properties": {
@@ -14,6 +14,19 @@
       "description": "Config format version. Must be 1. Within version 1 keys are only ever added, never renamed or retyped.",
       "type": "integer",
       "const": 1
+    },
+    "packs": {
+      "description": "The active convention packs, as plugin names, in the order their registries are applied (a later pack replaces an earlier one's filler for the same role). Unset: every installed plugin that has a <name>:conventions skill is active, in alphabetical order. [] means no pack. (SPEC-05)",
+      "type": "array",
+      "items": { "type": "string", "pattern": "\\S" }
+    },
+    "roles": {
+      "description": "Role fillers set by the project: role name to an ordered array of skill ids (the first is primary). A role listed here replaces that role's whole list from core and the packs; [] leaves the role unfilled on purpose. The role names are defined by engineering-core:roles. (SPEC-05)",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "$ref": "#/definitions/skillId" }
+      }
     },
     "sdd": {
       "description": "Where the spec-driven workflow (sdd-engineering) writes, and how run-plan runs implementers.",
@@ -100,6 +113,46 @@
             }
           }
         },
+        "critical": {
+          "description": "Project critical rules, appended to those of core and the active packs. A row { id, rule, roles? } adds a rule; a row { disable: <id> } removes a pack's rule (a core.* rule cannot be disabled; use review.waivers for an exception). Default []. (SPEC-05)",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["id", "rule"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "description": "Stable rule id, <owner>.<kebab-name>.",
+                    "$ref": "#/definitions/ruleId"
+                  },
+                  "rule": {
+                    "description": "What makes a finding critical under this rule, in one sentence.",
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "roles": {
+                    "description": "The roles whose skills judge this rule. Optional.",
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "\\S" }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["disable"],
+                "additionalProperties": false,
+                "properties": {
+                  "disable": {
+                    "description": "Id of the pack critical rule to remove.",
+                    "$ref": "#/definitions/ruleId"
+                  }
+                }
+              }
+            ]
+          }
+        },
         "waivers": {
           "description": "Accepted exceptions to a critical rule. A critical finding whose rule id and file match an entry is reported under \"Waived criticals\" and does not block. Default [].",
           "type": "array",
@@ -151,6 +204,7 @@
     "path": { "type": "string", "pattern": "\\S" },
     "commandList": { "type": "array", "items": { "type": "string", "pattern": "\\S" } },
     "skillId": { "type": "string", "pattern": "\\S" },
+    "ruleId": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$" },
     "globs": {
       "oneOf": [
         { "type": "string", "pattern": "\\S" },

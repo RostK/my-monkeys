@@ -1,7 +1,8 @@
 # Project config: `.claude/engineering.json`
 
-This is the normative reference for the project config file read by the `sdd-engineering` and
-`engineering-paved-path` plugins (SPEC-04). A team commits one file, and every teammate's session
+This is the normative reference for the project config file read by the `sdd-engineering`,
+`engineering-core` and `engineering-paved-path` plugins (SPEC-04; `packs`, `roles` and
+`review.critical` are SPEC-05's). A team commits one file, and every teammate's session
 uses it. One machine can override any key through an environment variable without editing the file.
 
 With no file and no environment variables, every plugin behaves as it did before the file existed:
@@ -62,6 +63,9 @@ not reach the hook that judges that command.
 | `insights.nudge` | boolean | `true` | `INSIGHTS_NUDGE` | Whether the Stop hook reminds Claude to capture insights. |
 | `insights.target` | `"learnings"`, `"file"`, `"rules"` or `"adr"` | `learnings` | `INSIGHTS_TARGET` | Where `engineering-insights` writes; see below. |
 | `insights.path` | path | per target | `INSIGHTS_FILE` (target `learnings` only) | The file or directory for the target. |
+| `packs` | string[] (plugin names) | unset: every installed pack, in alphabetical order | none | The active convention packs, in the order their registries apply; see "Packs and roles". `[]` means no pack. |
+| `roles` | object: role → string[] (skill ids) | `{}` | none | Role fillers set by the project. A role listed here replaces that role's whole list. |
+| `review.critical` | rows `{ id, rule, roles? }` or `{ disable }` | `[]` | none | Project critical rules, added to those of core and the packs; `disable` removes a pack's rule. |
 <!-- keys:end -->
 
 Paths are relative to the project root, or absolute. A `specDir` or `planDir` outside the project
@@ -146,7 +150,8 @@ defaults turn on.
 node <plugin root>/scripts/engineering-config.mjs resolve [--project <dir>]
 ```
 
-`<plugin root>` is the installed `sdd-engineering` or `engineering-paved-path` plugin. The command
+`<plugin root>` is the installed `sdd-engineering`, `engineering-core` or `engineering-paved-path`
+plugin. The command
 prints every key's effective value, its source (`env`, `file` or `default`), the file it read, any
 file it ignored, the reader's `readerVersion`, and `diagnostics` (each with a `level` of `error`,
 `warning` or `info`). Its exit code is always 0. Skills run the same command through
@@ -213,5 +218,45 @@ set `SDD_WORKTREE_MODE=sequential` in the environment Claude Code starts with.
 
 ## Packs and roles (SPEC-05)
 
-The keys `packs`, `roles` and `review.critical` are reserved for SPEC-05. This version of the readers
-ignores them.
+`engineering-core` and the stack packs (`typescript-pack`, `zod-pack`, `react-next-pack`,
+`node-backend-pack`, and any private pack of your own) describe conventions as **roles**: named
+slots such as `language` or `frontend-architecture` that a skill fills. Each pack ships a registry
+file saying which roles its skills fill, which files its skills review, and which findings are
+critical. The role names and the registry format are defined by the `engineering-core:roles` skill.
+
+Three keys let a project steer that. Since reader version 2 the readers check their shape and print
+them; the merge with the packs' registries is done by `engineering-core`'s
+`scripts/resolve-conventions.mjs`, in this order, each layer replacing the one before:
+core defaults, then each active pack in `packs` order, then this file.
+
+```json
+{
+  "version": 1,
+  "packs": ["typescript-pack", "react-next-pack", "acme-conventions"],
+  "roles": { "frontend-architecture": ["acme-conventions:ui-structure"] },
+  "review": {
+    "critical": [
+      { "id": "acme.unaudited-export", "rule": "A data export endpoint that writes no audit entry", "roles": ["backend-framework"] },
+      { "disable": "node-backend.destructive-migration" }
+    ]
+  }
+}
+```
+
+- **`packs`** lists the active packs by plugin name. Unset, every installed plugin that has a
+  `<name>:conventions` skill is active, in alphabetical order, and the orchestrating skill names
+  the packs it found. Listing them is the reliable form, and the order matters when two packs fill
+  the same role: the later one wins. A listed pack that is not installed is reported and skipped.
+- **`roles`** maps a role to an ordered list of skill ids (the first is primary). A role listed
+  here replaces that role's whole list from core and the packs. `[]` leaves the role unfilled on
+  purpose. An unknown role name is reported and ignored.
+- **`review.critical`** rows are appended to the critical rules of core and the active packs. A
+  row `{ "disable": "<id>" }` removes a pack's rule. A `core.*` rule cannot be disabled: such a
+  row is reported and ignored. For an exception to any rule in particular files, use
+  `review.waivers`.
+
+`review.routing` rows keep the meaning above: pack rows are applied first, and a project row with
+`mode: "replace"` overrides every pack row for the files it matches.
+
+The `engineering-paved-path` 2.x and `sdd-engineering` 1.x plugins carry the same reader and print
+these keys, but do not act on them: they use paved-path's own skills.

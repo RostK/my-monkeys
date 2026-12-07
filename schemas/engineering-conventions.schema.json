@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/engineering-conventions.schema.json",
+  "title": "Pack conventions registry (skills/conventions/conventions.json)",
+  "description": "The registry a convention pack ships beside its `conventions` skill (SPEC-05 AC-8). It says which roles the pack's skills fill, which changed files its skills review, and which findings are critical. engineering-core's scripts/resolve-conventions.mjs reads it; the format is described in the engineering-core:roles skill.",
+  "type": "object",
+  "required": ["format"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Optional pointer to this schema, for editors. The resolver ignores it.",
+      "type": "string"
+    },
+    "format": {
+      "description": "Registry format version. Must be 1.",
+      "type": "integer",
+      "const": 1
+    },
+    "roles": {
+      "description": "Role name to an ordered array of skill ids that fill it; the first is primary. The role names are the ones engineering-core:roles defines; an unknown name is reported and ignored.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "$ref": "#/definitions/text" }
+      }
+    },
+    "routing": {
+      "description": "Review routing rows. A changed file matching a row is reviewed against the row's skills; rows from every active pack add up.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["match", "skills"],
+        "additionalProperties": false,
+        "properties": {
+          "match": {
+            "description": "Glob (or globs) on repository-relative paths. They are examples of where this kind of file usually lives; the review matches by the file's role in the codebase.",
+            "oneOf": [
+              { "$ref": "#/definitions/text" },
+              { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/text" } }
+            ]
+          },
+          "skills": {
+            "description": "Skill ids that review matching files.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/definitions/text" }
+          },
+          "bucket": {
+            "description": "Short name of the kind of file this row is for, shown in the review report (for example \"UI\" or \"DB\").",
+            "$ref": "#/definitions/text"
+          },
+          "why": {
+            "description": "What the row's skills look for in these files. Read by the reviewer; never executed.",
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "critical": {
+      "description": "Findings that block the review gate.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "rule"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Stable rule id, <owner>.<kebab-name>. Never renamed: project waivers name it. The owner `core` is reserved.",
+            "type": "string",
+            "pattern": "^(?!core\\.)[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "rule": {
+            "description": "What makes a finding critical under this rule, in one sentence.",
+            "$ref": "#/definitions/text"
+          },
+          "roles": {
+            "description": "The roles whose skills judge this rule.",
+            "type": "array",
+            "items": { "$ref": "#/definitions/text" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}
