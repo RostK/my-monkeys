@@ -29,7 +29,7 @@
   new evidence for D-4; and one new edge case, EC-10 (the site's bundle-size budget, which both
   releases will exceed). The maintainer decided the pack list on 2026-12-07: four packs (PI-4), and one list of
   fillers per role for the whole repository (no per-path roles; the note under PI-4 has the reasons). PLAN-05 T0
-  has not run.
+  (b) ran on 2026-12-07; its result is under D-4.
 - **Owner:** RostK
 - **Supersedes:** `docs/SPEC-sdd-engineering-plugins.md` §"dependency graph" and §"Agent → paved-path skill
   preload map" (lines ~41–120), **in part**
@@ -460,6 +460,31 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   `BASELINE-2026-12-06-bd15a9d.json` case 02 it loads seven plugin-namespaced skills through `Skill`
   in 3 of 3 runs (the `loads-*` checks read the tool calls). Parity of review quality is still
   unshown and stays with T0.
+  *PLAN-05 T0 (b), 2026-12-07:* `architecture-reviewer` reviewed the golden-review diff
+  (`evals/fixtures/golden-review`) three times as shipped (five skills preloaded in `skills:`) and
+  three times from a copy with no preload, whose brief named the same five skills as role fillers
+  to load with `Skill`. Same models on both sides (`claude-sonnet-5-5` for the main thread, the
+  agent and the judge; Claude Code 2.1.328). Runtime loading worked: the agent made all five
+  `Skill` calls in 3 of 3 runs. Both arms recommended Block and reported the planted layering
+  violation (the domain module importing the HTTP layer) as a VIOLATION in 3 of 3 runs. The
+  runtime arm reported less beside it:
+
+  | Finding | Preloaded | Loaded at run time |
+  | --- | --- | --- |
+  | Domain imports the HTTP layer, as a violation | 3 of 3 | 3 of 3 |
+  | Query without the tenant key | 3 of 3, each a violation | 3 of 3: two violations, one smell |
+  | Delete route without the membership check | 3 of 3 (one violation, two smells) | 1 of 3 (a smell) |
+  | Routes wiring the repository and notifier directly | 3 of 3 (two violations, one smell) | 1 of 3 (a smell) |
+  | Violations / smells per run | 2/3, 4/5, 4/6 | 2/3, 1/3, 2/2 |
+
+  Three runs per arm do not separate this from run-to-run variation, and two of the preloaded
+  arm's extra violations are ones the agent's own rule 4 puts in doubt (a missing authorization
+  check is not an import edge). So this is recorded as a **risk**, not a defect: a reviewer that
+  loads its fillers at run time may report fewer secondary findings than one that preloads them.
+  It changes nothing structural (AC-16 stands). The R2 evals watch it: case 10 checks that the
+  named fillers are loaded, and the R2 regression run compares the golden case's criticals with
+  the baseline. The run cost $1.53 at list price; its reports and traces summary are in the
+  session notes (`plan-05-t0-spike/`).
 - **D-5** (maintainer, 2026-12-03, NC-3). `express-mongodb-jwt` moves to `node-backend-pack` as a
   labelled secondary example (AC-5).
 - **D-6** (maintainer, 2026-12-03, NC-4). Registry skills (`<pack>:conventions`, `engineering-core:roles`)
