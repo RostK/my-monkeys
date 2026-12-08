@@ -11,6 +11,7 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 
 ### Changed
 - Eval runner: a `tool_used` grader takes `result_match` and then counts only the calls whose result text matches. Cases 10 and 11 use it for "resolves once", so a retry after a failed shell command is not counted as a second resolve.
+- Eval case `08-run-plan-sequential-blocked` also accepts a run that finds the plan defect at intake and stops before building any unit, as `run-plan` tells it to. `commit-for-T1` is now `commit-for-T1-or-nothing-built`.
 
 ## [2.0.1] - 2026-12-08
 
