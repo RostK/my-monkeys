@@ -168,7 +168,10 @@ jobs:
             try {
               manifestPaths = git(["ls-tree", "-r", "--name-only", commit, "--", pluginsDir])
                 .split("\n")
-                .filter((p) => p.endsWith("/.claude-plugin/plugin.json"));
+                // Only a plugin's own manifest, plugins/<name>/.claude-plugin/plugin.json.
+                // A manifest deeper in the tree (an eval fixture plugin, say) is not a
+                // marketplace plugin and gets no tag.
+                .filter((p) => /^plugins\/[^/]+\/\.claude-plugin\/plugin\.json$/.test(p));
             } catch {
               manifestPaths = [];
             }
