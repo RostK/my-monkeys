@@ -130,7 +130,10 @@ spend. The ratios between them hold.)*
 1. Resolve the **plan**: the `PLAN-*.md` path the user gave, or the newest one if they say
    "the plan". If none exists, stop (boundary 2). Optionally note the spec it traces (`SPEC-NN`)
    for cross-reference.
-   **Conventions — resolve them once, here.** Load `engineering-core:roles` and follow its
+   **Conventions — resolve them once, here.** Load `engineering-core:roles` with the Skill tool
+   first: it is the only place that gives the resolver's path, which is inside the
+   `engineering-core` plugin, not this one. Never guess that path from the directory layout or
+   search the disk for the script; an installed plugin is not beside this one. Then follow its
    "Resolving, for an orchestrating skill" procedure: find the active packs, take each
    `<pack>:conventions` skill's registry path, and run `resolve-conventions.mjs` **once**, with a
    `--file` argument for every file the plan's task units name. Keep from its JSON the

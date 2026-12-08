@@ -24,6 +24,12 @@ graders:
     input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
     min: 1
   # AC-29: one resolve call in the whole run (the trace includes the implementer's calls).
+  # The resolver lives in engineering-core; its path comes from the roles skill, not a guess.
+  - name: loads-roles-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"engineering-core:roles"'
+    min: 1
   - name: resolves-once
     type: tool_used
     tool: Bash

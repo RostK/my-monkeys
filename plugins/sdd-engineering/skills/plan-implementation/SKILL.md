@@ -44,7 +44,9 @@ Pass both absolute paths into every `implementation-planner` brief as `Spec dire
 ## Conventions — resolve them once, too
 
 The planner names skills by **role** (`engineering-core:roles`). At INTAKE, load
-`engineering-core:roles` and follow its "Resolving, for an orchestrating skill" procedure once:
+`engineering-core:roles` with the Skill tool (it is the only place that gives the resolver's path,
+which is inside the `engineering-core` plugin; never guess it from the directory layout) and
+follow its "Resolving, for an orchestrating skill" procedure once:
 find the active packs, take each `<pack>:conventions` skill's registry path, and run
 `resolve-conventions.mjs` (also when `packs` is `[]` or no pack is found: then with no `--pack`,
 so the project's own `roles` still apply). Put its **role → skill-id map** (`roles`) and `unfilledRoles` into

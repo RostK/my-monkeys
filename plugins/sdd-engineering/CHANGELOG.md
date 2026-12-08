@@ -8,6 +8,7 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 
 ### Fixed
 - `run-plan`: the role map and every "no skill for role" line come only from the output of `resolve-conventions.mjs`. With `packs: []` the orchestrator sometimes skipped the resolver and wrote those lines by hand (1 of 3 eval runs of case 11).
+- `run-plan` and `plan-implementation` load `engineering-core:roles` first to get the resolver's path, and never guess it from the directory layout: in eval runs the orchestrator found the script only because the plugins sat side by side.
 
 ## [2.0.0] - 2026-12-07
 
