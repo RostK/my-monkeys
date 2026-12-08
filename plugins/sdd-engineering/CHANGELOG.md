@@ -4,6 +4,14 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-12-08
+
+### Fixed
+- `run-plan`: Phase 0 step 4 said to write each brief to a scratch path and hand out the path, while Phase 1 said to pass the brief as the Agent prompt. The two now agree: the worker gets the brief's text in its prompt; a copy on disk is optional and goes to a path unique to the run, never a fixed name in the system temp folder (eval runs left `sdd-briefs/PLAN-01-briefs.md` there, where a concurrent run of the same plan writes the same file). Only a large plan whose briefs a delegated agent wrote hands out absolute paths.
+
+### Changed
+- Eval runner: a `tool_used` grader takes `result_match` and then counts only the calls whose result text matches. Cases 10 and 11 use it for "resolves once", so a retry after a failed shell command is not counted as a second resolve.
+
 ## [2.0.1] - 2026-12-08
 
 ### Fixed

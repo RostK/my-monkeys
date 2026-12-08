@@ -112,6 +112,7 @@ export function checkGraders(label, graders) {
     if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${label}: grader type ${g.type} is not supported here`);
     try {
       if (g.input_match) new RegExp(g.input_match);
+      if (g.result_match) new RegExp(g.result_match);
       if (g.pattern) new RegExp(g.pattern, g.flags ?? '');
     } catch (err) {
       throw new Error(`${label}: grader ${g.name} has an invalid pattern (${err.message})`);
@@ -122,11 +123,14 @@ export function checkGraders(label, graders) {
 export function gradeDeterministic(g, { calls, answer, workspace }) {
   if (g.type === 'tool_used') {
     const re = g.input_match ? new RegExp(g.input_match) : null;
-    const matching = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText)));
+    // `result_match` (runner only) keeps the calls whose result text matches: a count of the calls
+    // that worked, so a retry after a failed attempt is not a second call.
+    const resultRe = g.result_match ? new RegExp(g.result_match) : null;
+    const matching = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText)) && (!resultRe || resultRe.test(c.resultText ?? '')));
     const n = matching.length;
     const min = g.min ?? 1;
     const max = g.max ?? Infinity;
-    const why = `${g.tool} called ${n}x (expected ${min}..${max === Infinity ? '∞' : max})`;
+    const why = `${g.tool} called ${n}x${resultRe ? ' with a matching result' : ''} (expected ${min}..${max === Infinity ? '∞' : max})`;
     if (g.concurrent === false) {
       const seen = new Set();
       for (const c of matching) {
@@ -247,6 +251,16 @@ export function readTrace(stdout) {
           const agent = calls.get(msg.parent_tool_use_id)?.input?.subagent_type ?? 'unknown';
           (subagents[agent] ??= new Set()).add(model);
         }
+      }
+    } else if (msg.type === 'user') {
+      // A tool's result comes back in a user message; keep its text beside the call.
+      for (const block of Array.isArray(msg.message?.content) ? msg.message.content : []) {
+        if (block.type !== 'tool_result') continue;
+        const call = calls.get(block.tool_use_id);
+        if (!call) continue;
+        call.resultText = typeof block.content === 'string'
+          ? block.content
+          : (block.content ?? []).map((part) => (typeof part?.text === 'string' ? part.text : '')).join('\n');
       }
     } else if (msg.type === 'result') cost = msg.total_cost_usd;
     else if (msg.type === 'rate_limit_event') overage = String(msg.rate_limit_info?.isUsingOverage);

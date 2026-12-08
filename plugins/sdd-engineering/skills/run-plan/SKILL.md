@@ -167,11 +167,16 @@ spend. The ratios between them hold.)*
    for the unit; the implementer loads it when its work touches that concern), so a skill that will
    review a file is available to the agent that writes it; **only the learnings records that bear
    on its files** — not the project's learnings file; and its known collisions (step 3's hits,
-   files shared with sibling units, tests naming its hooks). Write it outside the tracked tree (a scratch or git-ignored path) and hand
-   out its **absolute** path — a worktree cannot see the main tree's uncommitted files. From here
+   files shared with sibling units, tests naming its hooks). The worker gets the brief's **text in its Agent prompt**
+   (Phase 1). You may also keep a copy on disk, as the record a hand-off to a fresh session points
+   at: outside the tracked tree, at a path **unique to this run** (this session's scratch
+   directory, or a git-ignored folder of the repository), never a fixed name in the system temp
+   folder, where another run of the same plan writes the same file. From here
    on every worker, fix agent and reviewer is pointed at a brief, never at the whole plan, the
    whole spec, or the whole learnings file. On a large plan, delegate steps 3–4 to one
-   cheaper-tier agent that returns only the brief paths and the collisions found, so the learnings
+   cheaper-tier agent that writes the briefs to such a unique path and returns only their
+   **absolute** paths and the collisions found (a worktree cannot see the main tree's uncommitted
+   files, so a relative path will not do); only then does a worker get a path, so the learnings
    file and the `git log` output never enter your context. (Motivating case: in two consecutive
    runs of one plan every implementer was also pointed at the whole plan, the whole spec and the
    whole learnings file — 883 lines by the second run — six times over; both retros recommended a
@@ -206,7 +211,9 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
   map and added skills, quoted pitfalls, relevant learnings, collisions), and say that the brief's learnings excerpt stands in
   for reading the project's learnings file itself. Pass the brief **as the Agent call's prompt**,
   not as a path to a file you wrote: a brief in a shared temp location can be overwritten by
-  another run, and the call itself is then the record of what the worker was told.
+  another run, and the call itself is then the record of what the worker was told. The one
+  exception is a large plan whose briefs a delegated agent wrote (Phase 0 step 4): then pass
+  the brief's absolute path.
 - Each runs in its own worktree (`isolation: "worktree"` on the call), touches only its named
   files, and greens its tests + typecheck (the hard gate — this is the test bar).
 - **Setup — step 0, after the sync.** When `sdd.worktrees.setup` is non-empty, the brief's step 0

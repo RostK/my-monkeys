@@ -282,6 +282,32 @@ test('gradeDeterministic grades tool_used, file_exists and regex graders', () =>
   }
 });
 
+test('readTrace keeps each call\'s result text; result_match counts only the calls whose result matches', () => {
+  const bash = (id, command) => line({ type: 'assistant', parent_tool_use_id: null, message: { id: `msg_${id}`, model: 'm', content: [
+    { type: 'tool_use', id, name: 'Bash', input: { command } },
+  ] } });
+  const result = (id, content) => line({ type: 'user', parent_tool_use_id: null, message: { role: 'user', content: [
+    { type: 'tool_result', tool_use_id: id, content },
+  ] } });
+  const trace = [
+    bash('b1', 'node $(ls plugins/*/scripts/resolve-conventions.mjs | head -1)'),
+    result('b1', 'node:internal/modules/cjs/loader:1568\n  throw err;'),
+    bash('b2', 'node plugins/engineering-core/scripts/resolve-conventions.mjs'),
+    result('b2', [{ type: 'text', text: '{\n  "configFile": "x",\n  "roles": {}\n}' }]),
+    line({ type: 'user', message: { role: 'user', content: 'a plain user turn' } }),
+  ].join('\n');
+  const { calls } = readTrace(trace);
+  assert.match(calls.get('b1').resultText, /throw err/);
+  assert.match(calls.get('b2').resultText, /"configFile"/);
+  const grade = (g) => gradeDeterministic({ type: 'tool_used', tool: 'Bash', input_match: 'resolve-conventions\\.mjs', min: 1, max: 1, ...g }, { calls, answer: '', workspace: '.' });
+  assert.equal(grade({}).ok, false);
+  const once = grade({ result_match: '"configFile"\\s*:' });
+  assert.equal(once.ok, true);
+  assert.match(once.why, /called 1x with a matching result/);
+  assert.equal(grade({ result_match: 'no such text' }).ok, false);
+  assert.throws(() => checkGraders('c', [{ name: 'g', type: 'tool_used', tool: 'Bash', result_match: '(' }]), /grader g/);
+});
+
 test('readTrace keeps each call\'s message id; concurrent: false fails on two calls in one message', () => {
   const trace = [
     line({ type: 'assistant', parent_tool_use_id: null, message: { id: 'msg_1', model: 'm', content: [

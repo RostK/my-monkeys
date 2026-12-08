@@ -128,6 +128,10 @@ models cannot match, and the upgrade rehearsal procedure.
   so a duplicated trace entry cannot flip them.
 - "Only these skills" is a `max: 0` check on any Skill call whose `skill` is outside the allowed
   set (a negative lookahead in `input_match`).
+- `result_match` on a `tool_used` grader (runner only) counts only the calls whose result text
+  matches the pattern. Cases 10 and 11 use it for "resolves once": a call to
+  `resolve-conventions.mjs` counts when it printed the resolver's JSON, so a retry after a shell
+  error is not a second resolve. The harness ignores the key and counts every call.
 - `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
   were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
   implementer at a time".
