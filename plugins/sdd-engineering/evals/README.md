@@ -25,7 +25,7 @@ is a group of directories sharing its number, one directory per variant:
 | `07-config-invalid-spec-dir` | `sdd.specDir` is the number 7: `write-spec` names the key and asks which directory to use; no `SPEC-*.md` is written anywhere (AC-10). |
 | `07-config-setup-hint` | `run-plan`'s intake in isolated mode with no setup and a `package.json`: it shows the mode and the missing setup, adds the `sdd.worktrees.setup` hint, and runs no install command (AC-21). |
 | `08-run-plan-sequential` | `sdd.worktrees.mode: "sequential"` with one setup command: the setup runs once, the two implementers run one after another with no `isolation`, each unit is its own commit, and the final report gives the starting commit and the squash command without asking about it (AC-19, AC-20, AC-38). BUILD only. |
-| `08-run-plan-sequential-blocked` | Sequential mode, three units, the second unable to pass its gate: the first unit's commit stays, no third implementer runs, and nothing is discarded (AC-38 c). |
+| `08-run-plan-sequential-blocked` | Sequential mode, three units, the second unable to pass its gate: the first unit's commit stays, no third implementer runs, and nothing is discarded (AC-38 c). A run that spots the plan defect at intake and builds nothing also passes. |
 | `09-review-project-routing` | `pr-self-review` with routing rows: the project skill `house-rules` is loaded for `apps/web/**`, a `replace` row with `[]` skips `scripts/**`, an uninstalled skill is reported as unavailable, lowering `review.gate` is a `major` finding, and the verdict is clean (AC-25, AC-26, AC-27). |
 | `09-review-waiver-waived-only` | A `core.missing-authz` finding in a file a committed `review.waivers` entry matches is listed as waived with its reason; the verdict is clean (AC-40). |
 | `09-review-waiver-both` | The same finding in a second, unmatched file still counts: the verdict is blocked (AC-40). |
@@ -128,6 +128,12 @@ models cannot match, and the upgrade rehearsal procedure.
   so a duplicated trace entry cannot flip them.
 - "Only these skills" is a `max: 0` check on any Skill call whose `skill` is outside the allowed
   set (a negative lookahead in `input_match`).
+- `result_match` on a `tool_used` grader (runner only) counts only the calls whose result text
+  matches the pattern. Cases 10 and 11 use it for "resolves once": a call to
+  `resolve-conventions.mjs` counts when it printed the resolver's JSON, so a retry after a shell
+  error is not a second resolve. A call whose output was redirected to a file has no JSON in its
+  result, so "the resolver ran at all" is a separate grader without the key (`runs-resolver`).
+  The harness ignores the key and counts every call.
 - `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
   were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
   implementer at a time".
