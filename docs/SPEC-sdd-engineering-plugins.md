@@ -1,8 +1,9 @@
 # Spec: SDD Engineering plugin suite
 
 > **Superseded in part by [SPEC-05](../specs/repo/SPEC-05-2026-12-03-engineering-core-and-stack-packs.md)**
-> (2026-12-07). The dependency graph (§2), the agent → skill preload map (§3) and §4.2 describe
-> `engineering-paved-path` 2.x as the skill base. Since paved-path 3.0.0, `sdd-engineering` and
+> (2026-12-07). The dependency graph (§2), the agent → skill preload map (§3), §4.2 and the
+> `dependencies` lists in §4.1 and §4.4 describe `engineering-paved-path` 1.x–2.x as the skill base
+> (§4.2 opens with a note on the current state). Since paved-path 3.0.0, `sdd-engineering` and
 > `architecture-review` depend on `engineering-core`, agents preload only core skills and load
 > stack skills by role from convention packs, and paved-path is a deprecated bundle. The rest of
 > this document still holds.
@@ -212,6 +213,16 @@ end-of-run.** (Distinct from `engineering-insights`, which captures technical pi
 telemetry.)
 
 ### 4.2 `engineering-paved-path` (dependency)
+
+> **Current state (since 3.0.0, 2026-12-08).** `engineering-paved-path` is a deprecated bundle. It
+> ships no skills, hooks or scripts: only its manifest, README, CHANGELOG and `MIGRATION-3.0.md`.
+> It depends on `engineering-core` and the four convention packs (`typescript-pack`, `zod-pack`,
+> `react-next-pack`, `node-backend-pack`), each `^1.0.0`, so installing it installs those. Its 13
+> skills moved: `security`, `pr-self-review` and `engineering-insights` to `engineering-core`, the
+> stack skills to the packs. The old → new id table is in
+> [`MIGRATION-3.0.md`](../plugins/engineering-paved-path/MIGRATION-3.0.md). Nothing depends on
+> paved-path any more: `sdd-engineering` (§4.1) and `architecture-review` (§4.4) depend on
+> `engineering-core` `^1.0.0` instead. The text below is the original 1.x design, kept as history.
 
 Leaf plugin, no dependencies. Skills only, one directory each under `skills/`. Invoked by name
 or namespace, e.g. `engineering-paved-path:react-best-practices`. It also ships

@@ -8,8 +8,8 @@
  *
  * Rule groups (`--only` takes one or more of the group names, comma-separated):
  *
- *   zod       AC-12. Every file under a Zod skill directory (ZOD_DIRS below: the
- *             engineering-paved-path copy and, since SPEC-05, the zod-pack copy):
+ *   zod       AC-12. Every file under a Zod skill directory (ZOD_DIRS below: since
+ *             SPEC-05 release 2, the zod-pack skill alone):
  *             no line may match a Zod 3 pattern (ZOD3_PATTERNS below, copied from the
  *             spec) outside the region fenced by
  *               <!-- zod3-migration:start -->  ...  <!-- zod3-migration:end -->
@@ -59,10 +59,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const PAVED_SKILLS = "plugins/engineering-paved-path/skills/";
-const ZOD_DIR = `${PAVED_SKILLS}zod/`;
-/** Every directory that holds the Zod skill: the paved-path one and its copy in zod-pack. */
-const ZOD_DIRS = [ZOD_DIR, "plugins/zod-pack/skills/zod/"];
+const ZOD_DIR = "plugins/zod-pack/skills/zod/";
+/**
+ * Every directory that holds the Zod skill. Since engineering-paved-path 3.0.0 removed its
+ * skills, that is the zod-pack one alone; the list stays so a second copy can be added.
+ */
+const ZOD_DIRS = [ZOD_DIR];
 const zodDirOf = (file) => ZOD_DIRS.find((dir) => file.startsWith(dir)) ?? null;
 /** P-1: the one file per Zod directory that may carry the fenced AC-11 table. */
 const ZOD_MIGRATION_FILE = `${ZOD_DIR}references/migrating-from-zod-3.md`;
@@ -395,9 +397,8 @@ const formatHit = (h) => `${h.file}:${h.line}  ${h.rule}  ${h.message}`;
 const HELP = `Usage: node scripts/lint-skills.mjs [--only <group>[,<group>...]] [--help]
 
 Checks the skill content under plugins/ (SPEC-03). Groups:
-  zod       AC-12  no Zod 3 API under a Zod skill directory (engineering-paved-path and
-                   zod-pack) outside the fenced migration table (rules: zod3-pattern,
-                   zod3-fence)
+  zod       AC-12  no Zod 3 API under the Zod skill directory (zod-pack) outside the
+                   fenced migration table (rules: zod3-pattern, zod3-fence)
   refs      AC-15  every <plugin>:<name> reference in plugins/**/*.md resolves; "use X
                    skill" phrases in zod/SKILL.md name a real skill (rule: skill-ref)
   preamble  AC-25  every SKILL.md of paved-path, engineering-core and the packs has the

@@ -16,7 +16,7 @@ import {
 } from "./lint-skills.mjs";
 
 // Inline fixtures only — these tests never read the live plugins/ tree.
-const ZOD = "plugins/engineering-paved-path/skills/zod";
+const ZOD = "plugins/zod-pack/skills/zod";
 const RULE_FILE = `${ZOD}/references/schema-string-validations.md`;
 const START = "<!-- zod3-migration:start -->";
 const END = "<!-- zod3-migration:end -->";
@@ -67,8 +67,13 @@ describe("checkZod3 (AC-12)", () => {
     expect(formatHit(hits[0])).toMatch(new RegExp(`^${RULE_FILE}:3  zod3-pattern  `));
   });
 
-  it("checks the copy in zod-pack too, with its own migration file (SPEC-05)", () => {
-    expect(ZOD_DIRS).toEqual(["plugins/engineering-paved-path/skills/zod/", "plugins/zod-pack/skills/zod/"]);
+  it("no longer checks the removed engineering-paved-path copy (SPEC-05 release 2)", () => {
+    const oldRule = "plugins/engineering-paved-path/skills/zod/references/schema-string-validations.md";
+    expect(checkZod3(oldRule, lines("# T", "z.string().email()"))).toEqual([]);
+  });
+
+  it("checks the zod-pack skill, with its own migration file (SPEC-05)", () => {
+    expect(ZOD_DIRS).toEqual(["plugins/zod-pack/skills/zod/"]);
     const packRule = "plugins/zod-pack/skills/zod/references/schema-string-validations.md";
     const packMigration = "plugins/zod-pack/skills/zod/references/migrating-from-zod-3.md";
     expect(checkZod3(packRule, lines("# T", "z.string().email()")).map((h) => h.rule)).toEqual(["zod3-pattern"]);
@@ -300,8 +305,8 @@ describe("checkCrossPluginIds (SPEC-05 AC-30)", () => {
 
 describe("parseOnly / lintTree (--only)", () => {
   const tree = {
-    "plugins/engineering-paved-path/skills/zod/SKILL.md": lines("# Zod", "", "see `orval` skill"),
-    "plugins/engineering-paved-path/skills/zod/references/a.md": lines("# A", "A.merge(B)"),
+    "plugins/zod-pack/skills/zod/SKILL.md": lines("# Zod", "", "see `orval` skill"),
+    "plugins/zod-pack/skills/zod/references/a.md": lines("# A", "A.merge(B)"),
     "plugins/engineering-paved-path/skills/security/SKILL.md": lines("# Security", "", PREAMBLE),
     "plugins/sdd-engineering/README.md": "Uses engineering-paved-path:gone.",
     "plugins/sdd-engineering/evals/case.yaml": "skill: engineering-paved-path:gone",
@@ -320,10 +325,10 @@ describe("parseOnly / lintTree (--only)", () => {
   it("runs every group by default, sorted by file then line", () => {
     const hits = lintTree(paths, read);
     expect(hits.map((h) => `${h.file.split("/").slice(-2).join("/")}:${h.line} ${h.rule}`)).toEqual([
+      "sdd-engineering/README.md:1 skill-ref",
       "zod/SKILL.md:1 preamble",
       "zod/SKILL.md:3 skill-ref",
       "references/a.md:2 zod3-pattern",
-      "sdd-engineering/README.md:1 skill-ref",
     ]);
     expect(GROUPS).toEqual(["zod", "refs", "preamble", "ids"]);
   });
@@ -338,7 +343,7 @@ describe("parseOnly / lintTree (--only)", () => {
     lintTree(paths, (p) => (seen.push(p), tree[p]), { groups: ["preamble"] });
     expect(seen.sort()).toEqual([
       "plugins/engineering-paved-path/skills/security/SKILL.md",
-      "plugins/engineering-paved-path/skills/zod/SKILL.md",
+      "plugins/zod-pack/skills/zod/SKILL.md",
     ]);
   });
 
@@ -354,12 +359,17 @@ describe("parseOnly / lintTree (--only)", () => {
       "plugins/engineering-core/skills/roles/SKILL.md:5 cross-plugin-id",
       "plugins/zod-pack/README.md:1 cross-plugin-id",
     ]);
-    expect(seen.sort()).toEqual(["plugins/engineering-core/skills/roles/SKILL.md", "plugins/zod-pack/README.md"]);
+    expect(seen.sort()).toEqual([
+      "plugins/engineering-core/skills/roles/SKILL.md",
+      "plugins/zod-pack/README.md",
+      "plugins/zod-pack/skills/zod/SKILL.md",
+      "plugins/zod-pack/skills/zod/references/a.md",
+    ]);
   });
 
   it("is clean on a clean tree", () => {
     const clean = {
-      "plugins/engineering-paved-path/skills/zod/SKILL.md": lines("# Zod", "", PREAMBLE, "", "Load engineering-paved-path:zod."),
+      "plugins/zod-pack/skills/zod/SKILL.md": lines("# Zod", "", PREAMBLE, "", "Load zod-pack:zod."),
       [ZOD_MIGRATION_FILE]: lines("# Coming from Zod 3", START, "| `.merge(` | `.extend(` |", END),
     };
     expect(lintTree(Object.keys(clean), (p) => clean[p])).toEqual([]);

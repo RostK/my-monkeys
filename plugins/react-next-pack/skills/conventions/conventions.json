@@ -30,7 +30,7 @@
         "language"
       ],
       "bucket": "UI",
-      "why": "Frontend components and any other source file of a web/client package (also plain .ts/.js there). frontend-ui-architecture: file placement, feature boundaries, Server/Client split, business logic out of components, junk-drawer utils, cross-feature imports, secrets in a \"use client\" graph. react-best-practices: hooks rules, state, rendering, memoization, effects, data fetching. next-best-practices: App Router mechanics, RSC boundaries, async APIs, metadata, route handlers, image/font/bundling. The language role: type safety at the seams, any/unsafe casts, public types."
+      "why": "Frontend components and any other source file of a web/client package (also plain .ts/.js there). The `frontend-architecture` role: file placement, feature boundaries, Server/Client split, business logic out of components, junk-drawer utils, cross-feature imports, secrets in a \"use client\" graph. The `frontend-framework` role: hooks rules, state, rendering, memoization, effects, data fetching; App Router mechanics, RSC boundaries, async APIs, metadata, route handlers, image/font/bundling. The `language` role: type safety at the seams, any/unsafe casts, public types."
     },
     {
       "match": [
@@ -43,7 +43,7 @@
         "ui-testing"
       ],
       "bucket": "UI tests",
-      "why": "Test files under the UI: query priority, userEvent, async patterns, no implementation testing, mocking. The UI row above still applies to the code under test. An e2e suite is typically the deterministic, no-LLM browser suite."
+      "why": "Test files under the UI. The `ui-testing` role: query priority, userEvent, async patterns, no implementation testing, mocking. The UI row above still applies to the code under test. An e2e suite is typically the deterministic, no-LLM browser suite."
     }
   ],
   "critical": [
