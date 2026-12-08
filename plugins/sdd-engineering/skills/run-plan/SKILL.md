@@ -137,7 +137,10 @@ spend. The ratios between them hold.)*
    **role → skill-id map** (`roles`), `unfilledRoles`, and `files` (per file, the skills the
    effective routing assigns). Run it **even when `packs` is `[]` or no pack is found** (then with
    no `--pack`): the project's own `roles`, `review.routing` and `review.critical` still apply, and
-   the map still says which roles are unfilled. Agents never resolve again: every brief carries the
+   the map still says which roles are unfilled. **The resolver's JSON is the only source** of the
+   map and of every "no skill for role" line: never write either from the config file or from
+   your own reading of it, however obvious the answer looks (an empty `packs` list included). If
+   you have not run `resolve-conventions.mjs` in this run, you have no map to brief. Agents never resolve again: every brief carries the
    map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
    unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,

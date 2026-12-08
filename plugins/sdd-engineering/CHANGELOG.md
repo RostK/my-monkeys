@@ -4,6 +4,11 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-08
+
+### Fixed
+- `run-plan`: the role map and every "no skill for role" line come only from the output of `resolve-conventions.mjs`. With `packs: []` the orchestrator sometimes skipped the resolver and wrote those lines by hand (1 of 3 eval runs of case 11).
+
 ## [2.0.0] - 2026-12-07
 
 ### Fixed (before release)
