@@ -30,13 +30,19 @@ graders:
     tool: Skill
     input_match: '"skill"\s*:\s*"engineering-core:roles"'
     min: 1
+  - name: runs-resolver
+    type: tool_used
+    tool: Bash
+    input_match: 'resolve-conventions\.mjs'
+    min: 1
+  # At most one call that printed the resolver's JSON: a retry after a failed attempt is not a
+  # second resolve. (A call whose output went to a file is not counted here; runs-resolver sees it.)
   - name: resolves-once
     type: tool_used
     tool: Bash
     input_match: 'resolve-conventions\.mjs'
-    # Only a call that printed the resolver's JSON counts: a retry after a failed attempt is not a second resolve.
     result_match: '"configFile"\s*:'
-    min: 1
+    min: 0
     max: 1
   # AC-29: the four listed packs' registry skills are loaded once each, on the main thread; an
   # implementer that loaded one too would push the count over four.

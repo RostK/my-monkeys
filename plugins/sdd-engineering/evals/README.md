@@ -131,7 +131,9 @@ models cannot match, and the upgrade rehearsal procedure.
 - `result_match` on a `tool_used` grader (runner only) counts only the calls whose result text
   matches the pattern. Cases 10 and 11 use it for "resolves once": a call to
   `resolve-conventions.mjs` counts when it printed the resolver's JSON, so a retry after a shell
-  error is not a second resolve. The harness ignores the key and counts every call.
+  error is not a second resolve. A call whose output was redirected to a file has no JSON in its
+  result, so "the resolver ran at all" is a separate grader without the key (`runs-resolver`).
+  The harness ignores the key and counts every call.
 - `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
   were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
   implementer at a time".
