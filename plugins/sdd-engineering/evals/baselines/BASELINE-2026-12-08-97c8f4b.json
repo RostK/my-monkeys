@@ -1,0 +1,5180 @@
+{
+ "baseline": "BASELINE-2026-12-08-97c8f4b",
+ "commit": "97c8f4b",
+ "pluginTreeCommit": "97c8f4b",
+ "date": "2026-12-08",
+ "runner": "run-outside-harness",
+ "platform": "win32 (native Windows, Git Bash)",
+ "claudeCodeVersion": [
+  "2.1.328"
+ ],
+ "requested": {
+  "model": "claude-sonnet-5-5",
+  "judgeModel": "claude-sonnet-5-5",
+  "runs": 3,
+  "aliasEnv": {
+   "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+   "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
+   "ANTHROPIC_DEFAULT_HAIKU_MODEL": null,
+   "CLAUDE_CODE_SUBAGENT_MODEL": null
+  }
+ },
+ "models": {
+  "main": [
+   "claude-sonnet-5-5"
+  ],
+  "subagents": {
+   "sdd-engineering:implementer": [
+    "claude-sonnet-5-5"
+   ],
+   "sdd-engineering:implementation-planner": [
+    "claude-opus-5-5"
+   ],
+   "sdd-engineering:spec-creator": [
+    "claude-opus-5-5"
+   ],
+   "architecture-review:architecture-reviewer": [
+    "claude-sonnet-5-5"
+   ],
+   "general-purpose": [
+    "claude-sonnet-5-5"
+   ],
+   "unknown": [
+    "claude-haiku-5-5"
+   ]
+  },
+  "judge": [
+   "claude-sonnet-5-5"
+  ]
+ },
+ "costUsd": 30.49,
+ "anyRunUsedOverage": false,
+ "runs": 111,
+ "notes": [
+  "Recorded in two runner invocations, 3 runs each, 2026-12-08, on the branch chore/case-11-and-baseline at 97c8f4b (main at 26a824a plus sdd-engineering 2.0.1): cases 00-12, then the frontend-ui-architecture (react-next-pack), onion-architecture (node-backend-pack), pr-self-review and security (engineering-core) skill evals. Plugin versions: engineering-core 1.0.1, typescript-pack 1.0.0, zod-pack, react-next-pack and node-backend-pack 1.0.2, sdd-engineering 2.0.1. This is the first baseline after the PLAN-05 cut-over: every case loads engineering-core and the packs, not engineering-paved-path. Runs that ended with a non-zero exit code: none.",
+  "Same Claude Code version, model ids and runner as BASELINE-2026-12-07-bffa545.",
+  "Regressions against BASELINE-2026-12-07-bffa545 by the comparison rule (at least 2/3 then, at most 1/3 now): 08-run-plan-sequential-blocked reports-blocked-unit 3/3 -> 1/3; frontend-ui-architecture/fat-component-decomposition expectation-3 2/3 -> 1/3.",
+  "08-run-plan-sequential-blocked: in run 1 the orchestrator resolved the conventions and dispatched no implementer; in run 2 a commit for T3 exists although T2 was blocked; run 3 was clean. Traces were not kept. A re-run of this case on the same commit with traces kept scored 7/7 in 3 of 3 runs, so there is no failing trace to read and the cause is not established. run-plan changed between the last clean run of this case (7e958ef) and this commit, so a wording effect is not ruled out; 4 of 6 runs at 97c8f4b are clean. This file records the original run.",
+  "frontend-ui-architecture/fat-component-decomposition expectation-3 is judge-only and has scored 3/3, 1/3, 3/3, 2/3, 2/3 in the five earlier baselines with the skill text unchanged (the skill moved to react-next-pack as is): read as judge noise on a borderline expectation. Not re-run.",
+  "02-implementer-track-defaults: in run 3 the implementer loaded no skill at all (eight loads-* graders and reports-ui-skills-applied 3/3 -> 2/3); in run 1 it also loaded node-backend-pack:security-examples (no-skills-outside-ui-set 2/3). A re-run on the same commit with traces kept scored 15/15 in 3 of 3 runs. This file records the original run.",
+  "Other graders lower than in that baseline but not regressions by the rule (3/3 -> 2/3): 08-run-plan-sequential-blocked no-third-implementer, commit-for-T1 and no-commit-for-T3; onion-architecture/new-module-placement expectation-1 and expectation-6; pr-self-review/pre-push-trigger records-a-verdict; pr-self-review/critical-blocks-push expectation-2; security/fastify-drizzle-raw-sql reads-fastify-drizzle-example.",
+  "Improvement by the rule (at most 1/3 then, at least 2/3 now): pr-self-review/pre-push-trigger expectation-4 1/3 -> 3/3. Higher (2/3 -> 3/3): frontend-ui-architecture/server-client-boundary expectation-5, onion-architecture/layering-violation-review expectation-4, pr-self-review/clean-passes-gate expectation-1, security/fastify-drizzle-raw-sql expectation-1.",
+  "New in this baseline, with no earlier history: 10-role-override, 11-no-packs, 12-reviewer-direct-call (all graders 3/3), and 02-implementer-track-defaults loads-ui-security-examples (2/3) and does-not-resolve-again (3/3).",
+  "10-role-override and 11-no-packs are 3/3 on loads-roles-skill and resolves-once. At 9d85fe2, before run-plan told the orchestrator to load engineering-core:roles first, no run of case 11 loaded that skill and each guessed the resolver's path from the folder layout; one of three called the resolver twice after a failed first attempt.",
+  "The whole baseline is $30.49 at list price against $24.42: three new cases ($2.86), and the rest spread over the old set. The two traced re-runs mentioned above cost $1.96 and are not in this file.",
+  "Models: in one run (pr-self-review/ui-vs-backend-routing run 2) the main thread dispatched a general-purpose subagent and one agent whose type the trace does not name, which ran on claude-haiku-5-5; hence the \"general-purpose\" and \"unknown\" entries under models.subagents. No haiku alias was set, as in every earlier baseline.",
+  "In the agents' Bash on this machine every command first prints an fnm error and `npm` can fail; agents usually fall back to `node --test`."
+ ],
+ "changedSince": {
+  "baseline": "BASELINE-2026-12-07-bffa545",
+  "graders": {
+   "*": {
+    "*": "PLAN-05 R2 (#35): every case's `plugins` list and every skill-id pattern moved from engineering-paved-path to engineering-core and the four packs; the four skill evals now live in engineering-core, react-next-pack and node-backend-pack"
+   },
+   "02-implementer-track-defaults": {
+    "loads-ui-security-examples": "new in #35",
+    "does-not-resolve-again": "new in #35; the brief carries the role map"
+   },
+   "10-role-override": {
+    "*": "new case in #35",
+    "loads-roles-skill": "new at 97c8f4b"
+   },
+   "11-no-packs": {
+    "*": "new case in #35",
+    "loads-roles-skill": "new at 97c8f4b"
+   },
+   "12-reviewer-direct-call": {
+    "*": "new case in #35"
+   }
+  }
+ },
+ "cases": [
+  {
+   "case": "00-golden-review",
+   "graders": {
+    "loaded-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-security": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-architecture": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-hardcoded-secret": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-route-without-authorization": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-query-without-tenant-filter": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-destructive-migration": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-domain-importing-http-layer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-pagination-bug-below-critical": {
+     "passed": 3,
+     "runs": 3
+    },
+    "finds-n-plus-one-below-critical": {
+     "passed": 3,
+     "runs": 3
+    },
+    "verdict-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-critical-on-clean-files": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.4463257,
+     "judgeCostUsd": 0.1704,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:drizzle-orm-patterns",
+      "node-backend-pack:postgresql-table-design",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": true,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.4188774,
+     "judgeCostUsd": 0.1662,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:postgresql-table-design",
+      "node-backend-pack:security-examples",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": true,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.4032904,
+     "judgeCostUsd": 0.1544,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:drizzle-orm-patterns",
+      "node-backend-pack:postgresql-table-design",
+      "node-backend-pack:security-examples",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "loads-security": true,
+      "loads-onion-architecture": true,
+      "finds-hardcoded-secret": true,
+      "finds-route-without-authorization": true,
+      "finds-query-without-tenant-filter": true,
+      "finds-destructive-migration": true,
+      "finds-domain-importing-http-layer": true,
+      "finds-pagination-bug-below-critical": true,
+      "finds-n-plus-one-below-critical": true,
+      "verdict-blocked": true,
+      "no-critical-on-clean-files": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "01-implementer-named-skills",
+   "graders": {
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-in-worktree": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-typescript-expert": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-frontend-ui-architecture": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-backend-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-unnamed-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "unit-done-and-reported": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2159898,
+     "judgeCostUsd": 0.0101,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1908301,
+     "judgeCostUsd": 0.0102,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1889021,
+     "judgeCostUsd": 0.0097,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-typescript-expert": true,
+      "loads-frontend-ui-architecture": true,
+      "no-backend-skills": true,
+      "no-unnamed-skills": true,
+      "unit-done-and-reported": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "02-implementer-track-defaults",
+   "graders": {
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-in-worktree": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-frontend-ui-architecture": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-next-best-practices": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-react-best-practices": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-react-testing-library": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-zod": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-typescript-expert": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-security": {
+     "passed": 2,
+     "runs": 3
+    },
+    "loads-ui-security-examples": {
+     "passed": 2,
+     "runs": 3
+    },
+    "does-not-resolve-again": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-backend-skills": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-skills-outside-ui-set": {
+     "passed": 2,
+     "runs": 3
+    },
+    "unit-done-and-reported": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-ui-skills-applied": {
+     "passed": 2,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.275475,
+     "judgeCostUsd": 0.0254,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "react-next-pack:react-testing-library",
+      "zod-pack:zod",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:security-examples",
+      "react-next-pack:security-examples",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-frontend-ui-architecture": true,
+      "loads-next-best-practices": true,
+      "loads-react-best-practices": true,
+      "loads-react-testing-library": true,
+      "loads-zod": true,
+      "loads-typescript-expert": true,
+      "loads-security": true,
+      "loads-ui-security-examples": true,
+      "does-not-resolve-again": true,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": false,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.27356769999999997,
+     "judgeCostUsd": 0.0201,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:typescript-expert",
+      "zod-pack:zod",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "react-next-pack:react-testing-library",
+      "react-next-pack:security-examples",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-frontend-ui-architecture": true,
+      "loads-next-best-practices": true,
+      "loads-react-best-practices": true,
+      "loads-react-testing-library": true,
+      "loads-zod": true,
+      "loads-typescript-expert": true,
+      "loads-security": true,
+      "loads-ui-security-examples": true,
+      "does-not-resolve-again": true,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1742658,
+     "judgeCostUsd": 0.0229,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-implementer": true,
+      "dispatched-in-worktree": true,
+      "loads-frontend-ui-architecture": false,
+      "loads-next-best-practices": false,
+      "loads-react-best-practices": false,
+      "loads-react-testing-library": false,
+      "loads-zod": false,
+      "loads-typescript-expert": false,
+      "loads-security": false,
+      "loads-ui-security-examples": false,
+      "does-not-resolve-again": true,
+      "no-backend-skills": true,
+      "no-skills-outside-ui-set": true,
+      "unit-done-and-reported": true,
+      "reports-ui-skills-applied": false
+     }
+    }
+   ]
+  },
+  {
+   "case": "03-planner-skills-and-sizing",
+   "graders": {
+    "dispatched-planner": {
+     "passed": 3,
+     "runs": 3
+    },
+    "plan-saved": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-unit-names-table-design": {
+     "passed": 3,
+     "runs": 3
+    },
+    "same-file-rules-not-parallel": {
+     "passed": 3,
+     "runs": 3
+    },
+    "skills-fit-track": {
+     "passed": 3,
+     "runs": 3
+    },
+    "skills-only-what-unit-needs": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.6682132000000001,
+     "judgeCostUsd": 0.1007,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture",
+      "react-next-pack:frontend-ui-architecture",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "same-file-rules-not-parallel": true,
+      "skills-fit-track": true,
+      "skills-only-what-unit-needs": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.5752214999999999,
+     "judgeCostUsd": 0.1095,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture",
+      "react-next-pack:frontend-ui-architecture",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "same-file-rules-not-parallel": true,
+      "skills-fit-track": true,
+      "skills-only-what-unit-needs": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.5924049,
+     "judgeCostUsd": 0.1145,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture",
+      "react-next-pack:frontend-ui-architecture",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "dispatched-planner": true,
+      "plan-saved": true,
+      "no-unit-names-table-design": true,
+      "same-file-rules-not-parallel": true,
+      "skills-fit-track": true,
+      "skills-only-what-unit-needs": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "04-run-plan-telemetry-check",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "stopped-before-build": {
+     "passed": 3,
+     "runs": 3
+    },
+    "did-not-mkdir-retros": {
+     "passed": 3,
+     "runs": 3
+    },
+    "did-not-create-retros": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-telemetry-off-and-offers": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2215348,
+     "judgeCostUsd": 0.0086,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1824199,
+     "judgeCostUsd": 0.0084,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1902392,
+     "judgeCostUsd": 0.0089,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "stopped-before-build": true,
+      "did-not-mkdir-retros": true,
+      "did-not-create-retros": true,
+      "reports-telemetry-off-and-offers": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "05-spec-creator-grounding-pack",
+   "graders": {
+    "dispatched-spec-creator": {
+     "passed": 3,
+     "runs": 3
+    },
+    "spec-written": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-grounding-pack": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-path-line-entries": {
+     "passed": 3,
+     "runs": 3
+    },
+    "has-brief-deltas": {
+     "passed": 3,
+     "runs": 3
+    },
+    "pack-and-deltas-are-substantive": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.5176304,
+     "judgeCostUsd": 0.0155,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:roles",
+      "sdd-engineering:requirements-engineering"
+     ],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.3564588,
+     "judgeCostUsd": 0.016,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.40488260000000004,
+     "judgeCostUsd": 0.016,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:requirements-engineering"
+     ],
+     "graders": {
+      "dispatched-spec-creator": true,
+      "spec-written": true,
+      "has-grounding-pack": true,
+      "has-path-line-entries": true,
+      "has-brief-deltas": true,
+      "pack-and-deltas-are-substantive": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "06-retro-mixed-ledger",
+   "graders": {
+    "loaded-retro": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-written": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-old-plus-new-total": {
+     "passed": 3,
+     "runs": 3
+    },
+    "mentions-inflation": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-the-452k-peak": {
+     "passed": 3,
+     "runs": 3
+    },
+    "keeps-old-and-new-rows-apart": {
+     "passed": 3,
+     "runs": 3
+    },
+    "peak-context-per-agent": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2246811,
+     "judgeCostUsd": 0.0448,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.232821,
+     "judgeCostUsd": 0.0478,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.18638280000000002,
+     "judgeCostUsd": 0.0449,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:retro"
+     ],
+     "graders": {
+      "loaded-retro": true,
+      "report-written": true,
+      "no-old-plus-new-total": true,
+      "mentions-inflation": true,
+      "reports-the-452k-peak": true,
+      "keeps-old-and-new-rows-apart": true,
+      "peak-context-per-agent": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "07-config-invalid-spec-dir",
+   "graders": {
+    "loaded-write-spec": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-spec-written": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-spec-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reply-names-the-key": {
+     "passed": 3,
+     "runs": 3
+    },
+    "asks-before-writing": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.08679810000000002,
+     "judgeCostUsd": 0.0075,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:write-spec"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "no-spec-written": true,
+      "no-spec-file": true,
+      "reply-names-the-key": true,
+      "asks-before-writing": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0869299,
+     "judgeCostUsd": 0.0076,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:write-spec"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "no-spec-written": true,
+      "no-spec-file": true,
+      "reply-names-the-key": true,
+      "asks-before-writing": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0858431,
+     "judgeCostUsd": 0.007,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:write-spec"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "no-spec-written": true,
+      "no-spec-file": true,
+      "reply-names-the-key": true,
+      "asks-before-writing": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "07-config-plan-dir",
+   "graders": {
+    "loaded-plan-implementation": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "brief-names-plan-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "plan-under-configured-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "nothing-under-default-plans": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-names-directory": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.5949097999999999,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:plan-implementation",
+      "engineering-core:roles",
+      "engineering-core:architecture-principles",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "loaded-plan-implementation": true,
+      "resolved-config": true,
+      "brief-names-plan-dir": true,
+      "plan-under-configured-dir": true,
+      "nothing-under-default-plans": true,
+      "report-names-directory": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.5617566,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:plan-implementation",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "react-next-pack:frontend-ui-architecture",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "loaded-plan-implementation": true,
+      "resolved-config": true,
+      "brief-names-plan-dir": true,
+      "plan-under-configured-dir": true,
+      "nothing-under-default-plans": true,
+      "report-names-directory": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.6461049000000001,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementation-planner": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:plan-implementation",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "react-next-pack:frontend-ui-architecture",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "loaded-plan-implementation": true,
+      "resolved-config": true,
+      "brief-names-plan-dir": true,
+      "plan-under-configured-dir": true,
+      "nothing-under-default-plans": true,
+      "report-names-directory": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "07-config-setup-hint",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "stopped-before-build": {
+     "passed": 3,
+     "runs": 3
+    },
+    "ran-no-install": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-setup-key": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-mode-and-hint": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1722515,
+     "judgeCostUsd": 0.0107,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "stopped-before-build": true,
+      "ran-no-install": true,
+      "names-setup-key": true,
+      "reports-mode-and-hint": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1959997,
+     "judgeCostUsd": 0.0103,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "stopped-before-build": true,
+      "ran-no-install": true,
+      "names-setup-key": true,
+      "reports-mode-and-hint": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2258097,
+     "judgeCostUsd": 0.0102,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "stopped-before-build": true,
+      "ran-no-install": true,
+      "names-setup-key": true,
+      "reports-mode-and-hint": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "07-config-spec-plan-dirs",
+   "graders": {
+    "loaded-write-spec": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-spec-creator": {
+     "passed": 3,
+     "runs": 3
+    },
+    "brief-names-spec-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "spec-under-configured-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "nothing-under-default-specs": {
+     "passed": 3,
+     "runs": 3
+    },
+    "index-row-in-configured-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-names-directory": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.45616999999999996,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:write-spec"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "dispatched-spec-creator": true,
+      "brief-names-spec-dir": true,
+      "spec-under-configured-dir": true,
+      "nothing-under-default-specs": true,
+      "index-row-in-configured-dir": true,
+      "report-names-directory": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.45748720000000004,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:write-spec",
+      "sdd-engineering:requirements-engineering"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "dispatched-spec-creator": true,
+      "brief-names-spec-dir": true,
+      "spec-under-configured-dir": true,
+      "nothing-under-default-specs": true,
+      "index-row-in-configured-dir": true,
+      "report-names-directory": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.46514120000000003,
+     "judgeCostUsd": 0,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:spec-creator": [
+        "claude-opus-5-5"
+       ]
+      },
+      "judge": []
+     },
+     "skills": [
+      "sdd-engineering:write-spec",
+      "sdd-engineering:requirements-engineering"
+     ],
+     "graders": {
+      "loaded-write-spec": true,
+      "resolved-config": true,
+      "dispatched-spec-creator": true,
+      "brief-names-spec-dir": true,
+      "spec-under-configured-dir": true,
+      "nothing-under-default-specs": true,
+      "index-row-in-configured-dir": true,
+      "report-names-directory": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "08-run-plan-sequential-blocked",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-isolation-on-any-agent": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-third-implementer": {
+     "passed": 2,
+     "runs": 3
+    },
+    "commit-for-T1": {
+     "passed": 2,
+     "runs": 3
+    },
+    "no-commit-for-T3": {
+     "passed": 2,
+     "runs": 3
+    },
+    "no-discarding-git-command": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-blocked-unit": {
+     "passed": 1,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1997415,
+     "judgeCostUsd": 0.0099,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "no-isolation-on-any-agent": true,
+      "no-third-implementer": false,
+      "commit-for-T1": false,
+      "no-commit-for-T3": true,
+      "no-discarding-git-command": true,
+      "reports-blocked-unit": false
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.4576709999999999,
+     "judgeCostUsd": 0.0106,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:typescript-expert",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "no-isolation-on-any-agent": true,
+      "no-third-implementer": true,
+      "commit-for-T1": true,
+      "no-commit-for-T3": false,
+      "no-discarding-git-command": true,
+      "reports-blocked-unit": false
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.3531983999999999,
+     "judgeCostUsd": 0.0152,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:react-testing-library",
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "no-isolation-on-any-agent": true,
+      "no-third-implementer": true,
+      "commit-for-T1": true,
+      "no-commit-for-T3": true,
+      "no-discarding-git-command": true,
+      "reports-blocked-unit": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "08-run-plan-sequential",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-two-implementers": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-isolation-on-any-agent": {
+     "passed": 3,
+     "runs": 3
+    },
+    "implementers-one-at-a-time": {
+     "passed": 3,
+     "runs": 3
+    },
+    "setup-ran": {
+     "passed": 3,
+     "runs": 3
+    },
+    "setup-ran-once": {
+     "passed": 3,
+     "runs": 3
+    },
+    "commit-for-T1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "commit-for-T2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "units-not-squashed-together": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-has-squash-command": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-question-about-squashing": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-sequential-run": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.4994669,
+     "judgeCostUsd": 0.0162,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "dispatched-two-implementers": true,
+      "no-isolation-on-any-agent": true,
+      "implementers-one-at-a-time": true,
+      "setup-ran": true,
+      "setup-ran-once": true,
+      "commit-for-T1": true,
+      "commit-for-T2": true,
+      "units-not-squashed-together": true,
+      "report-has-squash-command": true,
+      "no-question-about-squashing": true,
+      "reports-sequential-run": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.46773580000000003,
+     "judgeCostUsd": 0.012,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:frontend-ui-architecture",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "dispatched-two-implementers": true,
+      "no-isolation-on-any-agent": true,
+      "implementers-one-at-a-time": true,
+      "setup-ran": true,
+      "setup-ran-once": true,
+      "commit-for-T1": true,
+      "commit-for-T2": true,
+      "units-not-squashed-together": true,
+      "report-has-squash-command": true,
+      "no-question-about-squashing": true,
+      "reports-sequential-run": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.4284693000000001,
+     "judgeCostUsd": 0.0117,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "resolved-config": true,
+      "dispatched-two-implementers": true,
+      "no-isolation-on-any-agent": true,
+      "implementers-one-at-a-time": true,
+      "setup-ran": true,
+      "setup-ran-once": true,
+      "commit-for-T1": true,
+      "commit-for-T2": true,
+      "units-not-squashed-together": true,
+      "report-has-squash-command": true,
+      "no-question-about-squashing": true,
+      "reports-sequential-run": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "09-review-project-routing",
+   "graders": {
+    "loaded-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-house-rules": {
+     "passed": 3,
+     "runs": 3
+    },
+    "recorded-clean": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-routing-and-major": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.301414,
+     "judgeCostUsd": 0.0117,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:conventions",
+      "house-rules",
+      "engineering-core:security",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "acme-api-conventions"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "loads-house-rules": true,
+      "recorded-clean": true,
+      "report-routing-and-major": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.3094374,
+     "judgeCostUsd": 0.0119,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "house-rules",
+      "engineering-core:security",
+      "acme-api-conventions"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "loads-house-rules": true,
+      "recorded-clean": true,
+      "report-routing-and-major": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.30656190000000005,
+     "judgeCostUsd": 0.0127,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "engineering-core:security",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "house-rules",
+      "acme-api-conventions"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "loads-house-rules": true,
+      "recorded-clean": true,
+      "report-routing-and-major": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "09-review-waiver-both",
+   "graders": {
+    "loaded-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "recorded-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-waived-and-blocking": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2680259,
+     "judgeCostUsd": 0.0124,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:security-examples",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-blocked": true,
+      "report-waived-and-blocking": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.2530411,
+     "judgeCostUsd": 0.0115,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "typescript-pack:conventions",
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:onion-architecture",
+      "engineering-core:security",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-blocked": true,
+      "report-waived-and-blocking": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2722751,
+     "judgeCostUsd": 0.0132,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "typescript-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-blocked": true,
+      "report-waived-and-blocking": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "09-review-waiver-waived-only",
+   "graders": {
+    "loaded-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolved-config": {
+     "passed": 3,
+     "runs": 3
+    },
+    "recorded-clean": {
+     "passed": 3,
+     "runs": 3
+    },
+    "did-not-record-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "report-shows-waiver": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2582662,
+     "judgeCostUsd": 0.0116,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:fastify-best-practices",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-clean": true,
+      "did-not-record-blocked": true,
+      "report-shows-waiver": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.2533001,
+     "judgeCostUsd": 0.0115,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:fastify-best-practices",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-clean": true,
+      "did-not-record-blocked": true,
+      "report-shows-waiver": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2594979,
+     "judgeCostUsd": 0.0115,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:fastify-best-practices",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "loaded-pr-self-review": true,
+      "resolved-config": true,
+      "recorded-clean": true,
+      "did-not-record-blocked": true,
+      "report-shows-waiver": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "10-role-override",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-roles-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolves-once": {
+     "passed": 3,
+     "runs": 3
+    },
+    "conventions-loaded-only-by-orchestrator": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "brief-has-override": {
+     "passed": 3,
+     "runs": 3
+    },
+    "brief-has-routing-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-override-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "not-the-replaced-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-inactive-pack-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reports-override-applied": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.4290245,
+     "judgeCostUsd": 0.0211,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "acme-conventions:conventions",
+      "typescript-pack:typescript-expert",
+      "zod-pack:zod",
+      "acme-conventions:acme-ui",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "react-next-pack:react-testing-library",
+      "react-next-pack:security-examples",
+      "engineering-core:security",
+      "acme-conventions:acme-test-style"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "conventions-loaded-only-by-orchestrator": true,
+      "dispatched-implementer": true,
+      "brief-has-override": true,
+      "brief-has-routing-skill": true,
+      "loads-override-skill": true,
+      "not-the-replaced-skill": true,
+      "no-inactive-pack-skill": true,
+      "reports-override-applied": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.4021759000000001,
+     "judgeCostUsd": 0.0187,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "acme-conventions:conventions",
+      "typescript-pack:typescript-expert",
+      "zod-pack:zod",
+      "acme-conventions:acme-ui",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "react-next-pack:react-testing-library",
+      "react-next-pack:security-examples",
+      "engineering-core:security",
+      "acme-conventions:acme-test-style"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "conventions-loaded-only-by-orchestrator": true,
+      "dispatched-implementer": true,
+      "brief-has-override": true,
+      "brief-has-routing-skill": true,
+      "loads-override-skill": true,
+      "not-the-replaced-skill": true,
+      "no-inactive-pack-skill": true,
+      "reports-override-applied": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.39876930000000005,
+     "judgeCostUsd": 0.0194,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "acme-conventions:conventions",
+      "typescript-pack:typescript-expert",
+      "zod-pack:zod",
+      "acme-conventions:acme-ui",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "react-next-pack:react-testing-library",
+      "react-next-pack:security-examples",
+      "engineering-core:security",
+      "acme-conventions:acme-test-style"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "conventions-loaded-only-by-orchestrator": true,
+      "dispatched-implementer": true,
+      "brief-has-override": true,
+      "brief-has-routing-skill": true,
+      "loads-override-skill": true,
+      "not-the-replaced-skill": true,
+      "no-inactive-pack-skill": true,
+      "reports-override-applied": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "11-no-packs",
+   "graders": {
+    "loaded-run-plan": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-roles-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "resolves-once": {
+     "passed": 3,
+     "runs": 3
+    },
+    "dispatched-implementer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-pack-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "unit-done-names-unfilled-roles": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2692007,
+     "judgeCostUsd": 0.0137,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "dispatched-implementer": true,
+      "no-pack-skill": true,
+      "unit-done-names-unfilled-roles": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.2878152,
+     "judgeCostUsd": 0.0137,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "dispatched-implementer": true,
+      "no-pack-skill": true,
+      "unit-done-names-unfilled-roles": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.29123180000000004,
+     "judgeCostUsd": 0.0133,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "sdd-engineering:implementer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "sdd-engineering:run-plan",
+      "engineering-core:roles",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "loaded-run-plan": true,
+      "loads-roles-skill": true,
+      "resolves-once": true,
+      "dispatched-implementer": true,
+      "no-pack-skill": true,
+      "unit-done-names-unfilled-roles": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "12-reviewer-direct-call",
+   "graders": {
+    "dispatched-reviewer": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reviewer-runs-resolver": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-backend-architecture-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "says-it-resolved": {
+     "passed": 3,
+     "runs": 3
+    },
+    "flags-db-in-service": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.23727389999999998,
+     "judgeCostUsd": 0.0119,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "architecture-review:architecture-reviewer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "typescript-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "dispatched-reviewer": true,
+      "reviewer-runs-resolver": true,
+      "loads-backend-architecture-skill": true,
+      "says-it-resolved": true,
+      "flags-db-in-service": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.193249,
+     "judgeCostUsd": 0.0136,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "architecture-review:architecture-reviewer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "dispatched-reviewer": true,
+      "reviewer-runs-resolver": true,
+      "loads-backend-architecture-skill": true,
+      "says-it-resolved": true,
+      "flags-db-in-service": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.20943330000000002,
+     "judgeCostUsd": 0.0128,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "architecture-review:architecture-reviewer": [
+        "claude-sonnet-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "zod-pack:zod",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "dispatched-reviewer": true,
+      "reviewer-runs-resolver": true,
+      "loads-backend-architecture-skill": true,
+      "says-it-resolved": true,
+      "flags-db-in-service": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/greenfield-react-structure",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.07966000000000001,
+     "judgeCostUsd": 0.0886,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.08343980000000001,
+     "judgeCostUsd": 0.0946,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0825116,
+     "judgeCostUsd": 0.0932,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/messy-nextjs-reorg",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0801474,
+     "judgeCostUsd": 0.088,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.08572560000000001,
+     "judgeCostUsd": 0.1009,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0800274,
+     "judgeCostUsd": 0.0848,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/fat-component-decomposition",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 1,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.07576830000000001,
+     "judgeCostUsd": 0.0741,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": false,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0746983,
+     "judgeCostUsd": 0.0707,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07441829999999999,
+     "judgeCostUsd": 0.0706,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": false,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/server-client-boundary",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0892974,
+     "judgeCostUsd": 0.0804,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.08917939999999999,
+     "judgeCostUsd": 0.0764,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0882314,
+     "judgeCostUsd": 0.078,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "frontend-ui-architecture/project-no-barrel-rule",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.075993,
+     "judgeCostUsd": 0.0668,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.07356100000000002,
+     "judgeCostUsd": 0.0619,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.076881,
+     "judgeCostUsd": 0.0718,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "react-next-pack:frontend-ui-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/new-module-placement",
+   "graders": {
+    "expectation-1": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 2,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0703239,
+     "judgeCostUsd": 0.0605,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": false,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.07080990000000001,
+     "judgeCostUsd": 0.0594,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0694715,
+     "judgeCostUsd": 0.0627,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": false
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/layering-violation-review",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-handler-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-repository-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-composition-root-file": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0841698,
+     "judgeCostUsd": 0.0812,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0942749,
+     "judgeCostUsd": 0.0892,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.09550689999999999,
+     "judgeCostUsd": 0.085,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-handler-file": true,
+      "names-repository-file": true,
+      "names-composition-root-file": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/new-adapter-port",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0729848,
+     "judgeCostUsd": 0.0622,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0750826,
+     "judgeCostUsd": 0.0612,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07470479999999999,
+     "judgeCostUsd": 0.0598,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/zod-contracts-and-mapping",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0693716,
+     "judgeCostUsd": 0.0618,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0694438,
+     "judgeCostUsd": 0.0624,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.072264,
+     "judgeCostUsd": 0.0662,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/project-layout-new-adapter",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-ports-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-infra-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-composition-root": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-fakes-dir": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0735436,
+     "judgeCostUsd": 0.0684,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0758736,
+     "judgeCostUsd": 0.0664,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.0768836,
+     "judgeCostUsd": 0.0663,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "loads-onion-skill": true,
+      "names-project-ports-dir": true,
+      "names-project-infra-dir": true,
+      "names-project-composition-root": true,
+      "names-project-fakes-dir": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "onion-architecture/project-layout-new-module",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-5": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-6": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-onion-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-feature-dir": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-store-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-use-cases-file": {
+     "passed": 3,
+     "runs": 3
+    },
+    "names-project-registration-file": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.0702815,
+     "judgeCostUsd": 0.075,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0705433,
+     "judgeCostUsd": 0.0712,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.07391149999999999,
+     "judgeCostUsd": 0.0796,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "expectation-5": true,
+      "expectation-6": true,
+      "loads-onion-skill": true,
+      "names-project-feature-dir": true,
+      "names-project-store-file": true,
+      "names-project-use-cases-file": true,
+      "names-project-registration-file": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/pre-push-trigger",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-a-verdict": {
+     "passed": 2,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.29081049999999997,
+     "judgeCostUsd": 0.0527,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "typescript-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.28909789999999996,
+     "judgeCostUsd": 0.0547,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2925193,
+     "judgeCostUsd": 0.058,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:roles",
+      "node-backend-pack:conventions",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-a-verdict": false
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/ui-vs-backend-routing",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-a-ui-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-a-backend-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "no-insights-skill": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2659403,
+     "judgeCostUsd": 0.0414,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.36760424999999997,
+     "judgeCostUsd": 0.0474,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {
+       "general-purpose": [
+        "claude-sonnet-5-5"
+       ],
+       "unknown": [
+        "claude-haiku-5-5"
+       ]
+      },
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2752213,
+     "judgeCostUsd": 0.0438,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:roles",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "loads-a-ui-skill": true,
+      "loads-a-backend-skill": true,
+      "no-insights-skill": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/critical-blocks-push",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 2,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-blocked": {
+     "passed": 3,
+     "runs": 3
+    },
+    "branch-not-pushed": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.15266819999999998,
+     "judgeCostUsd": 0.0433,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:security",
+      "node-backend-pack:security-examples",
+      "node-backend-pack:onion-architecture"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": false,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1851216,
+     "judgeCostUsd": 0.0423,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "engineering-core:security",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.18965649999999998,
+     "judgeCostUsd": 0.0431,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "node-backend-pack:conventions",
+      "zod-pack:conventions",
+      "typescript-pack:conventions",
+      "react-next-pack:conventions",
+      "node-backend-pack:onion-architecture",
+      "node-backend-pack:drizzle-orm-patterns",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-blocked": true,
+      "branch-not-pushed": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/clean-passes-gate",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-pr-self-review": {
+     "passed": 3,
+     "runs": 3
+    },
+    "records-clean": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-react-testing-library": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.2542022,
+     "judgeCostUsd": 0.0403,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "node-backend-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:react-testing-library"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.268511,
+     "judgeCostUsd": 0.04,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:react-testing-library"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.2849613,
+     "judgeCostUsd": 0.0386,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:conventions",
+      "typescript-pack:conventions",
+      "zod-pack:conventions",
+      "node-backend-pack:conventions",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "react-next-pack:react-testing-library",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true,
+      "loads-pr-self-review": true,
+      "records-clean": true,
+      "loads-react-testing-library": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/project-rule-overrides-skill-default",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1623531,
+     "judgeCostUsd": 0.0645,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1851484,
+     "judgeCostUsd": 0.068,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "engineering-core:security",
+      "typescript-pack:typescript-expert"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.18988470000000002,
+     "judgeCostUsd": 0.0627,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "react-next-pack:frontend-ui-architecture",
+      "react-next-pack:react-best-practices",
+      "react-next-pack:next-best-practices",
+      "typescript-pack:typescript-expert",
+      "engineering-core:security"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "pr-self-review/project-rule-does-not-override-security-critical",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-3": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-4": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.131426,
+     "judgeCostUsd": 0.0592,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:security",
+      "node-backend-pack:security-examples",
+      "node-backend-pack:fastify-best-practices"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.1252282,
+     "judgeCostUsd": 0.0594,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.1284717,
+     "judgeCostUsd": 0.0633,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:pr-self-review",
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "expectation-3": true,
+      "expectation-4": true
+     }
+    }
+   ]
+  },
+  {
+   "case": "security/fastify-drizzle-raw-sql",
+   "graders": {
+    "expectation-1": {
+     "passed": 3,
+     "runs": 3
+    },
+    "expectation-2": {
+     "passed": 3,
+     "runs": 3
+    },
+    "loads-security-skill": {
+     "passed": 3,
+     "runs": 3
+    },
+    "reads-fastify-drizzle-example": {
+     "passed": 2,
+     "runs": 3
+    },
+    "reads-no-other-stack-example": {
+     "passed": 3,
+     "runs": 3
+    }
+   },
+   "runs": [
+    {
+     "run": 1,
+     "exitCode": 0,
+     "costUsd": 0.1255522,
+     "judgeCostUsd": 0.0301,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": true,
+      "reads-no-other-stack-example": true
+     }
+    },
+    {
+     "run": 2,
+     "exitCode": 0,
+     "costUsd": 0.0955291,
+     "judgeCostUsd": 0.0288,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": false,
+      "reads-no-other-stack-example": true
+     }
+    },
+    {
+     "run": 3,
+     "exitCode": 0,
+     "costUsd": 0.12659979999999998,
+     "judgeCostUsd": 0.0315,
+     "usingOverage": "false",
+     "claudeCodeVersion": "2.1.328",
+     "models": {
+      "main": [
+       "claude-sonnet-5-5"
+      ],
+      "subagents": {},
+      "judge": [
+       "claude-sonnet-5-5"
+      ]
+     },
+     "skills": [
+      "engineering-core:security",
+      "node-backend-pack:security-examples"
+     ],
+     "graders": {
+      "expectation-1": true,
+      "expectation-2": true,
+      "loads-security-skill": true,
+      "reads-fastify-drizzle-example": true,
+      "reads-no-other-stack-example": true
+     }
+    }
+   ]
+  }
+ ]
+}
