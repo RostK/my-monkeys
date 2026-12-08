@@ -17,7 +17,7 @@
         "validation"
       ],
       "bucket": "Contracts",
-      "why": "Shared contracts and any file that defines a z.object schema, wherever it lives: schema correctness, safeParse at boundaries, discriminated unions, no double validation, error shape."
+      "why": "Shared contracts and any file that defines a z.object schema, wherever it lives. The `validation` role: schema correctness, safeParse at boundaries, discriminated unions, no double validation, error shape."
     }
   ],
   "critical": [

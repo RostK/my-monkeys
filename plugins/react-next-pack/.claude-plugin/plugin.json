@@ -1,7 +1,7 @@
 {
   "name": "react-next-pack",
   "displayName": "React + Next.js Pack",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Convention pack for React and the Next.js App Router: feature-based UI architecture, React and Next.js practices, React Testing Library, and security examples. Fills the frontend roles of engineering-core.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
   "keywords": ["react", "nextjs", "frontend", "architecture", "testing", "conventions"],

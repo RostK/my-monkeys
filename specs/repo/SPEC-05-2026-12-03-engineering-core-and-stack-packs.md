@@ -287,9 +287,11 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 ### 5.4 Decoupling the downstream plugins
 
 - **AC-15.** No file under `plugins/sdd-engineering/` or `plugins/architecture-review/` (excluding
-  `CHANGELOG.md`) shall contain a pack skill ID (`typescript-pack:`, `zod-pack:`, `react-next-pack:`,
-  `node-backend-pack:`) or `engineering-paved-path:`. Core IDs (`engineering-core:*`) are allowed.
-  *Verify:* `grep -rE '(engineering-paved-path|typescript-pack|zod-pack|react-next-pack|node-backend-pack):' plugins/{sdd-engineering,architecture-review} --exclude=CHANGELOG.md` is empty.
+  `CHANGELOG.md` and the eval suites under `evals/`) shall contain a pack skill ID (`typescript-pack:`,
+  `zod-pack:`, `react-next-pack:`, `node-backend-pack:`) or `engineering-paved-path:`. Core IDs
+  (`engineering-core:*`) are allowed. Eval cases are excluded because they must name the skill ids they
+  assert, and committed baselines record the ids of their time (amended 2026-12-08, after R2).
+  *Verify:* `grep -rE '(engineering-paved-path|typescript-pack|zod-pack|react-next-pack|node-backend-pack):' plugins/{sdd-engineering,architecture-review} --exclude=CHANGELOG.md --exclude-dir=evals` is empty.
 - **AC-16.** `plan-verifier` and `architecture-reviewer` shall preload in `skills:` only
   `engineering-core:*` skills (at minimum `roles` and `architecture-principles`). They shall take
   their role fillers from the brief: the orchestrator resolves the effective configuration once

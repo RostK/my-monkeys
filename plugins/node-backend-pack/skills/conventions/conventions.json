@@ -31,7 +31,7 @@
         "backend-architecture"
       ],
       "bucket": "Backend HTTP",
-      "why": "HTTP routes and the framework layer. fastify-best-practices: schema-first validation, plugins, hooks, error handling, serialization, CORS/security headers, logging. onion-architecture: routes stay thin HTTP glue: no direct DB access, no adapter `new`, no sibling-module imports; resolve the request context; map rows to a contract DTO before returning."
+      "why": "HTTP routes and the framework layer. The `backend-framework` role: schema-first validation, plugins, hooks, error handling, serialization, CORS/security headers, logging. The `backend-architecture` role: routes stay thin HTTP glue: no direct DB access, no adapter `new`, no sibling-module imports; resolve the request context; map rows to a contract DTO before returning."
     },
     {
       "match": [
@@ -46,7 +46,7 @@
         "data-access"
       ],
       "bucket": "Backend app / data",
-      "why": "Services and repositories. onion-architecture: services depend on the injected container and their repository, not on concrete adapters or process.env; all DB access stays in the repository; every query scoped by the project's tenant key; no cross-module reach. drizzle-orm-patterns: query, relations and transaction correctness, schema usage."
+      "why": "Services and repositories. The `backend-architecture` role: services depend on the injected container and their repository, not on concrete adapters or process.env; all DB access stays in the repository; every query scoped by the project's tenant key; no cross-module reach. The `data-access` role: query, relations and transaction correctness, schema usage."
     },
     {
       "match": [
@@ -62,7 +62,7 @@
         "data-access"
       ],
       "bucket": "DB",
-      "why": "Schema and migrations. postgresql-table-design: data types, indexing, constraints, normalization. drizzle-orm-patterns: schema definition and migration mechanics. Migration files are usually generated: flag any hand-edit (regenerate with the ORM's migration tool). Destructive migrations (drop column/table, type narrowing) are critical."
+      "why": "Schema and migrations. The `schema-design` role: data types, indexing, constraints, normalization. The `data-access` role: schema definition and migration mechanics. Migration files are usually generated: flag any hand-edit (regenerate with the ORM's migration tool). Destructive migrations (drop column/table, type narrowing) are critical."
     },
     {
       "match": [
@@ -75,7 +75,7 @@
         "validation"
       ],
       "bucket": "Contracts",
-      "why": "Shared contracts. onion-architecture: shared contracts are the single source of truth (request validation, response serialization, LLM / external output). If the same contract is vendored into more than one package, the copies must stay in sync: never fork one. The validation role: schema correctness."
+      "why": "Shared contracts. The `backend-architecture` role: shared contracts are the single source of truth (request validation, response serialization, LLM / external output). If the same contract is vendored into more than one package, the copies must stay in sync: never fork one. The `validation` role: schema correctness."
     },
     {
       "match": [
@@ -88,7 +88,7 @@
         "language"
       ],
       "bucket": "Pure engine",
-      "why": "Framework-free core. onion-architecture: no web framework, no DB, no fs, no imports from outer infrastructure rings; its only side effects are injected dependencies. Any outer-ring import here is critical. The language role: keep the engine's public types tight."
+      "why": "Framework-free core. The `backend-architecture` role: no web framework, no DB, no fs, no imports from outer infrastructure rings; its only side effects are injected dependencies. Any outer-ring import here is critical. The `language` role: keep the engine's public types tight."
     }
   ],
   "critical": [
