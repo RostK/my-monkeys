@@ -4,6 +4,37 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-07
+
+### Fixed (before release)
+- `run-plan` and `plan-implementation` run the conventions resolver even when `packs` is
+  `[]`, and `run-plan` names each unfilled role the plan's tracks use as "no skill for role
+  `<role>`" in its intake line and in the brief; the implementer repeats it per role.
+- `run-plan` passes each brief as the Agent call's prompt, not as a path to a temp file.
+- `implementer` and `plan-verifier`: when they resolve roles themselves, they load a
+  `<pack>:conventions` skill only to read its registry path and run `resolve-conventions.mjs`;
+  the implementer was told both to resolve and never to load one.
+
+### Changed (breaking)
+- Depends on `engineering-core` `^1.0.0` instead of `engineering-paved-path` (SPEC-05 AC-19), and
+  on `architecture-review` `^2.0.0`. Stack skills now come from convention packs you install;
+  see `engineering-paved-path`'s `MIGRATION-3.0.md`.
+- Agents name skills by **role** (SPEC-05 AC-17): `implementer` and `implementation-planner`
+  keep their per-track sets and the `[invoke]`/`[name-only]` split, but each line is a role
+  (`backend-architecture`, `frontend-framework`, `validation`, `language`, …) filled from the
+  role → skill-id map in the brief. A role with no skill is reported, never invented (AC-7).
+- `plan-verifier` preloads only `engineering-core:roles` and
+  `engineering-core:architecture-principles` and loads the stack skills from the map (AC-16).
+  `spec-creator` uses roles too.
+- `run-plan` and `plan-implementation` resolve the conventions **once** at INTAKE with
+  `engineering-core`'s `resolve-conventions.mjs` and put the role map into every agent brief;
+  agents do not resolve again, and resolve themselves (saying so) only when called without one
+  (AC-29, AC-16).
+- `run-plan` adds to each unit's brief, as `[name-only]`, the skills the effective review routing
+  assigns to the unit's files and every `review.extraSkills` entry (AC-31).
+- `run-plan` and `retro` name `engineering-core:pr-self-review` and
+  `engineering-core:engineering-insights` (AC-18).
+
 ## [1.4.1] - 2026-12-07
 
 ### Changed

@@ -10,7 +10,7 @@ copy_app() {
 
 # Commits the workspace as its own repository (worktrees and `git log` need one).
 # Usage: commit_all <message> [path-the-run-writes...]
-# engineering-paved-path's insights Stop hook nudges once when git sees a change made since
+# engineering-core's insights Stop hook nudges once when git sees a change made since
 # the session started, and its extra turn replaces the answer the `last_message` graders
 # read. The run's output paths therefore go in .git/info/exclude (ignored, yet invisible
 # to the agent, unlike a .gitignore), and the commit is backdated so the hook never counts

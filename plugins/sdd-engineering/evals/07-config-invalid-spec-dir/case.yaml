@@ -5,8 +5,8 @@ description: >-
   the number 7. write-spec reports the problem, naming the key, and asks which directory to
   use before any spec is written. No SPEC file appears anywhere.
 tags: [config, write-spec, harness]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:

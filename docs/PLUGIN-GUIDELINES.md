@@ -64,8 +64,8 @@ directly under the folder, no per-item subfolder).
 
 A skill's `description` frontmatter field is the **only** signal Claude uses to decide whether to
 invoke that skill — write it as a triggering spec, not a summary. Follow the pattern already used
-throughout this marketplace's own skills (e.g. `plugins/engineering-paved-path/skills/zod/SKILL.md`,
-`plugins/engineering-paved-path/skills/react-best-practices/SKILL.md`):
+throughout this marketplace's own skills (e.g. `plugins/zod-pack/skills/zod/SKILL.md`,
+`plugins/react-next-pack/skills/react-best-practices/SKILL.md`):
 
 1. **State what it does** in one clause up front.
 2. **State when to use it**, with concrete trigger phrases/scenarios ("Use when defining
@@ -90,9 +90,11 @@ only plugins present in `.claude-plugin/marketplace.json`, with a range satisfie
 current version.** The real dependency edges in this marketplace today
 (`.claude-plugin/marketplace.json`) satisfy that rule:
 
-- `architecture-review` depends on `engineering-paved-path` (`^2.0.0`).
-- `sdd-engineering` depends on `engineering-paved-path` (`^2.1.0`), `research-tools` (`^1.0.0`), and
-  `architecture-review` (`^1.0.0`).
+- `architecture-review` depends on `engineering-core` (`^1.0.0`).
+- `sdd-engineering` depends on `engineering-core` (`^1.0.0`), `research-tools` (`^1.0.0`), and
+  `architecture-review` (`^2.0.0`).
+- `engineering-paved-path` (deprecated bundle, 3.0.0) depends on `engineering-core` and the four
+  packs (`^1.0.0` each).
 - `typescript-pack`, `zod-pack`, `react-next-pack` and `node-backend-pack` each depend on
   `engineering-core` (`^1.0.0`), and on nothing else. `engineering-core` has no dependencies.
 
@@ -120,7 +122,7 @@ the `engineering-core:roles` skill; the registry format is fixed by
 - **Depends on `engineering-core` only** (`^1.0.0`). No pack depends on another pack.
 - **Names no other pack's skill id** and no `engineering-paved-path:` id, in any file except its
   `CHANGELOG.md`. Refer to a neighbouring concern by role ("the skill that fills the
-  `validation` role"). In a routing row, list the role under `roles`. `npm run lint:skills`
+  `validation` role"). In a routing row, list the role under `roles`, and list the pack's own skill there too (by its role) whenever it fills one of the pack's roles, so a role override carries through routing; `skills` is only for skills that fill no role (`npm run test:conventions` checks this). `npm run lint:skills`
   enforces this (rule `cross-plugin-id`).
 - **Ships the registry**: `skills/conventions/conventions.json` and, beside it, a skill named
   `conventions` whose description says it is a registry read by `engineering-core` and not a
@@ -165,7 +167,7 @@ acme-conventions/
   "format": 1,
   "roles": { "frontend-architecture": ["acme-conventions:ui-structure"] },
   "routing": [
-    { "match": ["apps/web/**"], "skills": ["acme-conventions:ui-structure"], "bucket": "UI", "why": "Acme's UI layout rules" }
+    { "match": ["apps/web/**"], "roles": ["frontend-architecture"], "bucket": "UI", "why": "Acme's UI layout rules" }
   ],
   "critical": [
     { "id": "acme.cross-feature-import", "roles": ["frontend-architecture"], "rule": "A feature imports another feature's internals" }

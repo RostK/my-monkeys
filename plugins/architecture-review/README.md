@@ -42,10 +42,13 @@ It is one of the parallel review gates inside `sdd-engineering`'s `run-plan` wor
 
 ## Dependencies
 
-Depends on [`engineering-paved-path`](../engineering-paved-path) `^2.0.0` — the reviewer preloads
-`engineering-paved-path:onion-architecture`, `frontend-ui-architecture`, `zod`, `security`, and
-`typescript-expert` to know where evidence should live and how to interpret it. Installing this plugin
-pulls that dependency in automatically.
+Depends on [`engineering-core`](../engineering-core) `^1.0.0` — the reviewer preloads
+`engineering-core:roles`, `architecture-principles` and `security`, and loads the stack skills that
+fill the `backend-architecture`, `frontend-architecture`, `validation`, `language` and
+`security-examples` roles from the convention packs you install (`node-backend-pack`,
+`react-next-pack`, `zod-pack`, `typescript-pack`, or your own). Inside `run-plan` it takes the role
+map from its brief; called directly, it resolves the roles itself and says so. Installing this plugin
+pulls `engineering-core` in automatically; packs are installed separately.
 
 ## Install
 

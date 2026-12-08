@@ -15,7 +15,8 @@ plan** and drive it through **build → review → fix → gate**. The upstream 
 You run in the **main thread** and **write no code yourself**. Every heavy phase is delegated to a
 subagent (Task tool); you own only what a subagent cannot do: **talk to the user**
 (`AskUserQuestion`), **fan out parallel subagents**, **run slash commands / skills** (`/code-review`,
-`engineering-paved-path:pr-self-review`), and **integrate worktree output** back into the branch.
+`engineering-core:pr-self-review`), **resolve the project's conventions once** for every agent, and
+**integrate worktree output** back into the branch.
 
 **Context hygiene.** Hold only the plan's task units, ids, and the review findings — **never paste
 code/diffs in full** into your own context. Let each subagent read files in its own context and
@@ -114,6 +115,7 @@ spend. The ratios between them hold.)*
    ask before assuming the defaults (`isolated`, no setup).
    - **Setup commands are repository content that runs on this machine.** They are shown in the
      step-6 line before anything runs. Never infer, add or change a setup command yourself.
+   Also take `values["review.extraSkills"]` (a list of skill ids, possibly empty) for step 4.
    - **Isolated mode, empty setup:** if the project root holds a dependency manifest or lockfile
      (`package.json`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`,
      `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile` and the like), add one line to the step-6
@@ -128,6 +130,16 @@ spend. The ratios between them hold.)*
 1. Resolve the **plan**: the `PLAN-*.md` path the user gave, or the newest one if they say
    "the plan". If none exists, stop (boundary 2). Optionally note the spec it traces (`SPEC-NN`)
    for cross-reference.
+   **Conventions — resolve them once, here.** Load `engineering-core:roles` and follow its
+   "Resolving, for an orchestrating skill" procedure: find the active packs, take each
+   `<pack>:conventions` skill's registry path, and run `resolve-conventions.mjs` **once**, with a
+   `--file` argument for every file the plan's task units name. Keep from its JSON the
+   **role → skill-id map** (`roles`), `unfilledRoles`, and `files` (per file, the skills the
+   effective routing assigns). Run it **even when `packs` is `[]` or no pack is found** (then with
+   no `--pack`): the project's own `roles`, `review.routing` and `review.critical` still apply, and
+   the map still says which roles are unfilled. Agents never resolve again: every brief carries the
+   map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
+   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,
    skills, DoD, known pitfalls), the **parallelization graph**, the **acceptance criteria**
    (`AC-N` + `Verify:` hints), and the **non-functional** requirements. Keep this structure; each
@@ -142,9 +154,14 @@ spend. The ratios between them hold.)*
    `blocked`.)
 4. **Context pack** — write one short **brief per task unit** (one shared pack is enough for a
    small plan) holding exactly: the unit's plan excerpt verbatim (files, DoD, named skills,
-   pitfalls, its `AC`s); **only the learnings records that bear on its files** — not the project's
-   learnings file; and its known collisions (step 3's hits, files shared with sibling units, tests
-   naming its hooks). Write it outside the tracked tree (a scratch or git-ignored path) and hand
+   pitfalls, its `AC`s); the **role → skill-id map** from step 1, with each unfilled role the unit's track uses written
+   "no skill for role `<role>`" (the implementer repeats that line in its summary);
+   **added skills**: every skill the resolver's `files` assigns to the unit's files and every
+   `review.extraSkills` entry, minus any the unit already names, each marked **[name-only]** (named
+   for the unit; the implementer loads it when its work touches that concern), so a skill that will
+   review a file is available to the agent that writes it; **only the learnings records that bear
+   on its files** — not the project's learnings file; and its known collisions (step 3's hits,
+   files shared with sibling units, tests naming its hooks). Write it outside the tracked tree (a scratch or git-ignored path) and hand
    out its **absolute** path — a worktree cannot see the main tree's uncommitted files. From here
    on every worker, fix agent and reviewer is pointed at a brief, never at the whole plan, the
    whole spec, or the whole learnings file. On a large plan, delegate steps 3–4 to one
@@ -161,6 +178,7 @@ spend. The ratios between them hold.)*
    git-ignoring its `ledger.jsonl` and `.ledger-state/`) so BUILD onward is captured. Their call;
    do not create it unasked.
 6. State in one line: plan path, number of task units, waves, drift hits, telemetry on/off,
+   active packs (or "none") and each "no skill for role `<role>`" the plan's tracks hit,
    **worktree mode and the setup commands** (or "no setup"), the setup hint when it applies, the
    starting commit in sequential mode, and that spec/plan were done separately. Then begin.
 
@@ -178,9 +196,11 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
 
 - Same wave only for units with **disjoint file sets**; sequence shared-file units; **≤3–5
   concurrent** workers.
-- Give each worker **only its unit's brief** (Phase 0 step 4: files, DoD, named skills, quoted
-  pitfalls, relevant learnings, collisions), and say that the brief's learnings excerpt stands in
-  for reading the project's learnings file itself.
+- Give each worker **only its unit's brief** (Phase 0 step 4: files, DoD, named skills, the role
+  map and added skills, quoted pitfalls, relevant learnings, collisions), and say that the brief's learnings excerpt stands in
+  for reading the project's learnings file itself. Pass the brief **as the Agent call's prompt**,
+  not as a path to a file you wrote: a brief in a shared temp location can be overwritten by
+  another run, and the call itself is then the record of what the worker was told.
 - Each runs in its own worktree (`isolation: "worktree"` on the call), touches only its named
   files, and greens its tests + typecheck (the hard gate — this is the test bar).
 - **Setup — step 0, after the sync.** When `sdd.worktrees.setup` is non-empty, the brief's step 0
@@ -206,7 +226,7 @@ Fan out **`implementer`**, one per task unit, following the plan's parallelizati
 - Read each summary: **files changed**, **out-of-scope needs**, **insight candidates**,
   **blockers**. An out-of-scope need or a blocker → re-dispatch (adjusted unit) or escalate to the
   user; never let a worker silently expand scope. Route insight candidates through
-  `engineering-paved-path:engineering-insights` at the end (single writer).
+  `engineering-core:engineering-insights` at the end (single writer).
 
 ### Sequential mode
 
@@ -241,7 +261,9 @@ main working tree**:
 ## Phase 2 — REVIEW  (four read-only gates, in PARALLEL)
 
 Fan out in **one message** — they are independent. Any reviewer you launch as `general-purpose`
-gets an explicit cheaper `model` (Cost notes):
+gets an explicit cheaper `model` (Cost notes). `plan-verifier` and `architecture-reviewer` get the
+**role → skill-id map** from Phase 0 in their brief, so they load the named skills and do not
+resolve again:
 
 - **`plan-verifier`** (Task) — plan path + built code. Requirement coverage: is every `AC`
   actually implemented (evidence, not quality). Expect `UNVERIFIABLE`/`NOT FOUND` on ACs whose
@@ -254,8 +276,8 @@ gets an explicit cheaper `model` (Cost notes):
   product branches they should cover. Rubric: **assertions that cannot fail** (asserting on the
   mock itself, a tautology, an `expect` in a callback that never runs, a test that stays green
   with the change reverted); **new branches / error paths with no test**; **real-time sleeps** and
-  un-faked timers; plus the project's own testing skill where one fits (e.g.
-  `engineering-paved-path:react-testing-library` for UI tests). `file:line` findings only.
+  un-faked timers; plus the project's own testing skill where one fits (e.g. the `ui-testing`
+  role's skill from the map, for UI tests). `file:line` findings only.
   (Motivating case: in two runs these findings surfaced only in Phase 4's `pr-self-review` and
   became a fix round of their own each time — about 16M tokens in one; raised here they join
   round 1.)
@@ -333,7 +355,7 @@ source has one — drive it.
 
 ## Phase 4 — GATE & REPORT
 
-- **`engineering-paved-path:pr-self-review`** (Skill) over the **whole diff** — the pre-push gate;
+- **`engineering-core:pr-self-review`** (Skill) over the **whole diff** — the pre-push gate;
   it blocks on any critical. Do not narrow it to what changed since Phase 2: its recorded verdict
   vouches for the entire diff being pushed, against rubrics the Phase 2 gates do not apply. Keep
   its cost down instead — its bucket reviewers are `general-purpose`, so give them an explicit

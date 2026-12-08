@@ -1,5 +1,5 @@
 /* Pure search / filter / sort logic, built on MiniSearch — no framework, easy
- * to unit-test (engineering-paved-path:frontend-ui-architecture: lib/ holds
+ * to unit-test (react-next-pack:frontend-ui-architecture: lib/ holds
  * framework-free logic; no React import here). See searchConfig.js for every
  * tuning knob (fields, boosts, BM25 params, stemming, stop-words, mode
  * options) — this file is only the adapter + filter/sort orchestration.

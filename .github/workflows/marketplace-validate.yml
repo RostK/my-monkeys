@@ -36,8 +36,7 @@ name: Marketplace validate
 # It also carries the skill content and hook gates (SPEC-03 AC-7, AC-12,
 # AC-15, AC-25; SPEC-05 AC-30): scripts/lint-skills.mjs over the skill content, and
 # the `node --test` suites of the hooks. `plugins/**` in the path filter covers
-# every PR that touches `plugins/engineering-paved-path/**`,
-# `plugins/engineering-core/**` or `plugins/*-pack/**`.
+# every PR that touches `plugins/engineering-core/**` or `plugins/*-pack/**`.
 #
 # And the project config reader (SPEC-04 AC-32): the copy check, the conformance
 # fixtures run against every copy, and the sdd-engineering telemetry hook's tests.
@@ -101,7 +100,7 @@ jobs:
         run: npm run test:evals-runner
 
       # Skill content rules: no Zod 3 API outside the migration table, every
-      # `<plugin>:<skill>` reference resolves, every SKILL.md of paved-path, core and
+      # `<plugin>:<skill>` reference resolves, every SKILL.md of core and
       # the packs carries the precedence preamble, and neither core nor a pack names
       # another pack's (or paved-path's) skill id. Prints `file:line  rule-id` per hit.
       - name: Lint skill content (SPEC-03 AC-12, AC-15, AC-25; SPEC-05 AC-30)
@@ -112,10 +111,10 @@ jobs:
       - name: Test the repo scripts
         run: npm test
 
-      # Hook tests (insights-capture + pr-gate), for paved-path and for the copies in
-      # engineering-core. vitest excludes `plugins/**`, so these run under `node --test`;
+      # Hook tests (insights-capture + pr-gate) of engineering-core (paved-path 3.0.0 ships
+      # no hooks since SPEC-05 R2). vitest excludes `plugins/**`, so these run under `node --test`;
       # no network, no Claude login.
-      - name: Test the paved-path and engineering-core hooks (SPEC-03 AC-6, AC-7; SPEC-04 AC-9, AC-23, AC-24, AC-28)
+      - name: Test the engineering-core hooks (SPEC-03 AC-6, AC-7; SPEC-04 AC-9, AC-23, AC-24, AC-28)
         run: npm run test:hooks
 
       # SPEC-04 AC-11, AC-32: every plugin copy of the config reader is byte-identical to

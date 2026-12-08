@@ -1,5 +1,6 @@
 {
   "skill_name": "frontend-ui-architecture",
+  "plugins": ["../../../../engineering-core","../../../../typescript-pack","../../../../zod-pack","../../../../node-backend-pack"],
   "evals": [
     {
       "id": 0,

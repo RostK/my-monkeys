@@ -66,7 +66,7 @@ plugins/<pack>/skills/conventions/conventions.json
   "routing": [
     {
       "match": ["**/*.tsx", "**/components/**"],
-      "skills": ["acme-conventions:ui-structure"],
+      "roles": ["frontend-architecture"],
       "bucket": "UI",
       "why": "file placement and feature boundaries"
     }
@@ -85,7 +85,7 @@ plugins/<pack>/skills/conventions/conventions.json
 |---|---|
 | `format` | Must be `1`. |
 | `roles` | Role name → ordered skill ids that fill it. |
-| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
+| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
 | `critical` | Findings that block the review gate. `id` is `<owner>.<kebab-name>` and is never renamed, because project waivers name it. `rule` is one sentence. `roles` lists the roles whose skills judge it. The owner `core` is reserved. |
 
 The format is fixed by `schemas/engineering-conventions.schema.json` in the marketplace
@@ -104,7 +104,8 @@ Registry file: /home/me/.claude/plugins/acme-conventions/skills/conventions/conv
 
 That line is how a pack tells the resolver where its registry is. (The variable is spelled out
 in words here because it would otherwise be replaced with this skill's own directory.) A `conventions` skill is never selected for implementation or review
-work and never appears in a "skills applied" list.
+work and never appears in a "skills applied" list. The one reason to load it is step 2 of
+"Resolving" below: to read that path.
 
 ## How the layers merge
 
@@ -159,7 +160,8 @@ agents). The merge is done by a script, never by hand.
 2. **Get each registry path.** Load each candidate's `<name>:conventions` skill with the Skill
    tool and take the path after `Registry file:`. If the skill is not available, pass nothing
    for that pack: the resolver reports it when the pack is listed. Do not read or copy the
-   registry's content.
+   registry's content, and do not merge registries by hand: step 3 does the merge. This holds for
+   an agent resolving for itself too.
 3. **Run the resolver** with one `--pack` argument per pack found:
 
    ```bash
@@ -168,7 +170,8 @@ agents). The merge is done by a script, never by hand.
      [--file <changed file> ...]
    ```
 
-   With no pack installed, run it with no `--pack`. Its exit code is always 0. It prints JSON:
+   With no pack installed, or `packs: []`, still run it, with no `--pack`: the project's own
+   `roles`, `review.routing` and `review.critical` apply without any pack. Its exit code is always 0. It prints JSON:
 
    | Field | Content |
    |---|---|
@@ -183,7 +186,7 @@ agents). The merge is done by a script, never by hand.
 
 4. **Report.** Name the active packs (and that they were discovered, when `packs` is not set),
    every diagnostic of level `error` or `warning`, and each unfilled role that the work at hand
-   would have used.
+   would have used, written "no skill for role `<role>`".
 5. **Pass it on.** Put the role → skill-id map (and, for a review, the critical list) into every
    agent brief. An agent that is given a map loads the named skills with the Skill tool and
    **does not resolve again**. An agent called without a map resolves by this same procedure

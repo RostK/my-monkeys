@@ -4,7 +4,7 @@
 - **Module:** `repo` (cross-cutting: `plugins/engineering-paved-path`, `plugins/sdd-engineering`,
   `plugins/architecture-review`, four new plugins, `.claude-plugin/marketplace.json`, `site/data`, `docs/`)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1 … NC-4 resolved 2026-12-03; NC-1's remaining check is PLAN-05 T0)
+- **Status:** implemented by PLAN-05 (R1 merged 2026-12-07; R2, the cut-over, in its own pull request). NC-1 … NC-4 resolved 2026-12-03; T0 ran 2026-12-07 (D-4).
 - **Revised:** 2026-12-03, after review. Role resolution now happens once, on the main thread, through
   a script (AC-29; AC-16 and D-4 rewritten to match SPEC-04 AC-13). Added AC-30 (no cross-pack skill
   IDs in core or packs), AC-31 (unit briefs carry routed skills), EC-9 and an uninstall note in the
@@ -226,7 +226,9 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
 ### 5.3 Pack registry (D-1)
 
 - **AC-8.** Every pack shall ship a registry file, `skills/conventions/conventions.json`, declaring
-  `roles` (role → skill IDs), `routing` (rows of `{match, skills}`) and `critical` (rows of
+  `roles` (role → skill IDs), `routing` (rows of `{match, skills, roles}`: a row names a role, not
+  the skill, wherever the skill fills one of the pack's roles, so a role override replaces it in
+  routing too; `skills` holds only skills that fill no role) and `critical` (rows of
   `{id, rule, roles}`), and beside it a skill named `conventions` (ID `<pack>:conventions`) whose body
   gives the file's absolute path as `${CLAUDE_SKILL_DIR}/conventions.json`. Claude Code substitutes
   that variable in plugin skill content, so the skill is how a pack tells the resolver where its

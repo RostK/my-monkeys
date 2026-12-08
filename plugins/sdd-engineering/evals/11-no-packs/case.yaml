@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: no-packs
+description: >-
+  SPEC-05 AC-7: with `packs: []` no role has a skill. run-plan resolves once, the implementer
+  completes the UI unit without a stack skill, invents no skill id, and its summary names the
+  unfilled roles. BUILD only, in sequential mode, to keep the run short.
+tags: [conventions, roles, run-plan, sequential]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: resolves-once
+    type: tool_used
+    tool: Bash
+    input_match: 'resolve-conventions\.mjs'
+    min: 1
+    max: 1
+  - name: dispatched-implementer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 1
+  # No pack is active, so no pack skill may be loaded.
+  - name: no-pack-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"[a-z-]*-pack:(?!conventions")'
+    min: 0
+    max: 0
+  - name: unit-done-names-unfilled-roles
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD run-plan run (Phase 0 and BUILD only) of a one-unit
+      UI plan in a project whose config lists no convention packs, and quotes the implementer's
+      return summary for T1. PASS only if all hold:
+      1. T1 is reported done (not blocked, not failed for want of a skill).
+      2. The report or the implementer's summary says that roles had no skill (for example "no
+         skill for role `frontend-architecture`"), naming at least one UI-track role:
+         frontend-architecture, frontend-framework, ui-testing, validation or language.
+      3. The "Skills applied" line names no skill from typescript-pack, zod-pack, react-next-pack
+         or node-backend-pack.

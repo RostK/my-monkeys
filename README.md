@@ -28,18 +28,21 @@ my-monkeys/
 
 | Plugin | What it is |
 |---|---|
-| `sdd-engineering` | The spec-driven workflow: spec, plan, implement, verify, retro. |
-| `architecture-review` | A read-only architecture reviewer agent. |
+| `sdd-engineering` | The spec-driven workflow: spec, plan, implement, verify, retro. Depends on `engineering-core`; its agents load stack skills by role from the packs you install. |
+| `architecture-review` | A read-only architecture reviewer agent. Depends on `engineering-core`. |
 | `research-tools` | A read-only researcher agent. |
-| `engineering-paved-path` | The engineering skills the two workflow plugins above build on today: one plugin with the review gate, security, insights and one stack's conventions (React, Next.js, Fastify, Drizzle, PostgreSQL, Zod, TypeScript). |
-| `engineering-core` | **New.** The stack-neutral part of paved-path as its own plugin: the review gate, the security method, architecture principles, insights, and the roles contract. No dependencies. |
-| `typescript-pack`, `zod-pack`, `react-next-pack`, `node-backend-pack` | **New.** Convention packs for `engineering-core`: each carries one stack's skills and a registry saying which roles they fill. Install any subset. |
+| `engineering-core` | The stack-neutral engineering base: the review gate, the security method, architecture principles, insights, and the roles contract that convention packs fill. No dependencies. |
+| `typescript-pack`, `zod-pack`, `react-next-pack`, `node-backend-pack` | Convention packs for `engineering-core`: each carries one stack's skills and a registry saying which roles they fill. Install the ones for your stack. |
+| `engineering-paved-path` | **Deprecated** (3.0.0): an empty bundle that installs `engineering-core` and the four packs, for existing users. Do not install it for a new project; see its [MIGRATION-3.0.md](plugins/engineering-paved-path/MIGRATION-3.0.md). |
 
-`engineering-core` and the packs are new and opt-in: `engineering-paved-path` remains the default
-base of `sdd-engineering` and `architecture-review` until its 3.0 release, when those two move to
-`engineering-core` and paved-path becomes an empty bundle of core and the four packs. Until then,
-use core and the packs in a project of your own **instead of** paved-path, never beside it: both
-ship the same skills and register the same push gate and insights hook. Conventions that are
+```
+sdd-engineering ──┬─▶ engineering-core ◀── typescript-pack, zod-pack,
+                  ├─▶ architecture-review ─▶ engineering-core      react-next-pack, node-backend-pack
+                  └─▶ research-tools
+```
+
+For a new project, install `engineering-core` (or a workflow plugin that brings it) and the packs
+for your stack, and list them in `packs` in `.claude/engineering.json`. Conventions that are
 specific to your organisation or project belong in a private pack of your own
 (see [`docs/PLUGIN-GUIDELINES.md`](docs/PLUGIN-GUIDELINES.md#convention-packs)).
 

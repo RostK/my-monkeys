@@ -1,9 +1,16 @@
 {
   "name": "engineering-paved-path",
-  "displayName": "Engineering Paved Path",
-  "version": "2.1.1",
-  "description": "Reusable engineering skills — React, Next.js, Fastify, onion & frontend architecture, testing, security, TypeScript, Zod, Drizzle ORM, PostgreSQL, and engineering-insights capture. The paved-path base other plugins depend on.",
+  "displayName": "Engineering Paved Path (deprecated)",
+  "version": "3.0.0",
+  "description": "Deprecated: a bundle that installs engineering-core and the four convention packs (typescript-pack, zod-pack, react-next-pack, node-backend-pack). It ships no skills or hooks of its own. Install engineering-core and the packs you need instead; see MIGRATION-3.0.md.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
-  "keywords": ["react", "nextjs", "fastify", "architecture", "testing", "security", "typescript", "zod", "drizzle", "postgresql"],
-  "license": "MIT"
+  "keywords": ["deprecated", "bundle", "engineering-core", "convention-packs"],
+  "license": "MIT",
+  "dependencies": [
+    { "name": "engineering-core", "version": "^1.0.0" },
+    { "name": "typescript-pack", "version": "^1.0.0" },
+    { "name": "zod-pack", "version": "^1.0.0" },
+    { "name": "react-next-pack", "version": "^1.0.0" },
+    { "name": "node-backend-pack", "version": "^1.0.0" }
+  ]
 }

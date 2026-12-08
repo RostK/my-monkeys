@@ -49,6 +49,24 @@ test("AC-2: skills are distributed as the spec's table says", () => {
   assert.deepEqual(skillsOf("node-backend-pack"), ["conventions", "drizzle-orm-patterns", "fastify-best-practices", "onion-architecture", "postgresql-table-design", "security-examples"]);
 });
 
+test("AC-2 (as of paved-path 3.0.0): no skill name is in two plugins, except each pack's own registry and examples", () => {
+  // `conventions` (one per pack) and `security-examples` (one per stack) are per-pack by the table.
+  const PER_PACK = new Set(["conventions", "security-examples"]);
+  const owners = new Map();
+  for (const plugin of readdirSync(PLUGINS, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
+    const dir = join(PLUGINS, plugin, "skills");
+    if (!existsSync(dir)) continue;
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      if (!d.isDirectory() || !existsSync(join(dir, d.name, "SKILL.md")) || PER_PACK.has(d.name)) continue;
+      owners.set(d.name, [...(owners.get(d.name) ?? []), plugin]);
+    }
+  }
+  const dupes = [...owners].filter(([, list]) => list.length > 1).map(([name, list]) => `${name}: ${list.join(", ")}`);
+  assert.deepEqual(dupes, []);
+  // AC-20: the 3.0.0 bundle ships no skills, hooks or scripts.
+  for (const sub of ["skills", "hooks", "scripts"]) assert.ok(!existsSync(join(PLUGINS, "engineering-paved-path", sub)), sub);
+});
+
 test("AC-5: core security holds no per-stack example file; each pack's security-examples points back to the core method", () => {
   assert.ok(!existsSync(join(PLUGINS, "engineering-core", "skills", "security", "examples")));
   for (const pack of ["react-next-pack", "node-backend-pack"]) {
@@ -563,4 +581,60 @@ test("the resolver imports Node built-ins and the reader copy only, and runs no 
   for (const m of src.matchAll(/^import .* from "([^"]+)";$/gm)) assert.ok(m[1].startsWith("node:"), m[1]);
   assert.ok(!/child_process|\beval\(|new Function\(/.test(src));
   assert.ok(src.includes('import(new URL("./engineering-config.mjs", import.meta.url).href)'));
+});
+
+// A routing row names a ROLE wherever the skill fills one of the pack's own roles, so a role
+// override (project `roles`, or a later pack) carries through routing (PLAN-05 R2 eval, case 10).
+const id = (pack, skill) => [pack, skill].join(":");
+const [NB, RN, TS, ZD] = FOUR;
+const ROUTED = {
+  "apps/web/src/components/Banner/Banner.tsx": [id(RN, "frontend-ui-architecture"), id(RN, "react-best-practices"), id(RN, "next-best-practices"), id(TS, "typescript-expert")],
+  "apps/web/src/features/cart/useCart.ts": [id(RN, "frontend-ui-architecture"), id(RN, "react-best-practices"), id(RN, "next-best-practices"), id(TS, "typescript-expert")],
+  "apps/web/src/components/Banner/Banner.test.tsx": [id(RN, "frontend-ui-architecture"), id(RN, "react-best-practices"), id(RN, "next-best-practices"), id(TS, "typescript-expert"), id(RN, "react-testing-library")],
+  "apps/web/e2e/login.spec.ts": [id(RN, "react-testing-library")],
+  "apps/api/src/routes.ts": [id(NB, "fastify-best-practices"), id(NB, "onion-architecture")],
+  "apps/api/src/modules/order/order.routes.ts": [id(NB, "fastify-best-practices"), id(NB, "onion-architecture")],
+  "apps/api/src/http/server.ts": [id(NB, "fastify-best-practices"), id(NB, "onion-architecture")],
+  "apps/api/src/modules/order/order.service.ts": [id(NB, "onion-architecture"), id(NB, "drizzle-orm-patterns")],
+  "apps/api/src/repositories/user.ts": [id(NB, "onion-architecture"), id(NB, "drizzle-orm-patterns")],
+  "apps/api/src/db/schema.ts": [id(NB, "postgresql-table-design"), id(NB, "drizzle-orm-patterns")],
+  "apps/api/drizzle/0001_init.sql": [id(NB, "postgresql-table-design"), id(NB, "drizzle-orm-patterns")],
+  "packages/contracts/src/order.ts": [id(NB, "onion-architecture"), id(ZD, "zod")],
+  "packages/api/src/order.schema.ts": [id(NB, "onion-architecture"), id(ZD, "zod")],
+  "apps/api/src/schemas/user.ts": [id(ZD, "zod")],
+  "apps/api/src/domain/pricing.ts": [id(NB, "onion-architecture"), id(TS, "typescript-expert")],
+  "packages/engine/src/core/rules.ts": [id(NB, "onion-architecture"), id(TS, "typescript-expert")],
+  "README.md": [id(TS, "typescript-expert"), "engineering-core:security"],
+  "scripts/build.mjs": [id(TS, "typescript-expert"), "engineering-core:security"],
+};
+
+test("AC-10: with the four packs and no override, each file routes to the same skills as before rows named roles", () => {
+  const out = mergeConventions({ packs: FOUR.map(realPack), project: { packs: null } });
+  for (const [file, skills] of Object.entries(ROUTED)) assert.deepEqual(skillsForFile(out, file).skills, skills, file);
+});
+
+test("AC-10: a pack routing row names no skill that fills one of the pack's own roles (it names the role)", () => {
+  for (const pack of FOUR) {
+    const { registry } = realPack(pack);
+    const fillers = new Set(Object.values(registry.roles).flat());
+    for (const row of registry.routing) {
+      assert.deepEqual(row.skills.filter((s) => fillers.has(s)), [], `${pack} row ${row.bucket}: list the role instead`);
+    }
+  }
+});
+
+test("AC-10: a project role override replaces the pack's filler in routing, not only in the role map", () => {
+  const out = mergeConventions({ packs: FOUR.map(realPack), project: { packs: null, roles: { "frontend-architecture": ["acme-conventions:acme-ui"] } } });
+  const got = skillsForFile(out, "apps/web/src/components/Banner/Banner.tsx").skills;
+  assert.deepEqual(got, ["acme-conventions:acme-ui", id(RN, "react-best-practices"), id(RN, "next-best-practices"), id(TS, "typescript-expert")]);
+  assert.ok(!got.includes(id(RN, "frontend-ui-architecture")));
+});
+
+test("AC-10: a later pack that fills a role replaces the earlier pack's filler in routing too", () => {
+  const acme = { name: "acme-conventions", registry: reg({ roles: { "frontend-architecture": ["acme-conventions:acme-ui"] } }) };
+  const out = mergeConventions({ packs: [...FOUR.map(realPack), acme], project: { packs: [...FOUR, "acme-conventions"] } });
+  const got = skillsForFile(out, "apps/web/src/components/Banner/Banner.tsx").skills;
+  assert.ok(got.includes("acme-conventions:acme-ui"));
+  assert.ok(!got.includes(id(RN, "frontend-ui-architecture")));
+  assert.deepEqual(codes(out), ["role-conflict"]);
 });

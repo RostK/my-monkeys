@@ -1,6 +1,6 @@
 /* searchConfig.js — the single tuning surface for the MiniSearch-based search
  * engine (see search.js for the engine adapter). Framework-free: no React,
- * no DOM, safe to unit-test in isolation (engineering-paved-path:frontend-ui-architecture).
+ * no DOM, safe to unit-test in isolation (react-next-pack:frontend-ui-architecture).
  *
  * Every option here is verified against the MiniSearch v7.2.0 constructor /
  * search-option types in node_modules/minisearch/dist/es/index.d.ts — see

@@ -1,7 +1,7 @@
 ---
 name: retro
-description: "Post-run retrospective for a MULTI-AGENT workflow (the SDD sdd-engineering:run-plan pipeline, or any fan-out of subagents). Aggregates a DURABLE per-step telemetry ledger (the project's effective sdd.telemetryLedger: by default <retroDir>/ledger.jsonl, where retroDir is sdd.retroDir, default retros/; appended by a SubagentStop/Stop hook) to reconstruct the run's telemetry (agents launched, launch order, per-agent tokens / tool-uses / duration, failures & retries, parallelism), synthesizes qualitative insights (which agents were hard vs easy, what context was duplicated across agents, what information was missed or re-worked), emits a retro report under the retro directory, appends a cross-run trend row, and routes durable orchestration learnings to project memory. It evaluates the ORCHESTRATION — not the code (that is engineering-paved-path:engineering-insights), not the requirements (that is the spec)."
-when_to_use: "Trigger phrases: '/retro', 'workflow retro', 'how did that run go', 'evaluate the agent run', 'retro the pipeline', 'review the workflow performance'. Run AFTER a multi-agent workflow finishes (e.g. at the end of sdd-engineering:run-plan). User-invoked. For durable CODE learnings use engineering-paved-path:engineering-insights; for a per-run orchestration retro use this."
+description: "Post-run retrospective for a MULTI-AGENT workflow (the SDD sdd-engineering:run-plan pipeline, or any fan-out of subagents). Aggregates a DURABLE per-step telemetry ledger (the project's effective sdd.telemetryLedger: by default <retroDir>/ledger.jsonl, where retroDir is sdd.retroDir, default retros/; appended by a SubagentStop/Stop hook) to reconstruct the run's telemetry (agents launched, launch order, per-agent tokens / tool-uses / duration, failures & retries, parallelism), synthesizes qualitative insights (which agents were hard vs easy, what context was duplicated across agents, what information was missed or re-worked), emits a retro report under the retro directory, appends a cross-run trend row, and routes durable orchestration learnings to project memory. It evaluates the ORCHESTRATION — not the code (that is engineering-core:engineering-insights), not the requirements (that is the spec)."
+when_to_use: "Trigger phrases: '/retro', 'workflow retro', 'how did that run go', 'evaluate the agent run', 'retro the pipeline', 'review the workflow performance'. Run AFTER a multi-agent workflow finishes (e.g. at the end of sdd-engineering:run-plan). User-invoked. For durable CODE learnings use engineering-core:engineering-insights; for a per-run orchestration retro use this."
 version: 0.1.0
 ---
 
@@ -13,7 +13,7 @@ not whether the code is correct. You answer: how many agents ran and in what ord
 was wastefully duplicated, what was missed — and what to change next time.
 
 **Boundary — capture systems, keep them distinct:**
-- **`engineering-paved-path:engineering-insights`** → durable **code** learnings → a module's
+- **`engineering-core:engineering-insights`** → durable **code** learnings → a module's
   engineering-insights notes.
 - **`sdd-engineering:retro`** (this) → how a multi-agent **run** went → a report under the retro directory (`sdd.retroDir`, default `retros/`),
   plus durable **orchestration** patterns to project memory.

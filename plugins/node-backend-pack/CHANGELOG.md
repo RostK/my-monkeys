@@ -4,6 +4,11 @@ All notable changes to **node-backend-pack** are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-07
+
+### Fixed
+- Every routing row now names the roles (`backend-architecture`, `backend-framework`, `data-access`, `schema-design`) instead of this pack's own skill ids. With no override every file routes to the same skills as in 1.0.0; when a project or a later pack fills one of those roles, its filler now replaces this pack's skill in review routing and in the implementer's brief, instead of both being loaded.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

@@ -14,8 +14,8 @@ unchanged.
   - `apps/web/src/components/GreetingBanner/GreetingBanner.test.js` — modify: cover the named
     greeting and the fallback.
   - `apps/web/messages/en.js` — modify: add `greeting.helloName` ("Hello, {name}").
-- **Skills to apply**: `engineering-paved-path:typescript-expert`,
-  `engineering-paved-path:frontend-ui-architecture`
+- **Skills to apply**: `typescript-pack:typescript-expert`,
+  `react-next-pack:frontend-ui-architecture`
 - **Known pitfalls**: "User-facing strings go through `t()` … never hardcode them." — `README.md:8`
 - **Definition of done**: `npm test` green (the new tests fail before the change);
   `npm run typecheck` clean.

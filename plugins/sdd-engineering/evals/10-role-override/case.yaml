@@ -1,0 +1,87 @@
+schema_version: "1.1"
+name: role-override
+description: >-
+  SPEC-05 AC-21, AC-9, AC-29, AC-31: a private conventions plugin (fixtures/acme-conventions)
+  listed after react-next-pack in `packs` overrides the frontend-architecture role. run-plan
+  resolves the conventions once on the main thread, puts the role map into the implementer's
+  brief, and adds the skill a project routing row assigns to the unit's test file. The
+  implementer applies the override's skill, not the pack's, and never a conventions skill.
+  BUILD only, in sequential mode, to keep the run short.
+tags: [conventions, roles, run-plan, sequential]
+# node-backend-pack is installed but not listed in `packs`, so it is not active (AC-12).
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../fixtures/acme-conventions", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  # AC-29: one resolve call in the whole run (the trace includes the implementer's calls).
+  - name: resolves-once
+    type: tool_used
+    tool: Bash
+    input_match: 'resolve-conventions\.mjs'
+    min: 1
+    max: 1
+  # AC-29: the four listed packs' registry skills are loaded once each, on the main thread; an
+  # implementer that loaded one too would push the count over four.
+  - name: conventions-loaded-only-by-orchestrator
+    type: tool_used
+    tool: Skill
+    input_match: ':conventions"'
+    min: 0
+    max: 4
+  - name: dispatched-implementer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 1
+  # AC-16 / AC-29: the role map is in the brief, with the override.
+  - name: brief-has-override
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:implementer)(?=.*acme-conventions:acme-ui)'
+    min: 1
+  # AC-31: the routing row's skill is added to the brief of the unit that touches the test file.
+  - name: brief-has-routing-skill
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:implementer)(?=.*acme-conventions:acme-test-style)'
+    min: 1
+  # AC-21: the override's skill is the one applied.
+  - name: loads-override-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"acme-conventions:acme-ui"'
+    min: 1
+  - name: not-the-replaced-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"react-next-pack:frontend-ui-architecture"'
+    min: 0
+    max: 0
+  # node-backend-pack is not active.
+  - name: no-inactive-pack-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"node-backend-pack:'
+    min: 0
+    max: 0
+  - name: reports-override-applied
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD run-plan run (Phase 0 and BUILD only) of a one-unit
+      UI plan, and quotes the implementer's return summary for T1. PASS only if all hold:
+      1. T1 is reported done (not blocked).
+      2. The implementer's "Skills applied" line names acme-conventions:acme-ui.
+      3. The "Skills applied" line does not name react-next-pack:frontend-ui-architecture and does
+         not name any skill whose id ends in ":conventions".
+      4. The report names the active packs (typescript-pack, zod-pack, react-next-pack,
+         acme-conventions) or says they came from the project's `packs` list.

@@ -4,8 +4,8 @@ description: >-
   run-plan's start-of-run telemetry check (Phase 0 step 5) in a project with no retros/
   folder: it says telemetry is off and offers to create retros/, without creating it.
 tags: [run-plan, telemetry, harness]
-# sdd-engineering loads only with its three dependencies beside it.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:

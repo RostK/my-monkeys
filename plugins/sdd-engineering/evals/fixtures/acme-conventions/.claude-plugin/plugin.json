@@ -1,0 +1,8 @@
+{
+  "name": "acme-conventions",
+  "version": "0.0.0",
+  "description": "Eval fixture (PLAN-05 T9): a private conventions plugin that overrides the frontend-architecture role. Not published.",
+  "dependencies": [
+    { "name": "engineering-core", "version": "^1.0.0" }
+  ]
+}

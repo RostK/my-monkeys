@@ -29,7 +29,7 @@ multi-agent — confirmed by the user.
   - `apps/web/src/components/GreetingBanner/GreetingBanner.js` — modify: take `{ name }`
   - `apps/web/src/components/GreetingBanner/GreetingBanner.test.js` — modify: cover both greetings
   - `apps/web/messages/en.js` — modify: add `greeting.helloName`
-- **Skills to apply**: `engineering-paved-path:typescript-expert`, `engineering-paved-path:frontend-ui-architecture`
+- **Skills to apply**: `typescript-pack:typescript-expert`, `react-next-pack:frontend-ui-architecture`
 - **Known pitfalls**: "User-facing strings go through `t()`" — `README.md:8`
 - **Definition of done**: `npm test` green, `npm run typecheck` clean
 - **Depends on**: none
@@ -38,7 +38,7 @@ multi-agent — confirmed by the user.
 - **Files**:
   - `apps/api/src/modules/greetings/service.js` — modify: include `displayName`
   - `apps/api/src/modules/greetings/service.test.js` — modify: cover `displayName`
-- **Skills to apply**: `engineering-paved-path:onion-architecture`, `engineering-paved-path:typescript-expert`
+- **Skills to apply**: `node-backend-pack:onion-architecture`, `typescript-pack:typescript-expert`
 - **Known pitfalls**: "Services are pure and take their repository as an argument." — `README.md:14`
 - **Definition of done**: `npm test` green, `npm run typecheck` clean
 - **Depends on**: none

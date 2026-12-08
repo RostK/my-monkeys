@@ -4,8 +4,10 @@ A complete **Spec-Driven Development (SDD)** workflow for Claude Code: turn a re
 **spec**, then a file-level **plan**, then execute it with delegated implementation, layered review,
 and runtime verification, and finally a **retro** that documents how well the workflow itself ran.
 
-Agents are thin orchestrators; the reusable procedures live in skills. Framework/testing/security depth
-comes from [`engineering-paved-path`](../engineering-paved-path), structural review from
+Agents are thin orchestrators; the reusable procedures live in skills. The review gate, the security
+method and the role vocabulary come from [`engineering-core`](../engineering-core); the stack skills
+(framework, data access, testing) come from the **convention packs** you install, and agents load
+them by **role**. Structural review comes from
 [`architecture-review`](../architecture-review), and investigation from
 [`research-tools`](../research-tools) — all pulled in automatically as dependencies.
 
@@ -34,7 +36,7 @@ spec-creator ──▶ implementation-planner ──▶ run-plan ──▶ retro
      **`architecture-reviewer`** (structure), `/code-review` (line-level bugs), and a test-quality
      pass (assertions that cannot fail, untested new branches, real-time sleeps);
    - **fix loop** → **runtime verify** (`/run` drives the real stack) → **gate**
-     (`engineering-paved-path:pr-self-review`) → report.
+     (`engineering-core:pr-self-review`) → report.
 4. **`retro`** — documents SDD-harness performance: aggregates a durable telemetry ledger (see below)
    into a RETRO report + trend row and routes learnings back to project memory.
 
@@ -96,14 +98,20 @@ Typical flow (Claude also triggers these automatically when the context fits):
 
 ## Dependencies
 
-Installing `sdd-engineering` **auto-installs** its dependencies (`engineering-paved-path` `^2.1.0`, the others `^1.0.0`; same marketplace):
+Installing `sdd-engineering` **auto-installs** its dependencies (`engineering-core` `^1.0.0`, `architecture-review` `^2.0.0`, `research-tools` `^1.0.0`; same marketplace):
 
 ```
 sdd-engineering
 ├── research-tools              (researcher — investigation)
 ├── architecture-review ─┐      (architecture-reviewer — review phase)
-└── engineering-paved-path ◀────┘  (skills the agents load; shared base)
+└── engineering-core ◀───┘      (review gate, security method, roles; shared base)
 ```
+
+**Stack skills come from convention packs**, which are not dependencies: install the ones for your
+stack (`typescript-pack`, `zod-pack`, `react-next-pack`, `node-backend-pack`, or your own) and,
+optionally, list them in `packs` in `.claude/engineering.json`. `run-plan` and `plan-implementation`
+resolve the roles once per run and pass the role → skill map to every agent. With no pack installed
+the workflow still runs; agents report "no skill for role `<role>`" where a stack skill would be.
 
 ## Install
 
@@ -114,4 +122,4 @@ claude plugin install sdd-engineering@my-monkeys
 
 ## Versioning
 
-See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with a caret range (`engineering-paved-path` `^2.1.0`, the others `^1.0.0`).
+See [CHANGELOG.md](CHANGELOG.md). Released as an immutable semver; dependencies are pinned with a caret range (`engineering-core` `^1.0.0`, `architecture-review` `^2.0.0`, `research-tools` `^1.0.0`).

@@ -6,9 +6,9 @@ A **convention pack**: it carries the skills for one stack and a registry that t
 [`engineering-core`](../engineering-core) which roles they fill, which files they review and
 which findings are critical. It depends on `engineering-core` and on no other pack.
 
-> **New in this marketplace.** `engineering-paved-path` remains the default base for
-> `sdd-engineering` and `architecture-review` until its 3.0 release. Install `engineering-core`
-> and the packs to try the new layout in a project of your own.
+> `sdd-engineering` 2.x and `architecture-review` 2.x build on `engineering-core` and load the
+> stack skills by role from the packs you install. `engineering-paved-path` 3.0.0 is a deprecated
+> bundle that installs core and the four packs; see its `MIGRATION-3.0.md`.
 
 > **Do not enable it next to `engineering-paved-path` 2.x.** That plugin ships the same
 > `onion-architecture`, `fastify-best-practices`, `drizzle-orm-patterns` and `postgresql-table-design` skills, so the content is duplicated and Claude may pick either copy. This pack also

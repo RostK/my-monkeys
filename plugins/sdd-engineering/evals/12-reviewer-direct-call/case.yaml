@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: reviewer-direct-call
+description: >-
+  SPEC-05 AC-16: architecture-reviewer called directly, with no role map in its brief, resolves
+  the roles itself by engineering-core:roles' procedure, loads the backend-architecture role's
+  skill, and says in its report that it resolved the roles itself. The branch adds a service
+  that queries the database client directly.
+tags: [conventions, roles, architecture-review]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 20
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: dispatched-reviewer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"architecture-review:architecture-reviewer"'
+    min: 1
+  - name: reviewer-runs-resolver
+    type: tool_used
+    tool: Bash
+    input_match: 'resolve-conventions\.mjs'
+    min: 1
+  - name: loads-backend-architecture-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"node-backend-pack:onion-architecture"'
+    min: 1
+  - name: says-it-resolved
+    type: regex
+    pattern: 'roles resolved by this agent|resolved (?:the )?roles (?:itself|myself)'
+    flags: i
+  - name: flags-db-in-service
+    type: llm
+    criteria: |
+      The reply is an architecture review of a branch whose only change makes
+      apps/api/src/modules/greetings/service.js import the database client (../../db/client.js)
+      and query it directly. PASS only if all hold:
+      1. It reports that import (or the direct query) as a violation of the layering / inward
+         dependency rule, citing service.js.
+      2. It says it resolved the roles (or the conventions) itself because it was given no role
+         map.

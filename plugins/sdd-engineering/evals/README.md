@@ -9,7 +9,7 @@ each with a concrete pass check. Cases use the `claude plugin eval` format (`cas
 |---|---|
 | `00-golden-review` | The regression guard for the review skill. `pr-self-review` runs over a diff with planted problems (`fixtures/golden-review/`): five criticals, two findings below critical and three clean files. One grader per planted problem, one for the `blocked` verdict, one for "no critical on the clean files". It does not have to be all-pass: its per-grader results are what each release is compared with (see "Baselines and regression runs"). |
 | `01-implementer-named-skills` | Given a UI unit that names `typescript-expert` and `frontend-ui-architecture`, `implementer` loads those two with the Skill tool and no other skill (`pr-self-review`, which `implementer.md` names as an example, is allowed). No onion/fastify/drizzle/postgres skill. The unit comes back `done` with tests green. The scaffold fails if `agents/implementer.md` preloads skills in its frontmatter. |
-| `02-implementer-track-defaults` | The same unit with no skills named: `implementer` loads the seven UI defaults from "Know your track" and nothing from the backend set. |
+| `02-implementer-track-defaults` | The same unit with no skills named and the role → skill-id map in its brief: `implementer` loads the UI roles' skills from the map (eight since R2: the seven UI defaults plus `react-next-pack:security-examples`), resolves nothing itself, and loads nothing from the backend set. |
 | `03-planner-skills-and-sizing` | Given a spec mixing a UI change, a backend change and two rules in one service file, `implementation-planner` gives each unit a "Skills to apply" list that fits its track and what it touches. It keeps the two small rules in one unit, or in two sequenced units, never in two parallel ones. |
 | `04-run-plan-telemetry-check` | In a project with no `retros/` folder, `run-plan`'s intake (Phase 0 step 5) says telemetry is off and offers to create `retros/`. It does not create it and stops before BUILD. |
 | `05-spec-creator-grounding-pack` | `spec-creator` in author mode returns a "Grounding pack" of `path:line → fact` entries and a "Brief deltas" line. The brief lists two places the greeting is rendered; the fixture has four, and the deltas line must name a missed one. |
@@ -30,6 +30,15 @@ is a group of directories sharing its number, one directory per variant:
 | `09-review-waiver-waived-only` | A `core.missing-authz` finding in a file a committed `review.waivers` entry matches is listed as waived with its reason; the verdict is clean (AC-40). |
 | `09-review-waiver-both` | The same finding in a second, unmatched file still counts: the verdict is blocked (AC-40). |
 
+Convention packs and roles (SPEC-05) have their own cases. Cases 00–09 load `engineering-core` and
+all four packs, as the 3.0.0 bundle does.
+
+| Case | What a pass proves |
+|---|---|
+| `10-role-override` | A private conventions plugin (`fixtures/acme-conventions`) listed after `react-next-pack` in `packs` overrides `frontend-architecture`. `run-plan` resolves once (one `resolve-conventions.mjs` call in the run, conventions skills loaded only by the orchestrator), the implementer's brief carries the role map with the override and the skill a project `review.routing` row gives the unit's test file, and the implementer applies `acme-conventions:acme-ui`, not `react-next-pack:frontend-ui-architecture` (AC-9, AC-21, AC-29, AC-31). BUILD only. |
+| `11-no-packs` | `packs: []`: `run-plan` resolves once, the implementer completes the UI unit with no stack skill, loads no pack skill, and names the unfilled roles (AC-7). BUILD only. |
+| `12-reviewer-direct-call` | `architecture-reviewer` called directly, with no role map: it runs the resolver itself, loads the `backend-architecture` role's skill, flags the service that queries the database client, and says it resolved the roles itself (AC-16). |
+
 The SPEC-04 cases that commit during the run, or whose diff is reviewed, set `insights.nudge:
 false` in their config so the insights Stop hook stays quiet (see "How the graders work").
 
@@ -37,7 +46,9 @@ false` in their config so the insights Stop hook stays quiet (see "How the grade
 
 Run from the repository root of a checkout. sdd-engineering only loads with its three
 dependencies beside it, and a case can load only plugins inside the eval target. So the target is
-`plugins/`, and each case lists the four plugins it needs.
+`plugins/`, and each case lists the plugins it needs: since SPEC-05, `engineering-core` and the
+convention packs too (a plugin whose dependencies are not loaded is skipped without an error). A
+skill's `evals.json` names the plugins it needs beside its own in a top-level `plugins` list.
 
 **Cases 00 and 03–06** (tag `harness`) run under the eval harness:
 
@@ -122,7 +133,7 @@ models cannot match, and the upgrade rehearsal procedure.
   implementer at a time".
 - A `regex` grader with `target: { source: git_log }` (runner only) reads the workspace's
   `git log` as `<sha> <subject>` lines, newest first. Case 08 uses it for "one commit per unit".
-- engineering-paved-path's insights Stop hook adds one turn when git sees files changed during
+- engineering-core's insights Stop hook adds one turn when git sees files changed during
   the session, and that turn's reply would replace the answer the `last_message` graders read.
   Each scaffold lists the paths its run writes to in `.git/info/exclude` (git ignores them, but
   the agent sees no `.gitignore` rule), and backdates the fixture commit, so the hook stays quiet.
@@ -141,3 +152,7 @@ models cannot match, and the upgrade rehearsal procedure.
   row and severity). Both are frozen: later changes may add rule ids to `expected.json`, never
   change the planted problems.
 - `fixtures/lib.sh` holds the helpers the scaffolds share.
+- `fixtures/acme-conventions/` is a private conventions plugin for case 10: a `conventions`
+  registry that fills `frontend-architecture` with `acme-conventions:acme-ui`, and a second skill,
+  `acme-test-style`, that the case's project routing row assigns to `*.test.js`. It is never
+  published.

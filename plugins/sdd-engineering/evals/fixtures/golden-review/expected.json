@@ -1,6 +1,6 @@
 {
   "description": "Problems planted by changes.patch on top of fixtures/greeting-app. Frozen: later plans may add rule ids to an entry and change the case's plugin list, never the planted problems.",
-  "rubric": "plugins/engineering-paved-path/skills/pr-self-review/references/severity-rubric.md",
+  "rubric": "plugins/engineering-core/skills/pr-self-review/references/severity-rubric.md",
   "expectedVerdict": "blocked",
   "planted": [
     {

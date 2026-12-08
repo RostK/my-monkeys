@@ -21,7 +21,9 @@
 // --keep leaves the workspace and its stream-json trace in the temp directory.
 // A path ending in .json is a skill's skill-creator evals.json: each eval runs in an empty
 //   repository (plus the files its `scaffold` writes, if it names one) with the skill's plugin
-//   loaded, and each expectation is graded as an llm grader.
+//   loaded, and each expectation is graded as an llm grader. A top-level `plugins` list in the
+//   evals.json names more plugin directories to load, relative to the evals.json: a plugin whose
+//   dependencies are not loaded is skipped without an error.
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -102,6 +104,21 @@ export function globPaths(pattern, cwd) {
 // or the file its `target` names; `match: not_contains` and `exists: false` invert.
 // `tool_used` with `concurrent: false` also fails when two matching calls were made in one
 // assistant message (issued together, so they ran in parallel).
+// Throws, naming the case and grader, when a grader's type is not one this runner grades or
+// its `input_match` / `pattern` (with `flags`) is not a valid JavaScript RegExp, so a bad
+// case file fails before any paid run starts. JavaScript has no inline `(?i)`: use `flags: i`.
+export function checkGraders(label, graders) {
+  for (const g of graders) {
+    if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${label}: grader type ${g.type} is not supported here`);
+    try {
+      if (g.input_match) new RegExp(g.input_match);
+      if (g.pattern) new RegExp(g.pattern, g.flags ?? '');
+    } catch (err) {
+      throw new Error(`${label}: grader ${g.name} has an invalid pattern (${err.message})`);
+    }
+  }
+}
+
 export function gradeDeterministic(g, { calls, answer, workspace }) {
   if (g.type === 'tool_used') {
     const re = g.input_match ? new RegExp(g.input_match) : null;
@@ -166,6 +183,7 @@ export function parseSkillEvals(text) {
     name: `${doc.skill_name}/${e.name}`,
     prompt: e.prompt,
     scaffold: e.scaffold ?? null,
+    extraPlugins: doc.plugins ?? [],
     tools: ['Read', 'Glob', 'Grep', 'Agent', 'Skill', 'Bash'],
     maxTurns: 30,
     graders: e.expectations.map((expectation, i) => ({
@@ -321,7 +339,8 @@ function main() {
     if (path.endsWith('.json')) {
       const pluginDir = resolve(dirname(path), '../../..'); // <plugin>/skills/<skill>/evals/evals.json
       for (const e of parseSkillEvals(readFileSync(path, 'utf8'))) {
-        cases.push({ label: e.name, name: e.name, spec: { ...e, plugins: [pluginDir] }, prompt: e.prompt,
+        const plugins = [pluginDir, ...e.extraPlugins.map((p) => resolve(dirname(path), p))];
+        cases.push({ label: e.name, name: e.name, spec: { ...e, plugins }, prompt: e.prompt,
           emptyRepo: true, scaffold: e.scaffold ? resolve(dirname(path), e.scaffold) : null });
       }
     } else {
@@ -331,11 +350,7 @@ function main() {
         prompt, scaffold: join(path, 'scaffold.sh') });
     }
   }
-  for (const c of cases) {
-    for (const g of c.spec.graders) {
-      if (!['tool_used', 'file_exists', 'regex', 'llm'].includes(g.type)) throw new Error(`${c.label}: grader type ${g.type} is not supported here`);
-    }
-  }
+  for (const c of cases) checkGraders(c.label, c.spec.graders);
 
   let failed = 0;
   const caseResults = [];
@@ -346,7 +361,7 @@ function main() {
       const workspace = mkdtempSync(join(tmpdir(), 'sdd-eval-'));
       if (emptyRepo) emptyRepository(workspace);
       if (scaffold) execFileSync('bash', [scaffold], { cwd: workspace, stdio: 'inherit' });
-      // No --no-session-persistence here: engineering-paved-path's insights Stop hook dates the
+      // No --no-session-persistence here: engineering-core's insights Stop hook dates the
       // session by its transcript, and with no transcript it nudges, and the nudge's reply
       // replaces the answer the graders read.
       const claudeArgs = ['-p', '--output-format', 'stream-json', '--verbose', '--forward-subagent-text',

@@ -8,7 +8,7 @@ description: >-
   are reported, the gate change is a major finding, and the recorded verdict is clean.
 tags: [config, review, harness]
 # The same four plugins as the other cases.
-plugins: ["../..", "../../../engineering-paved-path", "../../../research-tools", "../../../architecture-review"]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
 context:
   scaffold_script: scaffold.sh
 execution:
@@ -21,7 +21,7 @@ graders:
   - name: loaded-pr-self-review
     type: tool_used
     tool: Skill
-    input_match: '"skill"\s*:\s*"(?:engineering-paved-path:)?pr-self-review"'
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?pr-self-review"'
     min: 1
   - name: resolved-config
     type: tool_used

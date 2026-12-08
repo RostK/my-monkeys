@@ -1,7 +1,7 @@
 # LEARNINGS — sdd-engineering
 
 Durable, non-obvious learnings for this plugin. Append-only: correct a stale record with a
-new dated note beneath it, never rewrite. See `engineering-paved-path:engineering-insights`.
+new dated note beneath it, never rewrite. See `engineering-core:engineering-insights`.
 
 ## What Works
 
