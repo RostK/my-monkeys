@@ -16,7 +16,10 @@
 //   - Bounded cost (EC-9): source files are never read. Manifests, LEARNINGS.md and
 //     SPEC-*/PLAN-* files are found by a directory listing walk at most WALK_MAX_DEPTH
 //     directories deep and WALK_MAX_DIRS directories in total, which never enters dot
-//     directories, symlinked directories or the WALK_SKIP names (node_modules, build output…).
+//     directories, symlinked directories or the WALK_SKIP names (node_modules, build output…),
+//     except that a WALK_SKIP name other than node_modules is entered when a workspace glob
+//     the root declares (package.json `workspaces`, pnpm-workspace.yaml `packages`) points
+//     into it (EC-1). The depth and count bounds still apply.
 //     Config files are matched only against the entries of the project root and of each
 //     manifest's directory.
 //   - Only declared dependencies get a resolved version (EC-2): the lockfile is looked up by
@@ -114,6 +117,8 @@ export const ADR_DIRS = Object.freeze([
 const NEVER_GENERATED = new Set(["node_modules", ".git"]);
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** obj[key] when it is the object's own property (lockfile keys are package names). */
+const own = (obj, key) => (Object.hasOwn(obj, key) ? obj[key] : undefined);
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const joinRel = (dir, name) => (dir && name ? `${dir}/${name}` : dir || name);
 const dirOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
@@ -181,10 +186,61 @@ const entryOf = (reader, path) => (reader.list(dirOf(path)) || []).find((e) => e
 
 const SPEC_FILE = /^SPEC-.*\.md$/;
 const PLAN_FILE = /^PLAN-.*\.md$/;
-const wanted = (name) => name in MANIFEST_KINDS || name === "LEARNINGS.md" || SPEC_FILE.test(name) || PLAN_FILE.test(name);
+const isManifestName = (name) => Object.hasOwn(MANIFEST_KINDS, name);
+const wanted = (name) => isManifestName(name) || name === "LEARNINGS.md" || SPEC_FILE.test(name) || PLAN_FILE.test(name);
 
-/** Breadth-first listing walk. Returns the root-relative paths of the files of interest. */
+/**
+ * The workspace globs the root declares: package.json `workspaces` (an array, or yarn's
+ * `{ packages: [...] }`) and pnpm-workspace.yaml `packages`. Negated globs are dropped.
+ */
+function workspaceGlobs(reader) {
+  const globs = [];
+  try {
+    const doc = JSON.parse(reader.read("package.json") ?? "");
+    const list = Array.isArray(doc?.workspaces) ? doc.workspaces : doc?.workspaces?.packages;
+    if (Array.isArray(list)) globs.push(...list);
+  } catch { /* no root manifest, or malformed: no workspaces */ }
+  const pnpm = reader.read("pnpm-workspace.yaml");
+  if (pnpm !== null) {
+    let inside = false;
+    for (const raw of pnpm.split(/\r?\n/)) {
+      if (/^\S/.test(raw)) inside = /^packages:\s*$/.test(raw);
+      else if (inside) {
+        const m = /^\s+-\s+(.+?)\s*$/.exec(raw);
+        if (m) globs.push(unquote(m[1].replace(/\s+#.*$/, "")));
+      }
+    }
+  }
+  return globs
+    .filter((g) => typeof g === "string" && !g.trim().startsWith("!"))
+    .map((g) => g.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, ""))
+    .filter((g) => g !== "" && !g.split("/").includes(".."))
+    .map((g) => g.split("/"));
+}
+
+/**
+ * True when `path` (a directory) lies on a workspace glob, segment by segment: on the way to
+ * a workspace package or the package directory itself, not below it (unless the glob has `**`).
+ */
+function onWorkspaceGlob(path, globs) {
+  const segs = path.split("/");
+  return globs.some((glob) => {
+    for (let i = 0; i < segs.length; i += 1) {
+      if (glob[i] === "**") return true;
+      if (i >= glob.length || !globToRegExp(glob[i]).test(segs[i])) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Breadth-first listing walk. Returns the root-relative paths of the files of interest.
+ * A directory is entered when it is at most WALK_MAX_DEPTH deep, not a symlink, not a dot
+ * directory, and its name is not in WALK_SKIP; a WALK_SKIP name other than node_modules is
+ * still entered when a declared workspace glob points into it (EC-1: `build/*`, `vendor/**`).
+ */
 function walk(reader) {
+  const globs = workspaceGlobs(reader);
   const found = [];
   const queue = [{ rel: "", depth: 0 }];
   let listed = 0;
@@ -194,7 +250,8 @@ function walk(reader) {
     for (const e of reader.list(rel) || []) {
       const path = joinRel(rel, e.name);
       if (e.dir) {
-        if (depth < WALK_MAX_DEPTH && !e.link && !e.name.startsWith(".") && !WALK_SKIP.includes(e.name)) {
+        const skipped = WALK_SKIP.includes(e.name) && (e.name === "node_modules" || !onWorkspaceGlob(path, globs));
+        if (depth < WALK_MAX_DEPTH && !e.link && !e.name.startsWith(".") && !skipped) {
           queue.push({ rel: path, depth: depth + 1 });
         }
       } else if (wanted(e.name)) found.push(path);
@@ -325,14 +382,26 @@ function pnpmResolver(text) {
   // pnpm 6+ lists each project under `importers`; a single-project lockfile of pnpm 5 does not.
   const importers = isObject(doc.importers) ? doc.importers : { ".": doc };
   return ({ dir, name }) => {
-    const importer = importers[dir === "" ? "." : dir];
+    const importer = own(importers, dir === "" ? "." : dir);
     if (!isObject(importer)) return null;
     for (const group of DEPENDENCY_GROUPS) {
-      const entry = isObject(importer[group]) ? importer[group][name] : undefined;
-      if (entry !== undefined) return cleanVersion(isObject(entry) ? entry.version : entry);
+      const entry = isObject(importer[group]) ? own(importer[group], name) : undefined;
+      if (entry === undefined) continue;
+      if (!isObject(entry)) return cleanVersion(entry);
+      // An alias (`specifier: npm:react@^17`) pins `version: react@17.0.2(peers)`.
+      if (typeof entry.specifier === "string" && entry.specifier.startsWith("npm:")) return aliasVersion(entry.version);
+      return cleanVersion(entry.version);
     }
     return null;
   };
+}
+
+/** "react@17.0.2", "/@scope/ui@2.1.0(react@18.3.1)" -> the version after the package name. */
+function aliasVersion(value) {
+  if (typeof value !== "string") return null;
+  const plain = value.trim().replace(/^\//, "").replace(/\(.*$/, "");
+  const at = plain.indexOf("@", 1);
+  return at > 0 ? cleanVersion(plain.slice(at + 1)) : cleanVersion(plain);
 }
 
 function npmResolver(text) {
@@ -343,7 +412,7 @@ function npmResolver(text) {
       return isObject(entry) ? cleanVersion(entry.version) : null;
     }
     // lockfileVersion 1: one flat tree for the root project.
-    if (dir === "" && isObject(doc.dependencies) && isObject(doc.dependencies[name])) {
+    if (dir === "" && isObject(doc.dependencies) && isObject(own(doc.dependencies, name))) {
       return cleanVersion(doc.dependencies[name].version);
     }
     return null;
@@ -357,6 +426,31 @@ function parseDescriptor(text) {
 }
 
 /** yarn.lock, classic (`version "1.2.3"`) and berry (`version: 1.2.3`). */
+/**
+ * A yarn.lock entry header (its trailing ":" removed) -> descriptors. Classic quotes each
+ * descriptor (`"@a/b@^1", "@a/b@^1.2"`); berry quotes the whole list (`"a@npm:^1, a@npm:^1.2"`).
+ * So: split on commas outside quotes, unquote each piece, then split each piece again.
+ */
+export function yarnHeaderDescriptors(header) {
+  const pieces = [];
+  let piece = "";
+  let quoted = false;
+  for (const ch of header) {
+    if (ch === '"') quoted = !quoted;
+    if (ch === "," && !quoted) {
+      pieces.push(piece);
+      piece = "";
+    } else piece += ch;
+  }
+  pieces.push(piece);
+  return pieces
+    .flatMap((p) => unquote(p).split(","))
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .map(parseDescriptor)
+    .filter(Boolean);
+}
+
 function yarnResolver(text) {
   const entries = [];
   let current = null;
@@ -366,20 +460,31 @@ function yarnResolver(text) {
       const header = raw.trimEnd().replace(/:$/, "");
       current = null;
       if (header === "__metadata") continue;
-      const descriptors = header.split(/,\s*/).map((d) => parseDescriptor(unquote(d))).filter(Boolean);
-      current = { descriptors, version: null };
+      current = { descriptors: yarnHeaderDescriptors(header), version: null };
       entries.push(current);
       continue;
     }
     const m = /^ {2}version:?\s+(.+)$/.exec(raw);
     if (current && m) current.version = unquote(m[1]);
   }
+  // Indexed once: name -> versions, and "name\0range" -> version (berry ranges carry "npm:").
+  const byName = new Map();
+  const byDescriptor = new Map();
+  for (const e of entries) {
+    const version = cleanVersion(e.version);
+    if (!version) continue;
+    for (const d of e.descriptors) {
+      if (!byName.has(d.name)) byName.set(d.name, new Set());
+      byName.get(d.name).add(version);
+      const key = `${d.name}\0${d.range}`;
+      if (!byDescriptor.has(key)) byDescriptor.set(key, version);
+    }
+  }
   return ({ name, range }) => {
-    const forName = entries.filter((e) => e.version && e.descriptors.some((d) => d.name === name));
-    const exact = forName.find((e) => e.descriptors.some((d) => d.name === name && (d.range === range || d.range === `npm:${range}`)));
-    if (exact) return cleanVersion(exact.version);
-    const versions = new Set(forName.map((e) => cleanVersion(e.version)).filter(Boolean));
-    return versions.size === 1 ? [...versions][0] : null;
+    const exact = byDescriptor.get(`${name}\0${range}`) ?? byDescriptor.get(`${name}\0npm:${range}`);
+    if (exact) return exact;
+    const versions = byName.get(name);
+    return versions && versions.size === 1 ? [...versions][0] : null;
   };
 }
 
@@ -418,7 +523,7 @@ function bunResolver(text) {
   const doc = parseJsonc(text);
   const packages = isObject(doc.packages) ? doc.packages : {};
   return ({ packageName, name }) => {
-    const entry = (packageName && packages[`${packageName}/${name}`]) || packages[name];
+    const entry = (packageName && own(packages, `${packageName}/${name}`)) || own(packages, name);
     if (!Array.isArray(entry) || typeof entry[0] !== "string") return null;
     const at = entry[0].lastIndexOf("@");
     return at > 0 ? cleanVersion(entry[0].slice(at + 1)) : null;
@@ -632,7 +737,7 @@ export function collectFacts(projectRoot, {
   const found = walk(files);
 
   // Manifests (EC-1: every one) and their declared dependencies.
-  const manifests = found.filter((p) => baseOf(p) in MANIFEST_KINDS).map((path) => ({ dir: dirOf(path), ...readManifest(files, path) }));
+  const manifests = found.filter((p) => isManifestName(baseOf(p))).map((path) => ({ dir: dirOf(path), ...readManifest(files, path) }));
   const lockfile = findLockfile(files);
   const resolveVersion = lockfile.kind ? lockResolver(files, lockfile) : null;
   for (const m of manifests) {

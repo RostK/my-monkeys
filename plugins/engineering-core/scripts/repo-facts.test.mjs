@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import {
   BUILTIN_CONFIG_PATTERNS, FACTS_VERSION, MANIFEST_KINDS, WALK_MAX_DEPTH, cleanVersion, collectFacts,
-  hostKindOf, isCodegenScript, loadCatalogPatterns, parseArgs, parseJsonc, parseYamlMappings,
+  hostKindOf, isCodegenScript, loadCatalogPatterns, parseArgs, parseJsonc, parseYamlMappings, yarnHeaderDescriptors,
 } from "./repo-facts.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -475,6 +475,93 @@ test("small parsers and predicates", () => {
   for (const yes of ["codegen", "codegen:watch", "generate", "db:generate", "gen:api", "prepare"]) assert.ok(isCodegenScript(yes), yes);
   for (const no of ["build", "gen", "general", "prepublish", "test"]) assert.ok(!isCodegenScript(no), no);
   assert.deepEqual(parseArgs(["--project", "x", "--match", "a", "--match", "b", "--bogus"]), { project: "x", match: ["a", "b"], problems: ['unknown argument "--bogus"'] });
+});
+
+// ---------------------------------------------------------------------------
+// Review round 1
+// ---------------------------------------------------------------------------
+
+const facts1 = (files) => collectFacts("/p", { reader: memoryReader(files), git: NO_GIT, catalogPatterns: [] });
+
+test("yarn berry: a header with several descriptors in one quoted string, two versions of the package, scoped names", () => {
+  const lock = [
+    "__metadata:", "  version: 8", "",
+    '"react@npm:^17.0.0":', "  version: 17.0.2", "",
+    '"react@npm:^18.0.0, react@npm:^18.1.0":', "  version: 18.3.1", "",
+    '"@types/react@npm:^17.0.0":', "  version: 17.0.80", "",
+    '"@types/react@npm:^18.0.0, @types/react@npm:^18.2.0":', "  version: 18.3.3", "",
+    '"pinned@npm:1.0.0":', "  version: 1.0.0", "",
+  ].join("\n");
+  const facts = facts1({
+    "package.json": '{"dependencies":{"react":"^18.1.0","@types/react":"^18.2.0","pinned":"1.0.0"}}',
+    "yarn.lock": lock,
+  });
+  const deps = depsOf(facts, "package.json");
+  assert.equal(deps.react.resolved, "18.3.1");
+  assert.equal(deps["@types/react"].resolved, "18.3.3");
+  assert.equal(deps.pinned.resolved, "1.0.0");
+});
+
+test("yarn classic: separately quoted descriptors still parse, with two versions of a scoped package", () => {
+  const lock = [
+    "# yarn lockfile v1", "",
+    '"@babel/core@^7.0.0", "@babel/core@^7.24.0":', '  version "7.24.5"', "",
+    '"@babel/core@^6.0.0":', '  version "6.26.3"', "",
+    "lodash@^4.0.0, lodash@^4.17.0:", '  version "4.17.21"', "",
+    "lodash@^3.0.0:", '  version "3.10.1"', "",
+  ].join("\n");
+  const deps = depsOf(facts1({ "package.json": '{"dependencies":{"@babel/core":"^7.24.0","lodash":"^4.17.0"}}', "yarn.lock": lock }), "package.json");
+  assert.equal(deps["@babel/core"].resolved, "7.24.5");
+  assert.equal(deps.lodash.resolved, "4.17.21");
+});
+
+test("yarn headers: classic, berry and mixed quoting give clean descriptors", () => {
+  assert.deepEqual(yarnHeaderDescriptors('"react@npm:^18.0.0, react@npm:^18.1.0"'), [
+    { name: "react", range: "npm:^18.0.0" }, { name: "react", range: "npm:^18.1.0" }]);
+  assert.deepEqual(yarnHeaderDescriptors('"@babel/core@^7.0.0", "@babel/core@^7.24.0"'), [
+    { name: "@babel/core", range: "^7.0.0" }, { name: "@babel/core", range: "^7.24.0" }]);
+  assert.deepEqual(yarnHeaderDescriptors("lodash@^4.0.0, lodash@^4.17.0"), [
+    { name: "lodash", range: "^4.0.0" }, { name: "lodash", range: "^4.17.0" }]);
+});
+
+test("a file named like an Object.prototype member is not a manifest", () => {
+  const facts = facts1({ "package.json": "{}", constructor: "", toString: "", "a/hasOwnProperty": "", "a/__proto__": "" });
+  assert.deepEqual(facts.manifests.map((m) => m.path), ["package.json"]);
+});
+
+test("EC-1: a skipped directory name is walked when a declared workspace glob points into it", () => {
+  const npm = facts1({
+    "package.json": '{"workspaces":["build/*","./tools/vendor/"]}',
+    "build/a/package.json": "{}",
+    "build/a/dist/package.json": "{}", // inside the package: the usual skip applies
+    "tools/vendor/package.json": "{}",
+    "dist/package.json": "{}",
+    "node_modules/x/package.json": "{}",
+  });
+  assert.deepEqual(npm.manifests.map((m) => m.path), ["build/a/package.json", "package.json", "tools/vendor/package.json"]);
+  const yarnObject = facts1({ "package.json": '{"workspaces":{"packages":["out/*"]}}', "out/x/package.json": "{}" });
+  assert.deepEqual(yarnObject.manifests.map((m) => m.path), ["out/x/package.json", "package.json"]);
+  const pnpm = facts1({
+    "package.json": "{}",
+    "pnpm-workspace.yaml": "packages:\n  - 'vendor/**'\n  - \"apps/*\"\n  - '!**/test/**'\n",
+    "vendor/libs/one/package.json": "{}",
+    "apps/web/package.json": "{}",
+    "fixtures/package.json": "{}",
+  });
+  assert.deepEqual(pnpm.manifests.map((m) => m.path), ["apps/web/package.json", "package.json", "vendor/libs/one/package.json"]);
+});
+
+test("pnpm v9 alias: the aliased package's version is resolved", () => {
+  const lock = [
+    "lockfileVersion: '9.0'", "", "importers:", "", "  .:", "    dependencies:",
+    "      react17:", "        specifier: npm:react@^17", "        version: react@17.0.2",
+    "      '@my/ui':", "        specifier: npm:@scope/ui@^2", "        version: '@scope/ui@2.1.0(react@18.3.1)'",
+    "      odd:", "        specifier: npm:odd@^1", "        version: not-a-version",
+  ].join("\n");
+  const deps = depsOf(facts1({ "package.json": '{"dependencies":{"react17":"npm:react@^17","@my/ui":"npm:@scope/ui@^2","odd":"npm:odd@^1"}}', "pnpm-lock.yaml": lock }), "package.json");
+  assert.equal(deps.react17.resolved, "17.0.2");
+  assert.equal(deps["@my/ui"].resolved, "2.1.0");
+  assert.equal(deps.odd.resolved, null);
 });
 
 test("the schema's manifest kinds are the script's", () => {
