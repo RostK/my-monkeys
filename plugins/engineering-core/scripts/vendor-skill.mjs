@@ -20,7 +20,11 @@
 // (execFileSync with argument arrays). Upstream content is data: it is hashed, copied and
 // scanned with a plain pattern list, never executed or interpreted.
 //
-// CLI:  node vendor-skill.mjs [--project <dir>] <subcommand> ...
+// CLI:  node vendor-skill.mjs [--project <dir>] <subcommand> [--] <positionals> [<flags>]
+//       Order is strict: `--project` only before the subcommand; then exactly the
+//       subcommand's positionals (none may start with "-" or contain whitespace or control
+//       characters); then only that subcommand's own flags. `--` before the positionals ends
+//       options (no flag may follow). Anything else is a `usage` error.
 //         resolve <url> <ref>
 //         preview <url> <sha> <subdir>
 //         stage   <url> <sha> <subdir> <name> [--targets <json>] [--license-ack] [--replace]
@@ -489,7 +493,9 @@ const AGENT_PATTERNS = [
 ];
 const SHELL_PATTERNS = [
   /!`[^`]+`/,
-  /(?:^|[\s;&|(`$])(?:curl|wget|npx|sudo|chmod|chown|eval|iex)(?=\s|$)/i,
+  /(?:^|[\s;&|(`$])(?:curl|wget|npx|sudo|chmod|chown)(?=\s|$)/i,
+  // eval / iex only in command position: line start, after ; && || |, in $( ) or backticks.
+  /(?:^\s*|[;&|]\s*|\$\(\s*|`\s*)(?:eval|iex)(?=\s|$)/i,
   /(?:^|[\s;&|(`$])rm\s+-[a-z]*(?:rf|fr)\b/i,
   /(?:^|[\s;&|(`$])(?:npm\s+(?:i|install|exec|run)|pnpm\s+(?:dlx|add|i|install)|yarn\s+(?:add|dlx)|pip3?\s+install|(?:ba)?sh\s+-c)\b/i,
   /\b(?:Invoke-WebRequest|Invoke-Expression|Start-Process)\b/i,
@@ -1351,7 +1357,32 @@ function listEntry(name, dir, record) {
   return out;
 }
 
-export function cmdList({ root }) {
+/**
+ * What an approved skill's directory now holds that its record does not account for:
+ * record.files with localChanges applied, against the files on disk (the record excluded).
+ * Links and special files count as changed. Returns [{ path, status }] or null.
+ */
+function approvedFileChanges(dir, record) {
+  if (!Array.isArray(record.files)) return null;
+  const expected = new Map(record.files.map((f) => [f.path, f.sha256]));
+  for (const c of Array.isArray(record.localChanges) ? record.localChanges : []) {
+    if (c.status === "removed") expected.delete(c.path);
+    else expected.set(c.path, c.sha256);
+  }
+  const changes = [];
+  const actual = [];
+  for (const e of walkDisk(dir)) {
+    if (e.path === PROVENANCE_FILE) continue;
+    if (e.type !== "file") { changes.push({ path: e.path, status: e.type }); continue; }
+    actual.push({ path: e.path, sha256: sha256(readFileSync(join(dir, ...e.path.split("/")))) });
+  }
+  const linkPaths = new Set(changes.map((c) => c.path));
+  const recorded = [...expected].filter(([p]) => !linkPaths.has(p)).map(([path, h]) => ({ path, sha256: h }));
+  for (const c of diffFiles(recorded, actual)) changes.push({ path: c.path, status: c.status });
+  return changes.length > 0 ? changes.sort(byPath) : null;
+}
+
+export function cmdList({ root, env }) {
   const stagedRoot = stagedRootOf(root);
   const skillsRoot = skillsRootOf(root);
   checkProjectPath(root, stagedRoot);
@@ -1407,6 +1438,12 @@ export function cmdList({ root }) {
     if (record.status === "pending-review" || record.status === "draft") {
       problem(name, dir, "unapproved-in-skills", `${dir}/ holds a skill whose record says ${record.status}: it is loaded without approval (AC-30)`);
     }
+    if (record.seam === true && !seamDir(env)) problems.push({ name, dir, code: "seam-record", message: `${dir}/ has a record written by the eval seam (${FIXTURES_ENV})` });
+    const changed = approvedFileChanges(abs, record);
+    if (changed) problems.push({ name, dir, code: "files-changed", message: `${dir}/ differs from its record: ${changed.map((c) => `${c.path} (${c.status})`).join(", ")}`, changes: changed });
+  }
+  for (const s of staged) {
+    if (s.seam === true && !seamDir(env)) problems.push({ name: s.name, dir: s.dir, code: "seam-record", message: `${s.dir}/ has a record written by the eval seam (${FIXTURES_ENV})` });
   }
   return {
     ok: true, command: "list", projectRoot: toPosix(root),
@@ -1419,7 +1456,7 @@ export function cmdList({ root }) {
 // CLI
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = { "--project": "project", "--targets": "targets", "--sources": "sources" };
+const VALUE_FLAGS = { "--targets": "targets", "--sources": "sources" };
 const BOOL_FLAGS = { "--license-ack": "licenseAck", "--replace": "replace", "--accept-local-changes": "acceptLocalChanges", "--no-upstream-check": "noUpstreamCheck" };
 const COMMANDS = {
   resolve: { args: ["url", "ref"], flags: [], handler: cmdResolve },
@@ -1431,17 +1468,54 @@ const COMMANDS = {
   list: { args: [], flags: [], handler: cmdList, project: true },
 };
 
+/**
+ * Strict argument order, so that an unquoted value cannot smuggle in options:
+ *   [--project <dir>] <subcommand> [--] <positional>... [<subcommand flag>...]
+ * `--project` only before the subcommand; exactly the subcommand's positionals next (none may
+ * start with "-" or hold whitespace or control characters); then only that subcommand's own
+ * flags. A `--` before the positionals ends options: nothing may follow them.
+ * Returns { project, command, positionals, options, problems }.
+ */
 export function parseArgs(argv) {
-  const out = { positionals: [], options: {}, problems: [] };
-  for (let i = 0; i < argv.length; i += 1) {
+  const out = { project: undefined, command: undefined, positionals: [], options: {}, problems: [] };
+  const problem = (m) => out.problems.push(m);
+  let i = 0;
+  while (i < argv.length && argv[i].startsWith("-")) {
+    if (argv[i] === "--project" && i + 1 < argv.length && out.project === undefined) { out.project = argv[i + 1]; i += 2; continue; }
+    problem(argv[i] === "--project" ? "--project needs one value, given once" : `only --project <dir> may come before the subcommand (got ${JSON.stringify(argv[i])})`);
+    return out;
+  }
+  out.command = argv[i];
+  i += 1;
+  const spec = Object.hasOwn(COMMANDS, out.command ?? "") ? COMMANDS[out.command] : null;
+  if (!spec) return out;
+  let endOfOptions = false;
+  if (argv[i] === "--") { endOfOptions = true; i += 1; }
+  for (let n = 0; n < spec.args.length; n += 1, i += 1) {
     const arg = argv[i];
+    if (arg === undefined) { problem(`${out.command} takes ${spec.args.map((a) => `<${a}>`).join(" ")}`); return out; }
+    if (arg.startsWith("-")) { problem(`<${spec.args[n]}> may not start with "-" (got ${JSON.stringify(arg)}); options come after the positionals`); return out; }
+    if (CONTROL_OR_SPACE.test(arg)) { problem(`<${spec.args[n]}> may not contain whitespace or control characters (got ${JSON.stringify(arg)})`); return out; }
+    out.positionals.push(arg);
+  }
+  const flagNames = Object.fromEntries(Object.entries({ ...VALUE_FLAGS, ...BOOL_FLAGS }).filter(([, k]) => spec.flags.includes(k)));
+  while (i < argv.length) {
+    const arg = argv[i];
+    if (endOfOptions) { problem(`nothing may follow the positionals after "--" (got ${JSON.stringify(arg)})`); return out; }
+    if (!Object.hasOwn(flagNames, arg)) {
+      problem(arg.startsWith("-") ? `${out.command} does not take ${arg}` : `${out.command} takes ${spec.args.length} positional argument(s); unexpected ${JSON.stringify(arg)}`);
+      return out;
+    }
+    const key = flagNames[arg];
+    if (Object.hasOwn(out.options, key)) { problem(`${arg} given twice`); return out; }
     if (Object.hasOwn(VALUE_FLAGS, arg)) {
-      if (i + 1 >= argv.length) out.problems.push(`${arg} needs a value`);
-      else out.options[VALUE_FLAGS[arg]] = argv[i + 1];
+      if (i + 1 >= argv.length) { problem(`${arg} needs a value`); return out; }
+      out.options[key] = argv[i + 1];
+      i += 2;
+    } else {
+      out.options[key] = true;
       i += 1;
-    } else if (Object.hasOwn(BOOL_FLAGS, arg)) out.options[BOOL_FLAGS[arg]] = true;
-    else if (arg.startsWith("-")) out.problems.push(`unknown option or argument starting with "-": ${JSON.stringify(arg)}`);
-    else out.positionals.push(arg);
+    }
   }
   return out;
 }
@@ -1449,17 +1523,14 @@ export function parseArgs(argv) {
 /** Runs one CLI invocation. Returns { result, exitCode }; never throws. */
 export async function run(argv, env = process.env) {
   const parsed = parseArgs(argv);
-  const [command, ...rest] = parsed.positionals;
+  const command = parsed.command;
   try {
     const spec = Object.hasOwn(COMMANDS, command ?? "") ? COMMANDS[command] : null;
-    if (!spec) fail("usage", `unknown subcommand ${JSON.stringify(command ?? "")}; one of ${Object.keys(COMMANDS).join(", ")}`);
     if (parsed.problems.length > 0) fail("usage", parsed.problems.join("; "));
-    if (rest.length !== spec.args.length) fail("usage", `${command} takes ${spec.args.map((a) => `<${a}>`).join(" ") || "no arguments"}`);
-    const flagName = (k) => Object.entries({ ...VALUE_FLAGS, ...BOOL_FLAGS }).find(([, v]) => v === k)[0];
-    const misplaced = Object.keys(parsed.options).filter((k) => k !== "project" && !spec.flags.includes(k));
-    if (misplaced.length > 0) fail("usage", `${command} does not take ${misplaced.map(flagName).join(", ")}`);
-    const input = { ...parsed.options, env, ...Object.fromEntries(spec.args.map((a, i) => [a, rest[i]])) };
-    if (spec.project) input.root = resolve(await projectRootOf(parsed.options.project, env));
+    if (!spec) fail("usage", `unknown subcommand ${JSON.stringify(command ?? "")}; one of ${Object.keys(COMMANDS).join(", ")}`);
+    const rest = parsed.positionals;
+    const input = { ...parsed.options, project: parsed.project, env, ...Object.fromEntries(spec.args.map((a, i) => [a, rest[i]])) };
+    if (spec.project) input.root = resolve(await projectRootOf(parsed.project, env));
     const result = spec.handler(input);
     if (input.root && result.projectRoot === undefined) result.projectRoot = toPosix(input.root);
     return { result, exitCode: 0 };

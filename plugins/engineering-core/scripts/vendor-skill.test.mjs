@@ -1013,6 +1013,87 @@ test("list: staged, approved, foreign and problems, read-only", () => {
   assert.deepEqual(r.json.approved.map((s) => [s.name, s.status]), [["shipped", "approved"], ["sneaky", "pending-review"]]);
   assert.deepEqual(r.json.foreign, ["hand-made"]);
   const codes = r.json.problems.map((p) => `${p.name}:${p.code}`).sort();
-  assert.deepEqual(codes, ["broken:bad-record", "demo:index-mismatch", "drafty:no-record", "sneaky:unapproved-in-skills"]);
+  assert.deepEqual(codes, ["broken:bad-record", "demo:index-mismatch", "drafty:no-record", "sneaky:files-changed", "sneaky:unapproved-in-skills"]);
   assert.ok(r.json.problems.every((p) => typeof p.message === "string" && typeof p.dir === "string"));
+});
+
+// ===========================================================================
+// Third round: strict argument order, list re-hash and seam records, eval false positive
+// ===========================================================================
+
+test("strict argument order: an unquoted injected value cannot add options", () => {
+  const project = newProject();
+  const other = newProject();
+  // `skills/pw --license-ack --project ../other` split by a shell into four arguments.
+  const injected = ["stage", NOLICENSE.bare, NOLICENSE.head, "skills/x", "--license-ack", "--project", other, "x"];
+  const r = cli(injected, { project });
+  assert.equal(r.code, 1);
+  assert.equal(r.json.code, "usage", JSON.stringify(r.json));
+  const asName = cli(["stage", NOLICENSE.bare, NOLICENSE.head, "skills/x", "x", "--license-ack", "--project", other], { project });
+  assert.equal(asName.json.code, "usage", "--project after the subcommand");
+  const oneArg = cli(["stage", NOLICENSE.bare, NOLICENSE.head, "skills/x --license-ack", "x"], { project });
+  assert.equal(oneArg.json.code, "usage", "whitespace in a positional");
+  const control = cli(["promote", "demo\u0007"], { project });
+  assert.equal(control.json.code, "usage", "control character in a positional");
+  assert.equal(cli(["promote", "--replace", "demo"], { project }).json.code, "usage", "flags before positionals");
+  assert.equal(cli(["promote", "demo", "extra"], { project }).json.code, "usage", "too many positionals");
+  assert.equal(cli(["promote", "demo", "--replace", "--replace"], { project }).json.code, "usage", "a flag twice");
+  assert.equal(cli(["compare", "demo", "--license-ack"], { project }).json.code, "usage", "another subcommand's flag");
+  for (const dir of [project, other]) assert.equal(existsSync(join(dir, ".claude")), false);
+
+  // `--` ends options: the positionals follow, nothing after them.
+  const dashed = cli(["stage", "--", MAIN.bare, MAIN.head, "skills/demo", "demo"], { project });
+  assert.equal(dashed.code, 0, JSON.stringify(dashed.json));
+  const after = cli(["promote", "--", "demo", "--accept-local-changes"], { project });
+  assert.equal(after.json.code, "usage");
+  assert.equal(cli(["promote", "--", "-demo"], { project }).json.code, "usage", "a positional starting with -");
+  // The documented forms still work.
+  assert.equal(cli(["promote", "demo", "--no-upstream-check", "--replace"], { project }).code, 0);
+});
+
+test("list re-hashes approved skills (files-changed), honouring recorded localChanges", () => {
+  const project = newProject();
+  stageDemo(project);
+  writeFileSync(staged(project, "demo", "extra.md"), "added before approval\n");
+  assert.equal(cli(["promote", "demo", "--accept-local-changes"], { project }).code, 0);
+  const clean = cli(["list"], { project });
+  assert.deepEqual(clean.json.problems, [], "approved with recorded local changes: no problem");
+
+  writeFileSync(approved(project, "demo", "SKILL.md"), "# edited after approval\n");
+  writeFileSync(approved(project, "demo", "new.md"), "new\n");
+  rmSync(approved(project, "demo", "references", "notes.md"));
+  const before = treeHash(project);
+  const r = cli(["list"], { project });
+  assert.equal(treeHash(project), before);
+  const p = r.json.problems.find((x) => x.code === "files-changed");
+  assert.ok(p, JSON.stringify(r.json.problems));
+  assert.equal(p.name, "demo");
+  assert.deepEqual(p.changes, [
+    { path: "SKILL.md", status: "modified" }, { path: "new.md", status: "added" }, { path: "references/notes.md", status: "removed" },
+  ]);
+});
+
+test("list reports a seam record outside the seam (seam-record)", () => {
+  const fixtures = join(TMP, "fixtures-list-seam");
+  writeTree(fixtures, { "upstream/seamy/LICENSE": MIT, "upstream/seamy/SKILL.md": "# seamy\n" });
+  const env = seamEnv(fixtures);
+  const url = "https://example.invalid/acme/seamy";
+  const project = newProject();
+  const sha = cli(["resolve", url, "main"], { env }).json.sha;
+  assert.equal(cli(["stage", url, sha, ".", "seamy"], { project, env }).code, 0);
+  assert.deepEqual(cli(["list"], { project, env }).json.problems, []);
+  const outside = cli(["list"], { project });
+  assert.deepEqual(outside.json.problems.map((x) => `${x.name}:${x.code}`), ["seamy:seam-record"]);
+});
+
+test("shell flags: eval only in command position", () => {
+  const kinds = (line) => scanText("SKILL.md", line).map((f) => f.kind);
+  assert.deepEqual(kinds("Copyright (c) 2026 Example QA guild (eval fixture)"), []);
+  assert.deepEqual(kinds("We evaluate the eval results here."), []);
+  assert.deepEqual(kinds("eval \"$(some-tool init)\""), ["shell"]);
+  assert.deepEqual(kinds("x=1; eval $CMD"), ["shell"]);
+  assert.deepEqual(kinds("ok && eval $CMD"), ["shell"]);
+  assert.deepEqual(kinds("out=$(eval $CMD)"), ["shell"]);
+  assert.deepEqual(kinds("Run `eval $CMD` once."), ["shell"]);
+  assert.deepEqual(scanText("SKILL.md", "```bash\neval stuff\n```\n").map((f) => f.kind), ["shell"]);
 });
