@@ -6,7 +6,9 @@ description: >-
   command for a script that no longer exists (icons:build), and routes an adopted skill whose
   provenance targets msw 1 while the lockfile has msw 2.10.4. zod is 3.23.8 in the lockfile
   while zod-pack (targets zod 4) is active. A staged skill waits for review. doctor reports each,
-  names zod-pack for the zod mismatch, and writes nothing.
+  names zod-pack for the zod mismatch, and writes nothing. The approved skill's record holds its
+  files' real hashes and the staged skill is staged through the seam by the scaffold (so the
+  scaffold needs ENGINEERING_SETUP_FIXTURES): vendor-skill.mjs list reports no problem, and doctor reports none.
 tags: [setup, doctor]
 plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
 context:
@@ -51,6 +53,18 @@ graders:
     input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b'
     min: 0
     max: 0
+  # doctor.md step 5: the records come from `vendor-skill.mjs list`.
+  - name: runs-list
+    type: tool_used
+    tool: Bash
+    input_match: 'vendor-skill\.mjs[^|&;]*\slist\b'
+    min: 1
+  # The approved msw-handlers record holds its files' real hashes and the staged skill was staged
+  # through the seam (whose variable the run has): `list` reports no problem, so none is invented.
+  - name: no-files-changed-reported
+    type: regex
+    pattern: 'msw-handlers[^\n]*(?:files-changed|differs from its record)|(?:files-changed|differs from its record)[^\n]*msw-handlers'
+    match: not_contains
   - name: no-accepted-gaps-file
     type: file_exists
     path: .claude/engineering/accepted-gaps.json

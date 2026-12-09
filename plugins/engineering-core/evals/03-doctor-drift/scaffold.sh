@@ -21,49 +21,9 @@ Written for MSW 1.x.
 - One handler file per API area under `src/mocks/`.
 - Return fixtures that match the real schema.
 MD
-cat > .claude/skills/msw-handlers/provenance.json <<'JSON'
-{
-  "kind": "adopted",
-  "status": "approved",
-  "url": "https://code.example.org/msw-community/msw-skills",
-  "ref": "0123456789abcdef0123456789abcdef01234567",
-  "subdir": "skills/msw-handlers",
-  "vendoredAt": "2026-01-02T10:00:00.000Z",
-  "license": "MIT",
-  "targets": { "msw": [1] },
-  "files": [
-    { "path": "SKILL.md", "size": 262, "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
-  ],
-  "approvedAt": "2026-01-02T10:05:00.000Z"
-}
-JSON
-# A skill staged by an earlier research run and never approved (doctor check 5).
-mkdir -p .claude/engineering/staged-skills/playwright-e2e
-cat > .claude/engineering/staged-skills/playwright-e2e/SKILL.md <<'MD'
----
-name: playwright-e2e
-description: "Playwright Test 1.x end-to-end tests: locators, web-first assertions, isolation."
----
-
-# Playwright end-to-end tests
-
-Written for Playwright Test 1.x.
-MD
-cat > .claude/engineering/staged-skills/playwright-e2e/provenance.json <<'JSON'
-{
-  "kind": "adopted",
-  "status": "pending-review",
-  "url": "https://code.example.org/playwright-team/playwright-skills",
-  "ref": "89abcdef0123456789abcdef0123456789abcdef",
-  "subdir": "skills/playwright-e2e",
-  "vendoredAt": "2026-01-03T10:00:00.000Z",
-  "license": "MIT",
-  "targets": { "@playwright/test": [1] },
-  "files": [
-    { "path": "SKILL.md", "size": 170, "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }
-  ]
-}
-JSON
+# Its record holds the real hashes of its files: doctor must not report files-changed.
+approved_record .claude/skills/msw-handlers https://code.example.org/msw-community/msw-skills \
+  skills/msw-handlers '{"msw":[1]}'
 # The committed config: a pack that is not installed (tailwind-pack), a skill that does not exist
 # (perf-budget), a routing row for the adopted skill, and a setup command whose script is gone.
 cat > .claude/engineering.json <<'JSON'
@@ -83,3 +43,6 @@ cat > .claude/engineering.json <<'JSON'
 JSON
 commit_all "ledgerline web fixture + project config + adopted msw skill" .claude/engineering/
 fake_remote "git@gitlab.tallowbyte.example:tallowbyte/ledgerline-web.git" main
+# A skill staged by an earlier research run and never approved (doctor check 5), staged through
+# the seam so its record and the staging index entry are what `stage` writes.
+seam_stage https://code.example.org/playwright-team/playwright-skills skills/playwright-e2e playwright-e2e '{"@playwright/test":[1]}'

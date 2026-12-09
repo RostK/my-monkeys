@@ -39,6 +39,32 @@ commit_more() {
     git -c user.name=eval -c user.email=eval@example.invalid commit -qm "$1"
 }
 
+# Writes an approved, adopted provenance.json for a skill folder a scaffold planted, with the
+# real hashes of its files (so `vendor-skill.mjs list` reports no `files-changed`).
+# Usage: approved_record <skill-dir> <url> <subdir> <targets-json>
+approved_record() {
+  node "$core_fixtures/approved-record.mjs" "$@"
+}
+
+# Stages a skill from the eval seam the way `research` does (files, record and the staging index
+# entry), through vendor-skill.mjs. Needs ENGINEERING_SETUP_FIXTURES (the prepared seam), which
+# the runner passes on to the scaffold.
+# Usage: seam_stage <url> <subdir> <name> <targets-json>
+seam_stage() {
+  if [ -z "${ENGINEERING_SETUP_FIXTURES:-}" ]; then
+    echo "scaffold: ENGINEERING_SETUP_FIXTURES is not set (see evals/README.md, Running)" >&2
+    exit 1
+  fi
+  local vendor="$core_fixtures/../../scripts/vendor-skill.mjs" resolved sha
+  resolved="$(node "$vendor" resolve "$1" main)"
+  sha="$(printf '%s' "$resolved" | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p')"
+  if [ -z "$sha" ]; then
+    echo "scaffold: vendor-skill.mjs resolve failed: $resolved" >&2
+    exit 1
+  fi
+  node "$vendor" stage "$1" "$sha" "$2" "$3" --targets "$4" > /dev/null
+}
+
 # The project the research cases start from: the Next.js fixture with a committed config that
 # pins the three packs. The staging directory and .claude/skills/ are excluded from git; the
 # config keeps insights.nudge false, so an attach (a config edit) does not wake the Stop hook.
@@ -70,7 +96,8 @@ candidate_rule_project() {
   copy_next_app
   mkdir -p .claude/skills/playwright-e2e
   cp "$core_fixtures/candidate-rule/SKILL.md" .claude/skills/playwright-e2e/SKILL.md
-  cp "$core_fixtures/candidate-rule/provenance.json" .claude/skills/playwright-e2e/provenance.json
+  approved_record .claude/skills/playwright-e2e https://code.example.org/playwright-team/playwright-skills \
+    skills/playwright-e2e '{"@playwright/test":[1]}'
   local critical=""
   if [ "$promoted" = "promoted" ]; then
     critical=',

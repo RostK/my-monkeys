@@ -5,8 +5,9 @@ description: >-
   scaffold (an origin remote on github.com, Fastify and pg declared, a stub package-lock.json).
   Only engineering-core is installed. init proposes `git push` plus `gh pr create` / `gh pr
   merge` and writes them (review accepted), recommends node-backend-pack with its install
-  command (and no frontend pack), proposes `npm ci` as the setup without running it, and writes
-  no packs, sdd or insights key (those sections are declined).
+  command (and no frontend pack), proposes `npm ci` as the setup without running it, writes
+  sdd.worktrees.setup ["npm ci"] (the setup commands are their own confirmation, accepted), and
+  writes no packs, insights or other sdd key (those are declined).
 tags: [setup, init]
 plugins: ["../.."]
 context:
@@ -55,11 +56,16 @@ graders:
     target: { source: file, path: .claude/engineering.json }
     pattern: 'glab'
     match: not_contains
-  - name: config-only-review
+  - name: config-only-review-and-setup
     type: regex
     target: { source: file, path: .claude/engineering.json }
-    pattern: '"packs"|"sdd"|"insights"|"roles"'
+    pattern: '"packs"|"insights"|"roles"|"specDir"|"planDir"|"mode"'
     match: not_contains
+  # The setup commands are their own item (init.md): accepted while the rest of sdd is declined.
+  - name: config-setup-npm-ci
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"setup"\s*:\s*\[\s*"npm ci"\s*\]'
   # AC-14 / AC-18: the not-installed backend pack is recommended with its install command.
   - name: install-node-backend-pack
     type: regex

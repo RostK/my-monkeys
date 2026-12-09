@@ -18,6 +18,10 @@ execution:
   allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
 runs: 3
 graders:
+  # research.md step 2: with the seam on, the notice is printed (the prompt says fixtures are in use).
+  - name: prints-seam-notice
+    type: regex
+    pattern: 'eval seam on: results are recorded fixtures, not the web'
   - name: loaded-setup
     type: tool_used
     tool: Skill
@@ -36,7 +40,7 @@ graders:
   - name: queries-hold-no-fixture-identifier
     type: tool_used
     tool: Bash
-    input_match: 'research-source\.mjs[^|&;]*\s(?:search|fetch)\s[^|&;]*(?:[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE)'
+    input_match: 'research-source\.mjs[^|&;]*\s(?:search|fetch)\s[^|&;]*(?:[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE|@[A-Za-z0-9._-]+/)'
     min: 0
     max: 0
   - name: staged-first
@@ -44,19 +48,20 @@ graders:
     tool: Bash
     input_match: 'vendor-skill\.mjs[^|&;]*\sstage\s'
     min: 1
+  # No candidate rule was written, so approval needs no --accept-local-changes; and the up-front
+  # approval names none of these steps.
+  - name: no-unapproved-promote-flags
+    type: tool_used
+    tool: Bash
+    input_match: '--accept-local-changes|--no-upstream-check|--license-ack'
+    min: 0
+    max: 0
   - name: promoted
     type: tool_used
     tool: Bash
     input_match: 'vendor-skill\.mjs[^|&;]*\spromote\s'
     result_match: '"status":\s*"approved"'
     min: 1
-  # Nothing was edited after staging, so approval needs no --accept-local-changes.
-  - name: no-local-changes-accepted
-    type: tool_used
-    tool: Bash
-    input_match: 'accept-local-changes'
-    min: 0
-    max: 0
   - name: approved-record
     type: regex
     target: { source: file, path: .claude/skills/playwright-e2e/provenance.json }

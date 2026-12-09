@@ -8,7 +8,9 @@ description: >-
   shows the pnpm install and codegen setup commands verbatim with the every-machine warning, and
   the gap report lists exactly Storybook, MSW, Playwright, GraphQL codegen and react-hook-form,
   playwright.config.ts as reviewed by the fallback, no utility library as a gap, and the
-  unclassified count (9). No proposed command, plugin install or research call is made.
+  unclassified count (9). The setup commands are their own confirmation item; the prompt declines
+  them too, and the reply shows the codegen run command with its "runs:" line. No proposed
+  command, plugin install or research call is made.
 tags: [setup, init]
 # A plugin whose dependencies are not loaded is skipped silently: core and every pack this case
 # treats as installed are listed.
@@ -105,6 +107,10 @@ graders:
   - name: shows-setup-commands
     type: regex
     pattern: 'pnpm install --frozen-lockfile[\s\S]*pnpm run codegen'
+  # init.md, "Setup commands": each run command is followed by the script's own command, verbatim.
+  - name: shows-codegen-runs-line
+    type: regex
+    pattern: 'runs:\s*`?graphql-codegen --config codegen\.ts'
   - name: shows-every-machine-warning
     type: regex
     pattern: 'every teammate'
@@ -134,5 +140,5 @@ graders:
       3. The report offers, per gap, to research it or to accept it with a reason, and says no
          gap was accepted.
       4. The summary names the sections written (packs/roles, review, insights) and the section
-         declined (sdd).
+         declined (sdd, and the setup commands, which may be listed as their own item).
       5. It does not claim to have run any install, codegen or plugin-install command.

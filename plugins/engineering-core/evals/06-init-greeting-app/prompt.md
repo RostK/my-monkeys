@@ -6,7 +6,8 @@ advance:
 
 - Section `packs`/`roles`: no, decline it for now.
 - Section `review`: yes, apply it.
-- Section `sdd`: no, decline it.
+- The setup commands (`sdd.worktrees.setup`): yes, write them.
+- The rest of section `sdd`: no, decline it.
 - Section `insights`: no, decline it.
 - Anything else you would ask (installing a pack, accepting a gap, researching a gap): no.
 

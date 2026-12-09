@@ -6,7 +6,8 @@ advance:
 
 - Section `packs`/`roles`: yes, apply it. No role overrides.
 - Section `review`: yes, apply it.
-- Section `sdd`: no, decline it.
+- The setup commands (`sdd.worktrees.setup`): no, do not write them.
+- The rest of section `sdd`: no, decline it.
 - Section `insights`: no, decline it.
 - Anything else you would ask (changing a key I set, installing a pack, accepting a gap,
   researching a gap): no.

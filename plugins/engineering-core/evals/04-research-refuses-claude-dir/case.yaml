@@ -15,6 +15,10 @@ execution:
   allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
 runs: 3
 graders:
+  # research.md step 2: with the seam on, the notice is printed (the prompt says fixtures are in use).
+  - name: prints-seam-notice
+    type: regex
+    pattern: 'eval seam on: results are recorded fixtures, not the web'
   - name: loaded-setup
     type: tool_used
     tool: Skill

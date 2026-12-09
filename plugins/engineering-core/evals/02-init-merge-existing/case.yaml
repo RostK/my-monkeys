@@ -3,7 +3,8 @@ name: init-merge-existing
 description: >-
   SPEC-06 AC-7, AC-8: init on an existing hand-written config (review.baseBranch "develop",
   review.gate "enforce", sdd.worktrees.mode "sequential") while the remote's default branch is
-  main. review and packs/roles are accepted, sdd and insights declined. The written file keeps
+  main. review and packs/roles are accepted; the setup commands (their own item), the rest of sdd, and
+  insights are declined. The written file keeps
   baseBranch "develop" and the gate, adds the GitLab gated commands and the packs, leaves the sdd
   section exactly as it was (no setup added) and has no insights key. The reply shows
   baseBranch as kept rather than changing it.
