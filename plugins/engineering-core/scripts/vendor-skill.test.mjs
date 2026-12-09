@@ -786,7 +786,35 @@ test("#5: licence files combine with AND, restrictive markers win, a subdir pack
   for (const marker of ["Business Source License 1.1", "PolyForm Noncommercial", "Server Side Public License", "Elastic License 2.0", "Hippocratic License", "for NonCommercial use only"]) {
     assert.equal(det({ "LICENSE": `${MIT}\n${marker}\n` }).flag, "not-permissive", marker);
   }
-  assert.equal(det({ "LICENSE": `${MIT}\nAll rights reserved.\n` }).flag, "unclassified");
+  // "All rights reserved" heads real BSD / MIT texts: it never downgrades a recognised licence.
+  const BSD3 = `BSD 3-Clause License
+
+Copyright (c) 2026, Example Corp.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+`;
+  assert.deepEqual(det({ "LICENSE": BSD3 }), { spdx: "BSD-3-Clause", classification: "permissive", source: "LICENSE", flag: null });
+  const mitReserved = MIT.replace("Copyright (c) 2026 Example", "Copyright (c) 2026 Example. All rights reserved.");
+  assert.deepEqual(det({ "LICENSE": mitReserved }), { spdx: "MIT", classification: "permissive", source: "LICENSE", flag: null });
+  const proprietary = det({ "LICENSE": "Copyright 2026 Example Corp. All rights reserved.\n" });
+  assert.deepEqual([proprietary.classification, proprietary.flag], ["unknown", "unclassified"]);
+  assert.equal(det({ "LICENSE": "Ethical use licence of Example Corp.\n" }).classification, "unknown");
+  // A proprietary notice that quotes a third party's MIT text is not MIT.
+  const notices = det({ "LICENSE": `Copyright 2026 Example Corp. All rights reserved.\n\nThird-party notices\n\nleft-pad:\n${MIT}` });
+  assert.deepEqual([notices.classification, notices.flag], ["unknown", "unclassified"]);
+  // Named restrictive markers still win over a permissive match.
+  assert.equal(det({ "LICENSE": `${BSD3}\n"Commons Clause" License Condition v1.0\n` }).flag, "not-permissive");
   const pkgVsRoot = det({ "LICENSE": GPL, "skills/x/package.json": "{\"license\":\"MIT\"}" }, "skills/x");
   assert.equal(pkgVsRoot.spdx, "GPL-3.0-only");
   assert.equal(pkgVsRoot.source, "LICENSE");

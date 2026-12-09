@@ -331,7 +331,7 @@ const PERMISSIVE = new Set([
   "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "0BSD", "CC0-1.0",
   "CC-BY-3.0", "CC-BY-4.0", "Zlib", "BSL-1.0",
 ]);
-const RESTRICTED = /^(?:A|L)?GPL-|^MPL-|^EPL-|^EUPL-|^CDDL-|^OSL-|^SSPL|^BUSL|^CPAL|^MS-RL|^Elastic|^Hippocratic|^PolyForm|^LicenseRef-(?:Commons-Clause|NonCommercial|PolyForm|Ethical)|^CC-BY-(?:.*-)?(?:NC|ND|SA)(?:-|$)/i;
+const RESTRICTED = /^(?:A|L)?GPL-|^MPL-|^EPL-|^EUPL-|^CDDL-|^OSL-|^SSPL|^BUSL|^CPAL|^MS-RL|^Elastic|^Hippocratic|^PolyForm|^LicenseRef-(?:Commons-Clause|NonCommercial|PolyForm)|^CC-BY-(?:.*-)?(?:NC|ND|SA)(?:-|$)/i;
 
 /** "permissive" | "copyleft-or-restricted" | "unknown" for an SPDX id or simple expression. */
 export function classifyLicense(expr) {
@@ -369,6 +369,15 @@ const LICENSE_MARKERS = [
   [/PolyForm/i, "LicenseRef-PolyForm"],
   [/Hippocratic/i, "Hippocratic-2.1"],
   [/NonCommercial|Non-Commercial|-NC\b/i, "LicenseRef-NonCommercial"],
+  // A file that quotes other software's licences under a notices heading is not itself that
+  // licence: whatever matched is the third party's, so the file stays unknown.
+  [/Third[- ]party (?:notices?|licen[cs]es?|software notices?|components?)\b/i, "LicenseRef-Third-Party-Notices"],
+];
+/**
+ * Weak markers: they make a file unknown only when no recognised licence text matched in it.
+ * "Copyright (c) … All rights reserved." heads the standard BSD texts and many MIT / ISC files.
+ */
+const WEAK_LICENSE_MARKERS = [
   [/\bEthical\b/i, "LicenseRef-Ethical"],
   [/All rights reserved/i, "LicenseRef-All-Rights-Reserved"],
 ];
@@ -405,7 +414,8 @@ export function spdxFromText(text) {
 export function licenseOfText(text) {
   const base = spdxFromText(text);
   const t = String(text).replace(/\s+/g, " ");
-  const markers = LICENSE_MARKERS.filter(([re, id]) => re.test(t) && !(base && base.startsWith("CC-BY") && id === "LicenseRef-NonCommercial")).map(([, id]) => id);
+  const markers = [...LICENSE_MARKERS, ...(base ? [] : WEAK_LICENSE_MARKERS)]
+    .filter(([re, id]) => re.test(t) && !(base && base.startsWith("CC-BY") && id === "LicenseRef-NonCommercial")).map(([, id]) => id);
   const ids = [...new Set([base, ...markers].filter(Boolean))];
   return ids.length === 0 ? null : ids.join(" AND ");
 }
