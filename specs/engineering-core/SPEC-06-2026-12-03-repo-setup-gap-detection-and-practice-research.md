@@ -3,7 +3,8 @@
 - **Spec ID:** SPEC-06
 - **Module:** `engineering-core` (touches `schemas/`, `scripts/`, the eval suite)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1 … NC-4 resolved by the maintainer, 2026-12-03)
+- **Status:** draft (was `approved`, 2026-12-03; returned to `draft` by the revisit gate on 2026-12-09:
+  RQ-1 … RQ-5 in §11 are open, each with a recommended answer. NC-1 … NC-4 stay resolved.)
 - **Revised:** 2026-12-03, after review. Adopted and drafted skills are now staged outside
   `.claude/skills/` until a person approves them (AC-25…AC-28, AC-30, D-10). The gap report is scoped
   by a technology catalogue, and packs declare `covers` separately from `detect` (AC-16, AC-19, AC-36,
@@ -18,14 +19,36 @@
   and data live) and confirm A-1 in a real session: a skill under `.claude/engineering/` is not
   listed. Fold in any difference. The spec stays `approved` only if no acceptance criterion changes
   meaning; otherwise it returns to `draft` for approval.
+- **Revisit done:** 2026-12-09, against `main` at `9f31579` (SPEC-04 shipped as sdd-engineering 1.4.0;
+  SPEC-05 as `engineering-core` 1.0.0 and the four packs 1.0.0, now `engineering-core` 1.0.1,
+  `typescript-pack` 1.0.0, the other three packs 1.0.2, sdd-engineering 2.0.2; `engineering-paved-path`
+  3.0.1 is an empty deprecated bundle).
+  - *Checked:* every path, key, script, argument and output field this spec names, against the tree;
+    the resolver run on the gap technologies' files; the config reader's output; the registry schema;
+    the eval runner, its fixtures and graders; the lint rules and CI steps a new core skill meets;
+    Claude Code's documented skill locations (A-1).
+  - *Folded in (no change of meaning):* the registry is a **file**,
+    `skills/conventions/conventions.json`, not a block in a skill (header, AC-16, AC-17, AC-18, AC-35,
+    AC-37, D-5, D-6); the moved paths in §1.2 and §1.4; the project root rule of SPEC-04 AC-36 (AC-1);
+    what the reader and the resolver print (AC-6, AC-7, AC-8, AC-19, AC-32); the id shape of a critical
+    rule (AC-29); the release versions (AC-35); one new edge case, EC-11 (the site's bundle budget);
+    A-1 and A-2.
+  - *Changes meaning, so open (§11):* RQ-1 (AC-19: gap files are not always routed to the fallback),
+    RQ-2 (AC-34: "offline" under a runner that calls `claude -p`), RQ-3 (AC-25, AC-26, A-1: a staged
+    tree that itself contains `.claude/skills/`), RQ-4 (AC-32: relay the reader's and resolver's own
+    diagnostics), RQ-5 (AC-19: an active pack that declares no `covers`).
+  - *A-1:* settled from the documentation; not yet seen in a real session (see A-1).
 - **Owner:** RostK
 - **Supersedes:** none
 - **Depends on:** SPEC-04 (`.claude/engineering.json` v1 and its reader) and SPEC-05 (`engineering-core`,
   packs, the `<pack>:conventions` registry, keys `packs` / `roles` / `review.critical`). Both must be
-  `implemented` first.
+  `implemented` first. *Revisit, 2026-12-09:* both have shipped (PLAN-04 in pull request 30, PLAN-05 in
+  pull requests 34 and 35). SPEC-04's own status line still says `approved`.
 - **Ships as:** `engineering-core` minor bump (1.x → 1.(x+1)), and a minor bump of each of the four
-  packs, whose `conventions` blocks gain `detect`, `covers` and `targets` (AC-16, AC-37). No other
-  plugin changes version.
+  packs, whose registry files gain `detect`, `covers` and `targets` (AC-16, AC-37). No other
+  plugin changes version. From the versions on `main` at the revisit: `engineering-core` 1.0.1 → 1.1.0,
+  `typescript-pack` 1.0.0 → 1.1.0, `zod-pack`, `react-next-pack` and `node-backend-pack` 1.0.2 → 1.1.0.
+  Every dependency range on them is `^1.0.0` and stays satisfied.
 
 > **Module note.** First spec filed under `specs/engineering-core/`, per the `specs/<module>/`
 > convention in `specs/INDEX.md`.
@@ -48,9 +71,9 @@ A pack covers a stack, but real projects use more than any pack covers. The repo
 Storybook interaction tests, MSW, Playwright, GraphQL codegen and react-hook-form; no skill in this
 marketplace covers any of them (`plugins/*/skills/*` after SPEC-05 holds none). Nothing today tells a
 consumer that its review gate is blind to those files: `pr-self-review` routes an uncovered file to
-`typescript-expert` + `security` or "unrouted — manual eyeball"
-(`engineering-paved-path/skills/pr-self-review/references/skill-routing.md`, "When a file matches
-nothing").
+the `language` role's skills + `engineering-core:security`, or "unrouted — manual eyeball"
+(`plugins/engineering-core/skills/pr-self-review/references/skill-routing.md:50–56`, "When a file
+matches nothing"; the path and wording are as SPEC-05 landed).
 
 ### 1.3 Generated or borrowed guidance goes stale silently
 
@@ -61,9 +84,10 @@ version it was written for, so drift is detectable.
 
 ### 1.4 This repo's own vendored skills have inconsistent, unpinned provenance
 
-- `plugins/engineering-paved-path/skills/fastify-best-practices/tile.json:2` names
+- `plugins/node-backend-pack/skills/fastify-best-practices/tile.json:2` names
   `"mcollina/fastify-best-practices"` with `"version": "0.1.0"`, but no upstream URL, commit or hash.
-- `plugins/engineering-paved-path/skills/typescript-expert/SKILL.md:6` says only `source: community`.
+- `plugins/typescript-pack/skills/typescript-expert/SKILL.md:6` says only `source: community`.
+  (Both skills moved to the packs with SPEC-05; the content is unchanged.)
 - By contrast, `schemas/provenance.json` records vendored schemas properly: `url`, `vendoredAt`,
   `sha256` per file (SPEC-02 AC-39).
 
@@ -122,7 +146,9 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
 
 - **AC-1.** `engineering-core` shall ship a facts collector script (`scripts/repo-facts.mjs`) that reads
   the project at `$CLAUDE_PROJECT_DIR` (cwd fallback, as SPEC-04 AC-1) and prints one JSON document to
-  stdout. It shall make **no network calls, no LLM calls, and no writes**, and shall not execute any
+  stdout. "The project" is the project root as SPEC-04 AC-36 finds it (from the session directory up
+  to the nearest directory with a `.git` entry), so the facts describe the directory the config file
+  is read from; like the reader and the resolver, the script takes `--project <dir>`. It shall make **no network calls, no LLM calls, and no writes**, and shall not execute any
   project script.
   *Verify:* unit tests run it against fixture repos with network disabled; a test asserts the fixture
   tree is byte-identical after the run.
@@ -151,12 +177,16 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
 ### 5.2 `init` — propose the config
 
 - **AC-6.** `engineering-core:setup` shall offer modes `init`, `doctor` and `research`. With no mode
-  given it shall run `init` if `.claude/engineering.json` is absent, else `doctor`.
+  given it shall run `init` if `.claude/engineering.json` is absent, else `doctor`. "Absent" is the
+  reader's answer (`configFile: null` in the `resolve` output), not a path the skill builds itself.
   *Verify:* skill review; eval cases per mode.
 - **AC-7.** `init` shall build a proposal from the facts document (AC-1) and the effective config
   (SPEC-04 AC-12 `resolve`), and present it as a diff against the current file, **one section at a time**
   (`packs`/`roles`, `review`, `sdd`, `insights`). Each section is applied only on the user's explicit
   confirmation; a declined section leaves the file unchanged for that section.
+  As landed, `resolve` prints flat dotted keys under `values` (defaults filled in, paths made
+  absolute) and, under `source`, where each value came from. The diff is therefore against the
+  file's own content; `values` and `source` say what is in effect and which keys a person set.
   *Verify:* eval: decline `sdd`, accept `review` → only `review` changes.
 - **AC-8.** `init` shall **merge** into an existing file: it shall never remove or rewrite a key the user
   set, and shall show a key it would change as a change, not silently overwrite it.
@@ -196,7 +226,8 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
 
 ### 5.3 Pack detection
 
-- **AC-16.** The `<pack>:conventions` registry block (SPEC-05 AC-8; PLAN-05 PD-1 `format: 1`) shall
+- **AC-16.** The pack registry file, `skills/conventions/conventions.json` (SPEC-05 AC-8; PLAN-05 PD-1
+  `format: 1`; the `<pack>:conventions` skill beside it only states the file's path), shall
   accept an optional `detect` object: `{ "dependencies"?: string[], "files"?: string[] }`, matched when
   **any** listed dependency is declared or **any** listed glob matches. `detect` answers "should this
   pack be recommended?". A second optional field, `covers`, answers "which technologies do this
@@ -206,19 +237,23 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
   something core has never heard of. An id string found in neither place is reported and ignored. The
   two fields are separate
   because a pack is usually recommended by one or two dependencies and covers more than those. The
-  block stays `format: 1`: the fields are optional and additive, and readers already ignore unknown
-  fields.
-  *Verify:* the `conventions` block test (PLAN-05 PD-1) accepts blocks with and without `detect` and
+  file stays `format: 1`: the fields are optional and additive. The resolver already ignores unknown
+  top-level keys, so `engineering-core` 1.0.x reads a 1.1 registry unchanged. The schema does not:
+  `schemas/engineering-conventions.schema.json` is `additionalProperties: false`, so it gains the
+  three fields in this release (D-5).
+  *Verify:* the registry test (`plugins/engineering-core/scripts/conventions.test.mjs`,
+  `npm run test:conventions`) accepts files with and without `detect` and
   `covers`; each of the four packs in this repo declares both; a repo test asserts every `covers`
   entry of those four is a catalogue id; a fixture pack with one inline entry and one unknown id
   resolves as stated.
 - **AC-17.** To recommend packs that are **not installed** (whose `conventions` skill core cannot read),
   `engineering-core` shall ship a known-packs list (`data/known-packs.json`: name, description, `detect`, `covers`)
-  **generated** at release from `.claude-plugin/marketplace.json` and each listed pack's `conventions`
-  block (its `detect` and `covers`), never hand-edited (the SPEC-02 AC-18 pattern) (D-6).
+  **generated** at release from `.claude-plugin/marketplace.json` and each listed pack's registry
+  file, `plugins/<pack>/skills/conventions/conventions.json` (its `detect` and `covers`), never hand-edited (the SPEC-02 AC-18 pattern) (D-6).
   *Verify:* the generator is a no-op on a clean tree (`--check`), and CI runs that check.
 - **AC-18.** `init` shall recommend a pack when its `detect` matches the facts, using the installed
-  pack's own `conventions` when available and the known-packs list otherwise. It shall propose `packs`
+  pack's own registry file when available (at the path its `conventions` skill states, as
+  `engineering-core:roles` step 2 describes) and the known-packs list otherwise. It shall propose `packs`
   in a stable order (installed first, alphabetical) and shall propose `roles` entries only to override a
   pack default the user asks to change.
   *Verify:* Next.js fixture with only `engineering-core` installed → recommends `react-next-pack`,
@@ -231,7 +266,9 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
     facts. A declared dependency that matches no catalogue entry is **not** a gap. The report ends
     with one line giving their count ("N other declared dependencies were not classified") and says
     that `research <name>` accepts any of them (AC-21).
-  - A technology is *covered* when an active pack lists it in `covers` (AC-16), or when a skill named
+  - A technology is *covered* when an active pack (one in the resolver's `packs` output: listed in
+    the project's `packs` and installed, or discovered when `packs` is unset) lists it in `covers`
+    (AC-16), or when a skill named
     in `review.extraSkills` or a `review.routing` row declares it in its provenance `targets`
     (AC-25, AC-27): `targets` is keyed by dependency name, so the match is any of the technology's
     catalogue `dependencies` appearing there. A routed project skill with no provenance record cannot be matched; the report
@@ -240,7 +277,8 @@ A consumer adopting third-party skills needs the `schemas/provenance.json` disci
     gap.
 
   Each gap names its evidence (the dependency or file) and the files the review gate would route to
-  the fallback (SPEC-05 AC-7).
+  the fallback (SPEC-05 AC-7). **[NEEDS CLARIFICATION: RQ-1]** As SPEC-05 landed, this last clause
+  is not true of every gap; RQ-5 concerns an active pack with no `covers`.
   *Verify:* the reporting-consumer-shaped fixture (AC-33) lists Storybook, MSW, Playwright, GraphQL
   codegen and react-hook-form as gaps once `react-next-pack`, `zod-pack` and `typescript-pack` are
   active, lists **no** uncatalogued dependency (the fixture declares several utility libraries) as a
@@ -302,7 +340,7 @@ confirms another.
   **staging directory** in the consumer repo, `.claude/engineering/staged-skills/<name>/`, which
   Claude Code does not load skills from (D-10). It moves to `.claude/skills/<name>/` only on approval
   (AC-28). It shall be fetched **at a pinned upstream
-  ref** (commit SHA, or a tag resolved to its SHA), and `research` shall write beside it a provenance record with:
+  ref** (commit SHA, or a tag resolved to its SHA) **[NEEDS CLARIFICATION: RQ-3]**, and `research` shall write beside it a provenance record with:
   `url`, `ref` (resolved SHA), `vendoredAt`, `sha256` per vendored file, `license` (SPDX id or
   `"unknown"`), `targets` (dependency → the majors it was written for, as AC-37), `kind: "adopted"`, and
   `status: "pending-review"`. The `url` / `vendoredAt` / `sha256` fields mirror `schemas/provenance.json`.
@@ -344,6 +382,11 @@ confirms another.
   under a `Candidate critical rules` section, each with an id, the rule, and its source URL.
   `pr-self-review` shall report a match of a candidate rule as `major` (never blocking). Promotion to
   blocking is a person copying the row into `review.critical` (SPEC-05 AC-11).
+  As landed: a `review.critical` row is `{ id, rule, roles? }`, its id is `<owner>.<kebab-name>` and
+  the owner `core` is reserved, so a candidate is written in that shape and copying it is literal.
+  `major` already exists in `pr-self-review` (SPEC-04: a gate-weakening config change, shown in its
+  own MAJOR section, never counted in the verdict); candidate-rule matches are a second kind of
+  `major` finding in that section.
   *Verify:* eval: a diff matching a candidate rule → `major` finding, verdict `clean`; after the row is
   copied into `review.critical` → `critical`, verdict `blocked`.
 
@@ -364,9 +407,10 @@ confirms another.
 ### 5.8 `doctor`
 
 - **AC-32.** `doctor` shall report, without writing anything:
-  - a pack in `packs` that is not installed (as SPEC-05 AC-13);
+  - a pack in `packs` that is not installed (as SPEC-05 AC-13; the resolver's `pack-not-installed`
+    diagnostic);
   - a `roles`, `review.extraSkills` or `review.routing` entry naming a skill not available in the
-    session (as SPEC-04 AC-26);
+    session (as SPEC-04 AC-26; `pr-self-review` calls it an "unavailable project review skill");
   - `sdd.worktrees.setup` commands that reference a package manager whose lockfile is gone, or a script
     that no longer exists;
   - an adopted or drafted skill, **or an active pack** (AC-37), whose `targets` do not admit the
@@ -374,7 +418,7 @@ confirms another.
   - staged skills still `pending-review` or `draft`, with their staging path;
   - `packs` absent from the config while one or more packs are installed: it lists the packs found
     and recommends pinning `packs`, because discovery depends on the session's skill listing
-    (SPEC-05 AC-12);
+    (SPEC-05 AC-12; the resolver prints `packsSetBy: "discovery"` in this case);
   - accepted gaps (AC-38), and any whose technology is no longer detected;
   - as an error, a directory under `.claude/skills/` whose record says `pending-review` or `draft`
     (AC-30);
@@ -382,15 +426,18 @@ confirms another.
   - with `doctor --upstream` only (network, opt-in): an adopted skill whose upstream at the recorded
     `url` now differs from the recorded `sha256` / `ref`, shown as a reviewable diff. It shall never
     re-vendor automatically (NG-7).
+
+  **[NEEDS CLARIFICATION: RQ-4]** The reader and the resolver now print diagnostics of their own
+  that this list does not name.
   *Verify:* one fixture per check; `doctor` without `--upstream` makes no network call.
-- **AC-37.** The `conventions` block shall accept an optional `targets` object,
+- **AC-37.** The registry file (AC-16) shall accept an optional `targets` object,
   `{ "<dependency>": [<major>, …] }`, naming the major versions of a technology the pack's skills
   were written for (`{ "zod": [4] }`). Each of the four packs shall declare it for every technology
   whose guidance is version-specific, at least `zod-pack` (`zod`, per SPEC-03 AC-10) and
   `react-next-pack` (`next`, `react`). `doctor` reports a mismatch when the lockfile's resolved major
   is not in the list (D-12, D-14). Adopted and drafted skills use the same shape in their provenance
   record.
-  *Verify:* the conventions test accepts `targets`; a fixture with `zod` 3.x in the lockfile and
+  *Verify:* the registry test (`npm run test:conventions`) accepts `targets`; a fixture with `zod` 3.x in the lockfile and
   `zod-pack` active → `doctor` reports the mismatch and names the pack.
 
 ### 5.9 Evals and release
@@ -400,12 +447,20 @@ confirms another.
   new **Next.js + GitLab-shaped** fixture with pnpm, a `codegen` script, `.storybook/`,
   `playwright.config.ts`, MSW and react-hook-form dependencies, `.claude/rules/` and no barrel files.
   The new fixture shall contain no content from any real consumer.
-  *Verify:* cases pass under the repo's outside-harness runner (`run-outside-harness.mjs` pattern).
+  As landed, `greeting-app` has a `package.json` with no dependencies, no lockfile and no git remote
+  (the scaffold makes the repository with `git init`), so the case's scaffold adds the lockfile, the
+  remote and the dependency declarations it needs. The runner sends one prompt to `claude -p` and
+  nobody answers a question during the run, so a case states the user's answers (which section to
+  decline, which candidate to confirm) in its prompt, and a criterion that checks the state after
+  each of several confirmations (AC-28) needs one case per stopping point.
+  *Verify:* cases pass under the repo's outside-harness runner
+  (`plugins/sdd-engineering/evals/run-outside-harness.mjs`), the one path every baseline uses.
 - **AC-34.** `research` evals shall run **offline and deterministically**: search and fetch results come
   from recorded fixtures through an eval-only seam, so a case's verdict never depends on the live web.
-  *Verify:* the research cases pass with the network disabled.
+  *Verify:* the research cases pass with the network disabled. **[NEEDS CLARIFICATION: RQ-2]**
 - **AC-35.** The release shall be an `engineering-core` **minor** bump and a **minor** bump of each of
-  the four packs (their `conventions` blocks change, AC-16 and AC-37), through the SPEC-02 flow, with
+  the four packs (their registry files change, AC-16 and AC-37; the versions are in the header's
+  "Ships as"), through the SPEC-02 flow, with
   `docs/ENGINEERING-CONFIG.md` (SPEC-04) gaining a "Generate it with `engineering-core:setup`" section
   and the facts schema listed in `schemas/README.md` as authored.
   *Verify:* `npm run validate:manifests`, `npm run check:marketplace`, the known-packs `--check`, tag on
@@ -435,6 +490,13 @@ confirms another.
 - **EC-10.** The staging directory is committed before approval. That is allowed, and useful: a
   teammate can review the staged skill in a merge request. It stays inert, because Claude Code does
   not load skills from `.claude/engineering/`.
+- **EC-11.** *(Revisit, 2026-12-09.)* The site bundles every plugin README and every `SKILL.md` body,
+  and CI fails a pull request whose bundle grows more than 12,288 bytes gzipped over
+  `site/dist-budget.json` (SPEC-01 AC-21; SPEC-05 EC-10 met the same limit). This release adds one
+  `SKILL.md` body (`setup`) and README text. The release pull request measures the bundle; if the
+  growth is over the ceiling it re-measures the baseline, as the budget file's note allows for growth
+  that does not come from the site, and says so in its description. The `references/` files of the
+  skill are not bundled.
 - **EC-9.** Facts collector on a very large repo. It reads manifests, lockfiles and named config files
   only — never walks source files — so cost is bounded by the number of manifests.
 
@@ -451,8 +513,13 @@ confirms another.
   stay detection-free, preserving SPEC-04 D-5 (AC-9).
 - **D-5** *(spec)*. `detect` is an optional field inside `format: 1` (AC-16) rather than a `format: 2`,
   because SPEC-04 AC-7's leniency and PLAN-05 PD-1's readers already ignore unknown fields.
+  *Revisit, 2026-12-09:* true of the one reader that ships, `resolve-conventions.mjs`
+  (`parseRegistry` reads `format`, `roles`, `routing` and `critical` and nothing else; checked by
+  running it). Not true of the committed schema, which rejects unknown keys and is what
+  `npm run test:conventions` validates the four registries against. The decision stands; the schema
+  is edited in the same release.
 - **D-6** *(maintainer, 2026-12-03, NC-1)*. Packs that are not installed are recommended from a
-  known-packs list generated at release from `marketplace.json` plus each pack's `conventions` block,
+  known-packs list generated at release from `marketplace.json` plus each pack's registry file,
   with a `--check` in CI (AC-17).
 - **D-7** *(maintainer, 2026-12-03, NC-2)*. Patterns observed in code are reported as candidate rules
   only, never written to `.claude/rules/` (NG-4).
@@ -485,7 +552,24 @@ confirms another.
   skill is usable by bare name in `review.extraSkills` / `review.routing`. It loads nothing from
   `.claude/engineering/`, so a staged skill is inert (D-10): the documented skill locations (checked
   2026-12-03) do not include that path, and eval 04 confirms it in a real session.
-- **A-2.** `pr-self-review` lives in `engineering-core` after SPEC-05, so AC-29's `major` reporting is a
+  *Revisit, 2026-12-09:* checked again against <https://code.claude.com/docs/en/skills>. The page
+  names only directories literally called `.claude/skills/` (personal, project and its parent
+  directories up to the repository root, a nested `<subdir>/.claude/skills/`, the same inside an
+  `--add-dir` directory, the managed-settings directory), a plugin's `skills/`, and the older
+  `.claude/commands/`. It describes no recursive scan of `.claude/` and no setting that adds a
+  skill path. So the assumption holds by the documentation, with one exception the first check
+  missed: a nested `.claude/skills/` loads "the first time Claude reads or edits a file in that
+  subdirectory", so a staged tree that itself contains `.claude/skills/` would be loaded when the
+  review of AC-26 reads it (RQ-3). **Not yet seen in a real session:** in the session that ran this
+  gate, a `SKILL.md` created under `.claude/engineering/staged-skills/` could not be invoked, but
+  neither could a control created at the same moment under a new `.claude/skills/`, so the probe
+  shows nothing either way. It also means a skill moved into a `.claude/skills/` directory that did
+  not exist when the session started may need `/reload-skills` or a new session before it is
+  listed; AC-28's "from then on" is about later sessions. The real-session check stays with eval
+  04, or with one headless run that reads the session's skill list.
+- **A-2.** *(Revisit, 2026-12-09: confirmed.)* `plugins/engineering-core/skills/pr-self-review/`
+  holds the skill, its `references/severity-rubric.md` and the gate hook.
+  `pr-self-review` lives in `engineering-core` after SPEC-05, so AC-29's `major` reporting is a
   change to a core skill this spec owns.
 
 ## 8. Untrusted inputs
@@ -508,6 +592,8 @@ confirms another.
 | `tile.json:2`, `typescript-expert/SKILL.md:6`, `schemas/provenance.json`, `researcher.md:9` | [deterministic: repo-intel] grep 2026-12-03 |
 | Gap examples for the reporting consumer | [reused] consumer profile in the original feedback |
 | Facts field list, output kinds, D-3…D-5 | [new: drafted here] |
+| Revisit of 2026-12-09: paths, registry file and schema, resolver and reader output, eval runner, lint and CI, versions | [deterministic: repo-intel] read and run at `9f31579` |
+| Skill locations (A-1, RQ-3) | [reused] <https://code.claude.com/docs/en/skills>, read 2026-12-09 through a summarising fetch, so the quoted sentence is close to the page, not checked word for word |
 
 ## 10. Proposed improvements (non-blocking)
 
@@ -520,7 +606,49 @@ confirms another.
 
 ## 11. Open questions
 
-None open. All four were resolved by the maintainer on 2026-12-03, each with the draft's recommendation:
+Five are open, all from the revisit of 2026-12-09. Each has a recommended answer; the spec returns
+to `approved` when the maintainer has answered them.
+
+- **RQ-1 (AC-19).** *The gap report "names the files the review gate would route to the fallback".*
+  As SPEC-05 landed, a gap technology's files are not always routed to the fallback. With
+  `react-next-pack`, `zod-pack` and `typescript-pack` active, the resolver sends `e2e/login.spec.ts`
+  to `react-next-pack:react-testing-library` (the pack's "UI tests" row matches `**/e2e/**`) and
+  `Button.stories.tsx` to the three UI skills (`**/*.tsx`); only `playwright.config.ts`,
+  `.storybook/main.ts`, `codegen.ts` and `src/mocks/handlers.ts` come back `unmatched`. So a
+  Playwright or Storybook file is reviewed, by a skill that does not cover the technology. Also,
+  the collector reads manifests and named config files only (EC-9), so the only files the report
+  can name are a gap's evidence files.
+  *Recommended:* replace the clause with: "and, for each evidence file, the skills that review it
+  today, as `resolve-conventions.mjs --file` prints them (a pack row's skills, or the fallback of
+  SPEC-05 AC-7)". The report then says "reviewed by a skill that does not cover it" where that is
+  the case.
+- **RQ-2 (AC-34, and "network disabled" in AC-33's cases).** The runner that every baseline uses
+  starts `claude -p` on the maintainer's login; a case cannot run with the network off, because
+  the model call needs it. *Recommended:* define "offline" as: the case grants neither
+  `WebSearch` nor `WebFetch` (and loads no `research-tools` agent that has them, except in the
+  one case that tests delegation), `vendor-skill.mjs` reads the fixture upstream from disk through
+  the seam, and a `tool_used` grader with `max: 0` shows no web tool was called. The verdict then
+  never depends on the live web, which is what the criterion is for.
+- **RQ-3 (AC-25, AC-26, A-1).** A staged upstream tree may itself contain a `.claude/skills/`
+  directory (or `.claude/commands/`, `.claude/agents/`). By the documented nested-directory rule
+  Claude Code would load it the first time it reads a file in the staging directory, which the
+  review of AC-26 does. That defeats D-10 for such a tree. *Recommended:* add to AC-26: the preview
+  flags, and `stage` refuses, an upstream tree with any path segment named `.claude`; a test
+  covers it. No legitimate skill needs one.
+- **RQ-4 (AC-32).** The reader and the resolver now print diagnostics `doctor` could simply relay:
+  `pack-not-listed`, `pack-file-missing`, `pack-malformed`, `role-conflict`, `unknown-role`,
+  `core-rule-disable`, `unknown-disable`, and the reader's own (an ignored config file, a path
+  outside the project). AC-32 names only the first of the family. *Recommended:* add one bullet:
+  "every diagnostic of level `error` or `warning` that the reader and the resolver print, as
+  printed". It costs no new logic and stops `doctor` from saying "fine" over a malformed registry.
+- **RQ-5 (AC-19, AC-16).** Core and the packs are released separately, so `engineering-core` 1.1
+  can run with a 1.0.x pack, or a consumer's own pack, whose registry has no `covers`. As written,
+  everything that pack teaches is then a gap (Zod with `zod-pack` 1.0.2 active). *Recommended:*
+  the report names an active pack with no `covers` next to the gap list ("`<pack>` declares no
+  `covers`; its technologies may be listed as gaps; update the pack"), the same way AC-19 already
+  names a routed skill with no provenance record. No dependency range changes.
+
+The original four were resolved by the maintainer on 2026-12-03, each with the draft's recommendation:
 
 - **NC-1 → D-6.** Packs that aren't installed: a generated known-packs list, checked in CI.
 - **NC-2 → D-7.** Patterns observed in code: reported as candidate rules, never written.
