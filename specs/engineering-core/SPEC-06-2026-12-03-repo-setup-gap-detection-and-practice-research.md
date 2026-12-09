@@ -37,7 +37,7 @@
     RQ-2 (AC-34: "offline" under a runner that calls `claude -p`), RQ-3 (AC-25, AC-26, A-1: a staged
     tree that itself contains `.claude/skills/`), RQ-4 (AC-32: relay the reader's and resolver's own
     diagnostics), RQ-5 (AC-19: an active pack that declares no `covers`).
-  - *A-1:* settled from the documentation; not yet seen in a real session (see A-1).
+  - *A-1:* confirmed, by the documentation and in a real session (see A-1).
 - **Owner:** RostK
 - **Supersedes:** none
 - **Depends on:** SPEC-04 (`.claude/engineering.json` v1 and its reader) and SPEC-05 (`engineering-core`,
@@ -560,13 +560,11 @@ confirms another.
   skill path. So the assumption holds by the documentation, with one exception the first check
   missed: a nested `.claude/skills/` loads "the first time Claude reads or edits a file in that
   subdirectory", so a staged tree that itself contains `.claude/skills/` would be loaded when the
-  review of AC-26 reads it (RQ-3). **Not yet seen in a real session:** in the session that ran this
-  gate, a `SKILL.md` created under `.claude/engineering/staged-skills/` could not be invoked, but
-  neither could a control created at the same moment under a new `.claude/skills/`, so the probe
-  shows nothing either way. It also means a skill moved into a `.claude/skills/` directory that did
-  not exist when the session started may need `/reload-skills` or a new session before it is
-  listed; AC-28's "from then on" is about later sessions. The real-session check stays with eval
-  04, or with one headless run that reads the session's skill list.
+  review of AC-26 reads it (RQ-3). **Confirmed in a real session:** one headless run on 2026-12-09 (Claude Code 2.1.328, a scratch repository holding one skill under `.claude/skills/` and one under `.claude/engineering/staged-skills/`): the session's `init` event lists the first under `skills` and `slash_commands` and does not list the second.
+  Separately, in the long-running session that ran this gate, a skill created under a
+  `.claude/skills/` directory that did not exist when the session started was not picked up, so an
+  approved skill may need `/reload-skills` or a new session before it is listed; AC-28's "from then
+  on" is about later sessions. Eval 04 keeps its listing check as a regression guard.
 - **A-2.** *(Revisit, 2026-12-09: confirmed.)* `plugins/engineering-core/skills/pr-self-review/`
   holds the skill, its `references/severity-rubric.md` and the gate hook.
   `pr-self-review` lives in `engineering-core` after SPEC-05, so AC-29's `major` reporting is a

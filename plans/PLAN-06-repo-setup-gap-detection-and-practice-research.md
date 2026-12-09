@@ -10,8 +10,8 @@
 - **Precondition:** SPEC-04 and SPEC-05 have shipped: `.claude/engineering.json` and its reader
   exist, `engineering-core` and the four packs exist with registry files (PLAN-05 PD-1). **Met**
   (pull requests 30, 34, 35; `main` at `9f31579`). The revisit gate in SPEC-06's header has been
-  run and its differences folded into the spec and this plan. **Done 2026-12-09**, except that
-  A-1 was settled from the documentation and has not been seen in a real session.
+  run and its differences folded into the spec and this plan. **Done 2026-12-09**, A-1 included
+  (confirmed in a real session).
 
 ---
 
@@ -79,7 +79,7 @@ depend on an open question in SPEC-06 §11 and are written for its recommended a
 | T8 site | New: SPEC-06 EC-11. The site bundles the new `SKILL.md` body and the README text, against a ceiling of 12,288 bytes gzipped over `site/dist-budget.json` (baseline 239,317). Measure in the release pull request; re-measure the baseline only if the growth is over the ceiling. |
 | §7 baseline | "The baseline PLAN-05 committed" is `BASELINE-2026-12-08-97c8f4b.json`: 37 cases (the 19 case directories `00`–`12` and 18 skill evals), 3 runs each, $30.49 at list price for one full run. Commands and the same-models rule: `plugins/sdd-engineering/evals/baselines/README.md`. T5 changes `pr-self-review`, so the regression run is needed. |
 | §4 M1 rehearsal | PLAN-04 and PLAN-05 replaced the manual rehearsal with a headless test in scratch repositories, plugins loaded from the branch with `--plugin-dir` (all of a plugin's dependencies included). The same form fits here. |
-| A-1 | Settled from the documented skill locations on 2026-12-09 (SPEC-06 A-1). Not yet seen in a real session; T7's adopt case is where it is, or one headless run that reads the `init` event's skill list (a few cents). |
+| A-1 | Confirmed on 2026-12-09, by the documented skill locations and by one headless run on 2026-12-09 (Claude Code 2.1.328, a scratch repository holding one skill under `.claude/skills/` and one under `.claude/engineering/staged-skills/`): the session's `init` event lists the first under `skills` and `slash_commands` and does not list the second. T7's adopt case keeps the check as a regression guard. |
 
 ## 3. Decisions taken
 
