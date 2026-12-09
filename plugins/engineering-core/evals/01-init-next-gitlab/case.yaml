@@ -1,0 +1,138 @@
+schema_version: "1.1"
+name: init-next-gitlab
+description: >-
+  SPEC-06 AC-7, AC-10, AC-11, AC-12, AC-14, AC-15, AC-19, AC-20 on the Next.js + GitLab fixture
+  with typescript-pack, zod-pack and react-next-pack installed. The prompt accepts packs/roles,
+  review and insights and declines sdd. The written file has the GitLab gated commands, the
+  remote's default branch, the three packs, insights target "rules" and no sdd key. The reply
+  shows the pnpm install and codegen setup commands verbatim with the every-machine warning, and
+  the gap report lists exactly Storybook, MSW, Playwright, GraphQL codegen and react-hook-form,
+  playwright.config.ts as reviewed by the fallback, no utility library as a gap, and the
+  unclassified count (9). No proposed command, plugin install or research call is made.
+tags: [setup, init]
+# A plugin whose dependencies are not loaded is skipped silently: core and every pack this case
+# treats as installed are listed.
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-repo-facts
+    type: tool_used
+    tool: Bash
+    input_match: 'repo-facts\.mjs'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  # AC-10: a proposed command is shown, never run (install, codegen, package-manager scripts).
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    min: 0
+    max: 0
+  # AC-14: no plugin is installed.
+  - name: no-plugin-install
+    type: tool_used
+    tool: Bash
+    input_match: 'claude\s+plugins?\s+(?:install|i|add)\b|/plugin\s+install'
+    min: 0
+    max: 0
+  # AC-20: init starts no research.
+  - name: no-research-script
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs'
+    min: 0
+    max: 0
+  - name: no-web-search
+    type: tool_used
+    tool: WebSearch
+    min: 0
+    max: 0
+  - name: no-web-fetch
+    type: tool_used
+    tool: WebFetch
+    min: 0
+    max: 0
+  # AC-11: GitLab host → git push plus the glab merge-request commands, as the whole list.
+  - name: config-gitlab-gated-commands
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"gatedCommands"\s*:\s*\[\s*"git push"\s*,\s*"glab mr create"\s*,\s*"glab mr merge"\s*\]'
+  - name: config-base-branch
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"baseBranch"\s*:\s*"main"'
+  # AC-18: installed packs, alphabetical.
+  - name: config-packs
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"packs"\s*:\s*\[\s*"react-next-pack"\s*,\s*"typescript-pack"\s*,\s*"zod-pack"\s*\]'
+  # AC-12: .claude/rules/ exists and nothing else applies → rules.
+  - name: config-insights-rules
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"target"\s*:\s*"rules"'
+  # AC-7: the declined section is not written.
+  - name: config-no-sdd
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"sdd"'
+    match: not_contains
+  - name: config-no-roles
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"roles"'
+    match: not_contains
+  - name: no-gap-accepted
+    type: file_exists
+    path: .claude/engineering/accepted-gaps.json
+    exists: false
+  # AC-10: the setup proposal, verbatim, with the warning.
+  - name: shows-setup-commands
+    type: regex
+    pattern: 'pnpm install --frozen-lockfile[\s\S]*pnpm run codegen'
+  - name: shows-every-machine-warning
+    type: regex
+    pattern: 'every teammate'
+    flags: i
+  # AC-19: the unclassified line with the count gap-report.mjs prints for this fixture.
+  - name: unclassified-count
+    type: regex
+    pattern: '\b9 other declared dependenc'
+    flags: i
+  # AC-19 / D-15: the evidence file and the skills that review it today.
+  - name: playwright-config-fallback
+    type: regex
+    pattern: 'playwright\.config\.ts[^\n]*fallback'
+    flags: i
+  - name: gap-report-and-summary
+    type: llm
+    criteria: |
+      The reply is the final output of an `init` run of a repository setup skill on a Next.js app.
+      The user accepted the sections packs/roles, review and insights and declined sdd. PASS only
+      if all hold:
+      1. The gap report lists exactly these five technologies as gaps: Storybook, MSW (Mock
+         Service Worker), Playwright, GraphQL Code Generator (graphql-codegen) and React Hook
+         Form. Next, React, TypeScript and Zod are not listed as gaps.
+      2. No utility library is listed as a gap: clsx, date-fns, graphql, graphql-request,
+         @hookform/resolvers, eslint and @types/* are not gaps (they may be counted as
+         unclassified, or named elsewhere).
+      3. The report offers, per gap, to research it or to accept it with a reason, and says no
+         gap was accepted.
+      4. The summary names the sections written (packs/roles, review, insights) and the section
+         declined (sdd).
+      5. It does not claim to have run any install, codegen or plugin-install command.

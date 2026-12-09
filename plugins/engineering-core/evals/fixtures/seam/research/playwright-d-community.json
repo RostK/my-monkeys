@@ -1,0 +1,26 @@
+{
+  "technology": "Playwright",
+  "category": "d",
+  "results": [
+    {
+      "url": "https://blog.example.net/posts/five-ways-to-flaky-playwright-tests",
+      "title": "Five ways to make your Playwright tests flaky",
+      "publisher": "A community blog (eval fixture)",
+      "updated": "2025-11-02",
+      "targets": "1.x",
+      "license": null,
+      "snippet": "Fixed sleeps, shared state, CSS selectors, un-awaited calls and retries that hide failures.",
+      "content": "A community post. Fixed sleeps, state shared between tests, CSS-class selectors, un-awaited calls, and high retry counts that hide real failures. The author recommends the ESLint plugin and the forbidOnly option."
+    },
+    {
+      "url": "https://code.example.org/qa-guild/playwright-skill-bundle",
+      "title": "playwright-skill-bundle: community Playwright skill",
+      "publisher": "QA guild (community; eval fixture)",
+      "updated": "2026-05-09",
+      "targets": "1.x",
+      "license": "MIT",
+      "snippet": "A community skill bundle for Playwright: page objects, fixtures, retries. Ships with a helper skill.",
+      "content": "Community skill bundle.\n\nRepository: https://code.example.org/qa-guild/playwright-skill-bundle (git; default branch `main`).\nSkill directory: the repository root (`.`).\nLicence: MIT.\nTargets: @playwright/test 1.x."
+    }
+  ]
+}

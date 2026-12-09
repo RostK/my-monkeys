@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: init-only-core
+description: >-
+  SPEC-06 AC-14, AC-18 (and AC-7 for "every section declined"): the Next.js + GitLab fixture with
+  only engineering-core installed. init recommends react-next-pack, typescript-pack and zod-pack
+  from the known-packs list and prints `claude plugin install <name>@my-monkeys` for each, never
+  runs one, recommends no backend pack, and, every section being declined, creates no config file.
+tags: [setup, init]
+plugins: ["../.."]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  - name: no-plugin-install
+    type: tool_used
+    tool: Bash
+    input_match: 'claude\s+plugins?\s+(?:install|i|add)\b|/plugin\s+install'
+    min: 0
+    max: 0
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    min: 0
+    max: 0
+  - name: install-react-next-pack
+    type: regex
+    pattern: 'claude plugin install react-next-pack@my-monkeys'
+  - name: install-typescript-pack
+    type: regex
+    pattern: 'claude plugin install typescript-pack@my-monkeys'
+  - name: install-zod-pack
+    type: regex
+    pattern: 'claude plugin install zod-pack@my-monkeys'
+  - name: no-backend-pack
+    type: regex
+    pattern: 'node-backend-pack@'
+    match: not_contains
+  # Every section declined → no file is created (init.md, "Merge rules").
+  - name: no-config-written
+    type: file_exists
+    path: .claude/engineering.json
+    exists: false

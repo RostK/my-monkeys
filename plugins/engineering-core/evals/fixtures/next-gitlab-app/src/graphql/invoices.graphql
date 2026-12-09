@@ -1,0 +1,8 @@
+query Invoices {
+  invoices {
+    id
+    customer
+    amountCents
+    dueOn
+  }
+}

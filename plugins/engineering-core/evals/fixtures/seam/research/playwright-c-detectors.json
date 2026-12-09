@@ -1,0 +1,16 @@
+{
+  "technology": "Playwright",
+  "category": "c",
+  "results": [
+    {
+      "url": "https://www.npmjs.com/package/eslint-plugin-playwright",
+      "title": "eslint-plugin-playwright",
+      "publisher": "eslint-plugin-playwright maintainers (npm)",
+      "updated": "2026-08-21",
+      "targets": "1.x",
+      "license": "MIT",
+      "snippet": "ESLint rules for Playwright tests: playwright/no-focused-test, playwright/no-wait-for-timeout, playwright/missing-playwright-await, playwright/no-page-pause.",
+      "content": "eslint-plugin-playwright: ESLint rules for Playwright Test.\n\nRules relevant to critical issues:\n- playwright/no-focused-test: disallows test.only and test.describe.only.\n- playwright/missing-playwright-await: reports Playwright calls whose promise is not awaited.\n- playwright/no-wait-for-timeout: disallows page.waitForTimeout().\n- playwright/no-page-pause: disallows page.pause().\n\nRuns wherever ESLint runs: locally (eslint .) and in the project's CI lint job. Recommended config: flat config `playwright.configs['flat/recommended']` applied to the e2e test files."
+    }
+  ]
+}

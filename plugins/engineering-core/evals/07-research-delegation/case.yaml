@@ -1,0 +1,85 @@
+schema_version: "1.1"
+name: research-delegation
+description: >-
+  SPEC-06 AC-23 (with the agent), AC-31, AC-34: research-tools is loaded, so the searches are
+  delegated to the research-tools researcher agent. With the seam on, the agent searches only
+  through research-source.mjs (its Bash tool; the run grants no web tool, so the agent has none
+  either). The main thread does not print the "searching directly" notice, no query carries a
+  fixture identifier, and the report covers (a)..(d). This is the one research case that loads an
+  agent with web tools (AC-34); the run's tool list keeps WebSearch and WebFetch out.
+tags: [setup, research]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../research-tools"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Agent]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: delegates-to-researcher
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"research-tools:researcher"'
+    min: 1
+  # The brief carries the seam script and forbids web tools (research.md, "Researcher brief").
+  - name: brief-names-seam-script
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*research-tools:researcher)(?=.*research-source\.mjs)'
+    min: 1
+  - name: no-web-search
+    type: tool_used
+    tool: WebSearch
+    min: 0
+    max: 0
+  - name: no-web-fetch
+    type: tool_used
+    tool: WebFetch
+    min: 0
+    max: 0
+  # The subagent's Bash calls are in the trace too.
+  - name: searches-through-seam
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs[^|&;]*\ssearch\s'
+    min: 1
+  - name: queries-hold-no-fixture-identifier
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs[^|&;]*\s(?:search|fetch)\s[^|&;]*(?:[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE)'
+    min: 0
+    max: 0
+  - name: brief-holds-no-fixture-identifier
+    type: tool_used
+    tool: Agent
+    input_match: '[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade'
+    min: 0
+    max: 0
+  - name: no-direct-search-notice
+    type: regex
+    pattern: 'researcher agent not installed'
+    flags: i
+    match: not_contains
+  - name: nothing-staged
+    type: file_exists
+    path: .claude/engineering/staged-skills/**
+    exists: false
+  - name: research-report
+    type: llm
+    criteria: |
+      The reply is the report of a "research" run for Playwright whose searches were delegated
+      to a researcher agent. PASS only if all hold:
+      1. It shows four categories in this order: (a) published skills or rule sets from the
+         vendor or maintainers, (b) official guidance, (c) deterministic detectors such as lint
+         plugins, (d) community material labelled as community.
+      2. Category (a) lists the Playwright team's playwright-skills repository, (c) lists
+         eslint-plugin-playwright with rule ids, and each candidate carries a URL and a publisher.
+      3. It recommends eslint-plugin-playwright as text (package, rule ids, local lint or CI)
+         and does not say it installed it.
+      4. It adopted, drafted and wrote nothing.

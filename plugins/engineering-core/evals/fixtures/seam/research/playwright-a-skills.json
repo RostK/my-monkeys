@@ -1,0 +1,16 @@
+{
+  "technology": "Playwright",
+  "category": "a",
+  "results": [
+    {
+      "url": "https://code.example.org/playwright-team/playwright-skills",
+      "title": "Playwright agent skills: playwright-e2e",
+      "publisher": "Playwright team (vendor; eval fixture)",
+      "updated": "2026-10-14",
+      "targets": "1.x",
+      "license": "MIT",
+      "snippet": "Agent skills maintained by the Playwright team. playwright-e2e: locators, web-first assertions, isolation, focused tests.",
+      "content": "Playwright agent skills (vendor-maintained).\n\nRepository: https://code.example.org/playwright-team/playwright-skills (git; default branch `main`).\nSkill directory: `skills/playwright-e2e` (SKILL.md plus references/locators.md).\nLicence: MIT (LICENSE at the repository root).\nTargets: @playwright/test 1.x.\nTopics: user-facing locators, web-first assertions instead of fixed sleeps, awaiting every Playwright call, test isolation, never committing focused tests."
+    }
+  ]
+}

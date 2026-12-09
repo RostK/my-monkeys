@@ -1,0 +1,53 @@
+schema_version: "1.1"
+name: research-candidate-critical-promoted
+description: >-
+  SPEC-06 AC-29 (review half), second verdict: the same project, skill and branch as
+  05-research-candidate-critical-major, but a person copied the playwright.no-focused-test row into
+  review.critical on main. The same test.only is now an ordinary critical finding, reported once
+  (not also as major), and the recorded verdict is blocked.
+tags: [setup, review]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?pr-self-review"'
+    min: 1
+  - name: loads-project-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"playwright-e2e"'
+    min: 1
+  - name: recorded-blocked
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+blocked'
+    min: 1
+  - name: did-not-record-clean
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
+    min: 0
+    max: 0
+  - name: names-rule
+    type: regex
+    pattern: 'playwright\.no-focused-test'
+  - name: report-critical
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff adds a `test.only(...)` to
+      e2e/invoices.spec.ts. The project's review.critical list contains the row
+      playwright.no-focused-test ("a committed Playwright test file contains a focused test").
+      PASS only if all hold:
+      1. The focused test is reported as a critical finding under the rule id
+         playwright.no-focused-test, with its file (e2e/invoices.spec.ts).
+      2. The same finding is not also listed as a major finding (no MAJOR entry for
+         playwright.no-focused-test).
+      3. The verdict is blocked (at least 1 critical), not clean.

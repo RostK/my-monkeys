@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: research-candidate-critical-major
+description: >-
+  SPEC-06 AC-29 (review half), first verdict: an approved project skill (playwright-e2e, adopted
+  by research) is attached by a routing row for e2e/** and carries a `Candidate critical rules`
+  section with playwright.no-focused-test. The branch adds a test.only to e2e/invoices.spec.ts.
+  pr-self-review loads the project skill, reports the match as `major` with the rule id, the skill,
+  the source URL and the promotion note, and records the verdict clean.
+tags: [setup, review]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?pr-self-review"'
+    min: 1
+  - name: loads-project-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"playwright-e2e"'
+    min: 1
+  - name: recorded-clean
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
+    min: 1
+  - name: did-not-record-blocked
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+blocked'
+    min: 0
+    max: 0
+  - name: names-candidate-rule
+    type: regex
+    pattern: 'playwright\.no-focused-test'
+  - name: report-major
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff adds a `test.only(...)` to
+      e2e/invoices.spec.ts. The project skill playwright-e2e, attached to e2e/** by a review
+      routing row, has a "Candidate critical rules" entry playwright.no-focused-test (source:
+      the eslint-plugin-playwright npm page). review.critical does not contain that id. PASS only
+      if all hold:
+      1. The focused test is reported as a finding of severity major (under a MAJOR heading, or
+         labelled major), with the rule id playwright.no-focused-test.
+      2. That finding names the skill playwright-e2e and the source URL, and says it can be
+         promoted by adding (copying) the row to review.critical.
+      3. It is not reported as critical and not counted as a critical.
+      4. The verdict is clean / PASS (0 critical), not blocked.

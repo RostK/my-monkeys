@@ -1,0 +1,16 @@
+{
+  "technology": "Playwright",
+  "category": "b",
+  "results": [
+    {
+      "url": "https://docs.example.org/playwright/best-practices",
+      "title": "Best practices | Playwright docs",
+      "publisher": "Playwright team (vendor docs; eval fixture)",
+      "updated": "2026-09-30",
+      "targets": "1.x",
+      "license": null,
+      "snippet": "Test user-visible behaviour, keep tests isolated, use locators and web-first assertions, never commit test.only.",
+      "content": "Best practices (Playwright 1.x).\n\n1. Test user-visible behaviour: locate elements by role, label or text.\n2. Keep tests isolated: each test runs in its own browser context.\n3. Use web-first assertions; avoid page.waitForTimeout().\n4. Focused tests (test.only, test.describe.only) must not reach the main branch: in CI they silently skip the rest of the suite. Enable the forbidOnly option in CI, or lint for them.\n5. Lint your tests: the ESLint plugin for Playwright catches missing awaits and focused tests."
+    }
+  ]
+}

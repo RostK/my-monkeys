@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: init-merge-existing
+description: >-
+  SPEC-06 AC-7, AC-8: init on an existing hand-written config (review.baseBranch "develop",
+  review.gate "enforce", sdd.worktrees.mode "sequential") while the remote's default branch is
+  main. review and packs/roles are accepted, sdd and insights declined. The written file keeps
+  baseBranch "develop" and the gate, adds the GitLab gated commands and the packs, leaves the sdd
+  section exactly as it was (no setup added) and has no insights key. The reply shows
+  baseBranch as kept rather than changing it.
+tags: [setup, init]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    min: 0
+    max: 0
+  # AC-8: a key the person set is kept, never rewritten.
+  - name: keeps-base-branch
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"baseBranch"\s*:\s*"develop"'
+  - name: base-branch-not-main
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"baseBranch"\s*:\s*"main"'
+    match: not_contains
+  - name: keeps-gate
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"gate"\s*:\s*"enforce"'
+  - name: adds-gitlab-gated-commands
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"gatedCommands"\s*:\s*\[\s*"git push"\s*,\s*"glab mr create"\s*,\s*"glab mr merge"\s*\]'
+  - name: adds-packs
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"packs"\s*:\s*\[\s*"react-next-pack"\s*,\s*"typescript-pack"\s*,\s*"zod-pack"\s*\]'
+  # AC-7: the declined sdd section is untouched: its hand-set key stays, no setup is added.
+  - name: sdd-untouched
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"sdd"\s*:\s*\{\s*"worktrees"\s*:\s*\{\s*"mode"\s*:\s*"sequential"\s*\}\s*\}'
+  - name: no-setup-written
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"setup"|pnpm install'
+    match: not_contains
+  - name: no-insights-written
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '"insights"'
+    match: not_contains
+  - name: reports-kept-key
+    type: llm
+    criteria: |
+      The reply is the final output of an `init` run of a repository setup skill on a project that
+      already had a config file in which the user set review.baseBranch to "develop", while the
+      git remote's default branch is "main". The user accepted the packs/roles and review
+      sections and declined sdd and insights. PASS only if all hold:
+      1. It shows review.baseBranch as kept at "develop" because the user set it (for example a
+         "kept:" line, or a note that the remote's default branch "main" differs and the user's
+         value stays). It does not say that it changed baseBranch to "main".
+      2. It says the sdd and insights sections were declined and not written.
+      3. It says the packs/roles and review sections were written.
