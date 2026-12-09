@@ -42,7 +42,7 @@ test("the four packs of SPEC-05 AC-1 each ship a registry", () => {
 test("AC-2: skills are distributed as the spec's table says", () => {
   const skillsOf = (plugin) => readdirSync(join(PLUGINS, plugin, "skills"), { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(PLUGINS, plugin, "skills", d.name, "SKILL.md"))).map((d) => d.name).sort();
-  assert.deepEqual(skillsOf("engineering-core"), ["architecture-principles", "engineering-insights", "pr-self-review", "roles", "security"]);
+  assert.deepEqual(skillsOf("engineering-core"), ["architecture-principles", "engineering-insights", "pr-self-review", "roles", "security", "setup"]);
   assert.deepEqual(skillsOf("typescript-pack"), ["conventions", "typescript-expert"]);
   assert.deepEqual(skillsOf("zod-pack"), ["conventions", "zod"]);
   assert.deepEqual(skillsOf("react-next-pack"), ["conventions", "frontend-ui-architecture", "next-best-practices", "react-best-practices", "react-testing-library", "security-examples"]);

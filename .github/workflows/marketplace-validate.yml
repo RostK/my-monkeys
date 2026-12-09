@@ -155,6 +155,10 @@ jobs:
       - name: Test the skill vendoring helper (SPEC-06 AC-25, AC-26, AC-28)
         run: npm run test:vendor-skill
 
+      # SPEC-06 AC-34: the eval-only seam that serves recorded search and fetch results.
+      - name: Test the research fixture reader (SPEC-06 AC-34)
+        run: npm run test:research-source
+
       - name: Check .claude-plugin/marketplace.json is generated, not hand-edited (AC-18, AC-30)
         run: |
           npm run gen:marketplace

@@ -25,6 +25,7 @@
     "test:gap-report": "node --test plugins/engineering-core/scripts/gap-report.test.mjs",
     "test:repo-facts": "node --test plugins/engineering-core/scripts/repo-facts.test.mjs",
     "test:vendor-skill": "node --test plugins/engineering-core/scripts/vendor-skill.test.mjs",
+    "test:research-source": "node --test plugins/engineering-core/scripts/research-source.test.mjs",
     "test:hooks": "npm run test:insights-hook && npm run test:pr-gate"
   },
   "devDependencies": {
