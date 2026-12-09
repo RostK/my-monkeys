@@ -3,7 +3,7 @@
 - **Plan ID:** PLAN-06   **Spec:** [`specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md`](../specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md) (`approved`; revisit gate run 2026-12-09, RQ-1…RQ-5 → D-15…D-19; AC-1…AC-38; NC-1…NC-4 → D-6…D-9; revised twice 2026-12-03: staging, catalogue, pack `covers`/`targets`, accepted gaps, D-10…D-14)
 - **Date:** 2026-12-03   **Module:** `engineering-core`   **Owner:** RostK
 - **Execution mode:** multi-agent, 8 task units in 3 waves, max concurrency 3
-- **Status:** awaiting plan approval. The spec is approved. The revisit gate ran on 2026-12-09 (§2,
+- **Status:** approved by the maintainer, 2026-12-09. The spec is approved. The revisit gate ran on 2026-12-09 (§2,
   §2a); it raised five questions, which the maintainer resolved the same day with the recommended
   answers (SPEC-06 D-15…D-19). The units are read with §2a applied. Every NC
   took its recommended default, so the ⚑ units stand as written (NC-1…NC-4 = SPEC-06 D-6…D-9).
