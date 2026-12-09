@@ -277,11 +277,14 @@ test("no-remote: host kind none, no lockfile, a malformed manifest is unparsed, 
 });
 
 test("yarn berry, yarn classic and bun.lock resolve declared dependencies", () => {
-  const berry = depsOf(factsOf("js-yarn-berry").facts, "package.json");
+  const berryFacts = factsOf("js-yarn-berry").facts;
+  assert.deepEqual(berryFacts.configFiles, [{ path: ".yarnrc.yml", pattern: ".yarnrc.yml" }], "berry is told by .yarnrc.yml");
+  const berry = depsOf(berryFacts, "package.json");
   assert.deepEqual([berry.react.resolved, berry.zod.resolved, berry.vitest.resolved], ["18.3.1", "4.1.5", "2.0.5"],
     "zod ^4.0.0 picks its own entry, not the zod 3 one");
   const classic = factsOf("js-yarn-classic");
   assert.equal(classic.facts.lockfile.kind, "yarn");
+  assert.ok(!classic.facts.configFiles.some((c) => c.path === ".yarnrc.yml"), "classic has no .yarnrc.yml");
   const c = depsOf(classic.facts, "package.json");
   assert.deepEqual([c["@babel/core"].resolved, c.express.resolved], ["7.24.5", "4.19.2"]);
   assert.ok(!classic.text.includes('"debug"'), "EC-2");

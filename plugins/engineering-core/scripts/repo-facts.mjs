@@ -103,7 +103,7 @@ export const BUILTIN_CONFIG_PATTERNS = Object.freeze([
   "next.config.*", "drizzle.config.*", "tsconfig*.json",
   "vite.config.*", "cypress.config.*", "eslint.config.*", ".eslintrc*", "biome.json", "biome.jsonc",
   ".prettierrc*", "prettier.config.*", "tailwind.config.*", "postcss.config.*", "turbo.json", "nx.json",
-  "pnpm-workspace.yaml", "lerna.json", "docker-compose*.yml", "compose.yaml", "Dockerfile",
+  "pnpm-workspace.yaml", ".yarnrc.yml", "lerna.json", "docker-compose*.yml", "compose.yaml", "Dockerfile",
   ".gitlab-ci.yml", ".github/workflows/", ".husky/", ".nvmrc", ".node-version", ".tool-versions",
 ]);
 
