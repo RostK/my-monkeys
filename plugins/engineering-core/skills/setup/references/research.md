@@ -21,7 +21,8 @@ all staged skills); a **skill's staging folder** is the `stagedDir` that `stage`
 - [ ] 3. The technology and its version (below).
 - [ ] 4. An existing record for it? Show it first.
 - [ ] 5. Search (a), (b), (c), (d) through the one source chosen below.
-- [ ] 6. Report every category, detectors first; stop and wait for a choice.
+- [ ] 6. Report the four categories in order (a), (b), (c), (d), then the detector
+         recommendations; stop and wait for a choice.
 - [ ] 7. Outputs, one confirmation each: adopt → stage, or draft; candidate rules; approve; attach.
 ```
 
@@ -86,7 +87,9 @@ and for the categories where it found nothing.
 
 ## The report (step 6)
 
-All four categories, in this order, each one shown even when empty ("none found"):
+Layout, fixed: the four categories in the order (a), (b), (c), (d), each under its own heading
+and each shown even when empty ("none found"); then "Recommended detectors"; then the choices.
+Never move a category out of this order.
 
 - **(a)** existing published skills or rule sets maintained by the technology's vendor or
   maintainers;
@@ -99,10 +102,11 @@ All four categories, in this order, each one shown even when empty ("none found"
 Each candidate: URL, publisher, last-updated date (or "unknown"), the version it targets (or
 "unknown"), and the licence for content that would be vendored (skills, rule text).
 
-**Detectors first.** For each critical-issue class a (c) detector covers, the report recommends
-the detector **ahead of** any candidate rule for that class, as text: the package, the rule ids,
-and where it would run (local lint or the project's CI). Never install it and never edit CI or a
-lint config; a person does that.
+**Recommended detectors** (after the four categories). For each critical-issue class that a (c)
+detector covers, recommend the detector as text: the package, the rule ids, and where it would
+run (local lint or the project's CI). This recommendation comes before, and takes precedence
+over, any candidate critical rule proposed for the same class. Never install it and never edit
+CI or a lint config; a person does that.
 
 End with the choices: adopt candidate `<n>`, draft a skill (only after this report), or nothing.
 
