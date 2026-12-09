@@ -3,7 +3,7 @@
 - **Spec ID:** SPEC-06
 - **Module:** `engineering-core` (touches `schemas/`, `scripts/`, the eval suite)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1 … NC-4 resolved by the maintainer, 2026-12-03; the revisit gate of
+- **Status:** implemented by PLAN-06 (2026-12-09). Approved (NC-1 … NC-4 resolved by the maintainer, 2026-12-03; the revisit gate of
   2026-12-09 returned the spec to `draft` with RQ-1 … RQ-5, which the maintainer resolved the same
   day, D-15 … D-19)
 - **Revised:** 2026-12-03, after review. Adopted and drafted skills are now staged outside

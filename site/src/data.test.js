@@ -7,8 +7,8 @@ import { DATA, ALL_TAGS, TYPE_COUNTS, PLUGIN_COUNTS } from "./data.js";
 // the real values out of the generated src/catalog.json, then updating this file by
 // hand — do not blindly accept a failing run.
 describe("data.js facet baseline (AC-13)", () => {
-  it("loads exactly 37 artifacts from the generated catalog", () => {
-    expect(DATA.length).toBe(37);
+  it("loads exactly 38 artifacts from the generated catalog", () => {
+    expect(DATA.length).toBe(38);
   });
 
   it("derives the exact ALL_TAGS facet", () => {
@@ -61,6 +61,7 @@ describe("data.js facet baseline (AC-13)", () => {
       "sdd",
       "security",
       "self",
+      "setup",
       "spec",
       "spec-driven-development",
       "structure",
@@ -81,7 +82,7 @@ describe("data.js facet baseline (AC-13)", () => {
   it("derives the exact TYPE_COUNTS facet", () => {
     expect(TYPE_COUNTS).toEqual({
       plugin: 9,
-      skill: 21,
+      skill: 22,
       agent: 6,
       command: 1,
     });
@@ -93,7 +94,7 @@ describe("data.js facet baseline (AC-13)", () => {
       "research-tools": 2,
       "architecture-review": 3,
       "sdd-engineering": 10,
-      "engineering-core": 5,
+      "engineering-core": 6,
       "typescript-pack": 2,
       "zod-pack": 2,
       "react-next-pack": 6,

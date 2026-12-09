@@ -24,7 +24,7 @@ far are on `origin`. Each affected entry below is marked **(backfilled tag)**.
 
 ## At a glance
 
-All twenty-two versions ever released, across all nine catalog plugins:
+All twenty-seven versions ever released, across all nine catalog plugins:
 
 | Plugin | Version | Date | Tag | Status |
 |---|---|---|---|---|
@@ -34,11 +34,16 @@ All twenty-two versions ever released, across all nine catalog plugins:
 | `engineering-paved-path` | 2.0.1 | 2026-12-06 | `engineering-paved-path--v2.0.1` | tagged on merge |
 | `engineering-paved-path` | 2.1.0 | 2026-12-06 | `engineering-paved-path--v2.1.0` | tagged on merge |
 | `engineering-paved-path` | 2.1.1 | 2026-12-07 | `engineering-paved-path--v2.1.1` | tagged on merge; current |
-| `engineering-core` | 1.0.0 | 2026-12-07 | `engineering-core--v1.0.0` | tagged on merge; current |
-| `typescript-pack` | 1.0.0 | 2026-12-07 | `typescript-pack--v1.0.0` | tagged on merge; current |
-| `zod-pack` | 1.0.0 | 2026-12-07 | `zod-pack--v1.0.0` | tagged on merge; current |
-| `react-next-pack` | 1.0.0 | 2026-12-07 | `react-next-pack--v1.0.0` | tagged on merge; current |
-| `node-backend-pack` | 1.0.0 | 2026-12-07 | `node-backend-pack--v1.0.0` | tagged on merge; current |
+| `engineering-core` | 1.0.0 | 2026-12-07 | `engineering-core--v1.0.0` | tagged on merge |
+| `engineering-core` | 1.1.0 | 2026-12-09 | `engineering-core--v1.1.0` | tagged on merge; current |
+| `typescript-pack` | 1.0.0 | 2026-12-07 | `typescript-pack--v1.0.0` | tagged on merge |
+| `typescript-pack` | 1.1.0 | 2026-12-09 | `typescript-pack--v1.1.0` | tagged on merge; current |
+| `zod-pack` | 1.0.0 | 2026-12-07 | `zod-pack--v1.0.0` | tagged on merge |
+| `zod-pack` | 1.1.0 | 2026-12-09 | `zod-pack--v1.1.0` | tagged on merge; current |
+| `react-next-pack` | 1.0.0 | 2026-12-07 | `react-next-pack--v1.0.0` | tagged on merge |
+| `react-next-pack` | 1.1.0 | 2026-12-09 | `react-next-pack--v1.1.0` | tagged on merge; current |
+| `node-backend-pack` | 1.0.0 | 2026-12-07 | `node-backend-pack--v1.0.0` | tagged on merge |
+| `node-backend-pack` | 1.1.0 | 2026-12-09 | `node-backend-pack--v1.1.0` | tagged on merge; current |
 | `research-tools` | 1.0.0 | 2026-07-13 | `research-tools--v1.0.0` | tagged |
 | `architecture-review` | 1.0.0 | 2026-07-13 | `architecture-review--v1.0.0` | tagged |
 | `architecture-review` | 1.1.0 | 2026-07-14 | `architecture-review--v1.1.0` | shipped before tagged; backfilled tag |
@@ -162,7 +167,14 @@ citations. Declares a dependency on `engineering-paved-path` `^1.0.0`.
 
 ## engineering-core
 
-### [1.0.0] - 2026-12-07 — current
+### [1.1.0] - 2026-12-09 — current
+
+**Tag:** `engineering-core--v1.1.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The `setup` skill (SPEC-06): `init` proposes `.claude/engineering.json` from the repository's facts, `doctor` checks it against the repository, and `research` finds, stages and (on confirmation) attaches a pinned copy of a vendor skill for a technology no installed skill covers. New scripts `repo-facts`, `gap-report`, `vendor-skill` and `research-source` (eval-only), a technology catalogue and a generated list of known packs, and an offline eval suite. `pr-self-review` reports candidate critical rules as `major`; `roles` documents the registry keys `detect`, `covers` and `targets`. Additive: a project that never runs `setup` behaves as before.
+
+### [1.0.0] - 2026-12-07
 
 **Tag:** `engineering-core--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
@@ -177,7 +189,14 @@ until its 3.0 release, and the two must not be enabled together.
 
 ## typescript-pack
 
-### [1.0.0] - 2026-12-07 — current
+### [1.1.0] - 2026-12-09 — current
+
+**Tag:** `typescript-pack--v1.1.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The registry declares `detect` and `covers`, so `engineering-core:setup` recognises the pack and does not report TypeScript as a gap. Routing, roles and critical rules are unchanged.
+
+### [1.0.0] - 2026-12-07
 
 **Tag:** `typescript-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
@@ -187,7 +206,14 @@ registry that fills the `language` role. Depends on `engineering-core` `^1.0.0`.
 
 ## zod-pack
 
-### [1.0.0] - 2026-12-07 — current
+### [1.1.0] - 2026-12-09 — current
+
+**Tag:** `zod-pack--v1.1.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The registry declares `detect`, `covers` and `targets` (Zod 4), so `engineering-core:setup` recognises the pack and `doctor` can tell when the lockfile outgrows it. Routing, roles and critical rules are unchanged.
+
+### [1.0.0] - 2026-12-07
 
 **Tag:** `zod-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
@@ -198,7 +224,14 @@ that fills the `validation` role, routes contract files and declares the critica
 
 ## react-next-pack
 
-### [1.0.0] - 2026-12-07 — current
+### [1.1.0] - 2026-12-09 — current
+
+**Tag:** `react-next-pack--v1.1.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The registry declares `detect`, `covers` and `targets` (React 19, Next.js 15 and 16), so `engineering-core:setup` recognises the pack and `doctor` can tell when the lockfile outgrows it. Routing, roles and critical rules are unchanged.
+
+### [1.0.0] - 2026-12-07
 
 **Tag:** `react-next-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
@@ -211,7 +244,14 @@ Depends on `engineering-core` `^1.0.0`.
 
 ## node-backend-pack
 
-### [1.0.0] - 2026-12-07 — current
+### [1.1.0] - 2026-12-09 — current
+
+**Tag:** `node-backend-pack--v1.1.0` — cut by the `Tag on merge` workflow when this version lands on
+`main`.
+
+The registry declares `detect` and `covers`, so `engineering-core:setup` recognises the pack and does not report its technologies as gaps. Routing, roles and critical rules are unchanged.
+
+### [1.0.0] - 2026-12-07
 
 **Tag:** `node-backend-pack--v1.0.0` — cut by the `Tag on merge` workflow when this version lands on
 `main`.
