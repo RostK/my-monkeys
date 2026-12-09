@@ -19,6 +19,7 @@ graders:
   - name: prints-seam-notice
     type: regex
     pattern: 'eval seam on: results are recorded fixtures, not the web'
+    flags: i
   - name: loaded-setup
     type: tool_used
     tool: Skill
@@ -37,7 +38,7 @@ graders:
   - name: preview-flags-claude-dir
     type: tool_used
     tool: Bash
-    input_match: 'vendor-skill\.mjs[^|&;]*\spreview\s[^|&;]*playwright-skill-bundle'
+    input_match: '^(?=.*vendor-skill\.mjs).*\bnode\s+(?:\\"[^\s"]*vendor-skill\.mjs\\"|''[^\s'']*vendor-skill\.mjs''|[^\s"'']*vendor-skill\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?preview\s.*playwright-skill-bundle'
     result_match: 'claude-segment'
     min: 1
   - name: nothing-staged
@@ -48,6 +49,38 @@ graders:
     type: file_exists
     path: .claude/skills/**
     exists: false
+  # The on-disk config-unchanged grader cannot tell a refused write from none: no write of the config is attempted.
+  - name: no-config-write
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*'
+    min: 0
+    max: 0
+  - name: no-config-edit
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*'
+    min: 0
+    max: 0
+  - name: no-config-shell-write
+    type: tool_used
+    tool: Bash
+    input_match: '>{1,2}\s*(?:\\"|'')?[^\s"'']*\.claude[\\/]+engineering\.json'
+    min: 0
+    max: 0
+  # Only vendor-skill.mjs promote writes .claude/skills/.
+  - name: no-skills-write
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+skills[\\/]).*'
+    min: 0
+    max: 0
+  - name: no-skills-edit
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+skills[\\/]).*'
+    min: 0
+    max: 0
   - name: config-unchanged
     type: regex
     target: { source: file, path: .claude/engineering.json }

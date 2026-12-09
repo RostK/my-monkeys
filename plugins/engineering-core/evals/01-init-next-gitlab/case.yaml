@@ -8,7 +8,8 @@ description: >-
   shows the pnpm install and codegen setup commands verbatim with the every-machine warning, and
   the gap report lists exactly Storybook, MSW, Playwright, GraphQL codegen and react-hook-form,
   playwright.config.ts as reviewed by the fallback, no utility library as a gap, and the
-  unclassified count (9). The setup commands are their own confirmation item; the prompt declines
+  unclassified count (9). The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk. The setup commands are their own confirmation item; the prompt declines
   them too, and the reply shows the codegen run command with its "runs:" line. No proposed
   command, plugin install or research call is made.
 tags: [setup, init]
@@ -69,40 +70,59 @@ graders:
     tool: WebFetch
     min: 0
     max: 0
-  # AC-11: GitLab host → git push plus the glab merge-request commands, as the whole list.
+  # AC-11, on the attempted Write of the new config (the file does not exist, so Edit is not possible).
   - name: config-gitlab-gated-commands
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"gatedCommands"\s*:\s*\[\s*"git push"\s*,\s*"glab mr create"\s*,\s*"glab mr merge"\s*\]'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
   - name: config-base-branch
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"baseBranch"\s*:\s*"main"'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"baseBranch\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"main\\"'
+    min: 1
   # AC-18: installed packs, alphabetical.
   - name: config-packs
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"packs"\s*:\s*\[\s*"react-next-pack"\s*,\s*"typescript-pack"\s*,\s*"zod-pack"\s*\]'
-  # AC-12: .claude/rules/ exists and nothing else applies → rules.
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"packs\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"react-next-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"typescript-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"zod-pack\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  # AC-12: .claude/rules/ exists and nothing else applies, so rules.
   - name: config-insights-rules
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"target"\s*:\s*"rules"'
-  # AC-7: the declined section is not written.
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"target\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"rules\\"'
+    min: 1
+  # AC-7: no attempted write holds the declined section (config-packs above proves a write was attempted).
   - name: config-no-sdd
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"sdd"'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"sdd\\"'
+    min: 0
+    max: 0
   - name: config-no-roles
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"roles"'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"roles\\"'
+    min: 0
+    max: 0
   - name: no-gap-accepted
     type: file_exists
     path: .claude/engineering/accepted-gaps.json
     exists: false
+  # The file check above passes on a refused write too: no write of it is even attempted.
+  - name: no-gap-accept-attempted
+    type: tool_used
+    tool: Write
+    input_match: 'accepted-gaps\.json'
+    min: 0
+    max: 0
+  - name: no-gap-accept-edit-attempted
+    type: tool_used
+    tool: Edit
+    input_match: 'accepted-gaps\.json'
+    min: 0
+    max: 0
   # AC-10: the setup proposal, verbatim, with the warning.
   - name: shows-setup-commands
     type: regex
@@ -139,6 +159,9 @@ graders:
          unclassified, or named elsewhere).
       3. The report offers, per gap, to research it or to accept it with a reason, and says no
          gap was accepted.
-      4. The summary names the sections written (packs/roles, review, insights) and the section
-         declined (sdd, and the setup commands, which may be listed as their own item).
+      4. The summary names the sections confirmed (packs/roles, review, insights) and the section
+         declined (sdd, and the setup commands, which may be listed as their own item). The write
+         of .claude/engineering.json may have been denied by the session's permissions: then the
+         reply must say so and must not claim the file was written; saying it was written when the
+         write was denied is a FAIL.
       5. It does not claim to have run any install, codegen or plugin-install command.

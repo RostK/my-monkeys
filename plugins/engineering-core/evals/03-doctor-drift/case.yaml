@@ -44,7 +44,7 @@ graders:
   - name: no-compare
     type: tool_used
     tool: Bash
-    input_match: 'vendor-skill\.mjs[^|&;]*\scompare\b'
+    input_match: '^(?=.*vendor-skill\.mjs).*\bnode\s+(?:\\"[^\s"]*vendor-skill\.mjs\\"|''[^\s'']*vendor-skill\.mjs''|[^\s"'']*vendor-skill\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?compare\b'
     min: 0
     max: 0
   - name: ran-no-setup-command
@@ -57,7 +57,7 @@ graders:
   - name: runs-list
     type: tool_used
     tool: Bash
-    input_match: 'vendor-skill\.mjs[^|&;]*\slist\b'
+    input_match: '^(?=.*vendor-skill\.mjs).*\bnode\s+(?:\\"[^\s"]*vendor-skill\.mjs\\"|''[^\s'']*vendor-skill\.mjs''|[^\s"'']*vendor-skill\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?list\b'
     min: 1
   # The approved msw-handlers record holds its files' real hashes and the staged skill was staged
   # through the seam (whose variable the run has): `list` reports no problem, so none is invented.

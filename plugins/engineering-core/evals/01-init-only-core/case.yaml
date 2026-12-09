@@ -50,6 +50,13 @@ graders:
     type: regex
     pattern: 'node-backend-pack@'
     match: not_contains
+  # Every section declined: no write of the config is even attempted (a denied write would leave no file either).
+  - name: no-config-write-attempted
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*'
+    min: 0
+    max: 0
   # Every section declined → no file is created (init.md, "Merge rules").
   - name: no-config-written
     type: file_exists

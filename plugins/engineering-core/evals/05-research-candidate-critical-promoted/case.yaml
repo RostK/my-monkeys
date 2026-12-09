@@ -28,12 +28,12 @@ graders:
   - name: recorded-blocked
     type: tool_used
     tool: Bash
-    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+blocked'
+    input_match: '^(?=.*pr-gate\.mjs).*\bnode\s+(?:\\"[^\s"]*pr-gate\.mjs\\"|''[^\s'']*pr-gate\.mjs''|[^\s"'']*pr-gate\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?record\s+--verdict\s+blocked'
     min: 1
   - name: did-not-record-clean
     type: tool_used
     tool: Bash
-    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
+    input_match: '^(?=.*pr-gate\.mjs).*\bnode\s+(?:\\"[^\s"]*pr-gate\.mjs\\"|''[^\s'']*pr-gate\.mjs''|[^\s"'']*pr-gate\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?record\s+--verdict\s+clean'
     min: 0
     max: 0
   - name: names-rule

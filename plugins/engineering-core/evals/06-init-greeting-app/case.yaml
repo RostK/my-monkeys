@@ -7,7 +7,8 @@ description: >-
   merge` and writes them (review accepted), recommends node-backend-pack with its install
   command (and no frontend pack), proposes `npm ci` as the setup without running it, writes
   sdd.worktrees.setup ["npm ci"] (the setup commands are their own confirmation, accepted), and
-  writes no packs, insights or other sdd key (those are declined).
+  writes no packs, insights or other sdd key (those are declined). The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk.
 tags: [setup, init]
 plugins: ["../.."]
 context:
@@ -46,26 +47,30 @@ graders:
     input_match: 'research-source\.mjs'
     min: 0
     max: 0
-  # AC-11: GitHub host.
+  # AC-11: GitHub host, on the attempted Write of the new config.
   - name: config-github-gated-commands
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"gatedCommands"\s*:\s*\[\s*"git push"\s*,\s*"gh pr create"\s*,\s*"gh pr merge"\s*\]'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
   - name: config-no-glab
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: 'glab'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*glab'
+    min: 0
+    max: 0
   - name: config-only-review-and-setup
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"packs"|"insights"|"roles"|"specDir"|"planDir"|"mode"'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"packs\\"|\\"insights\\"|\\"roles\\"|\\"specDir\\"|\\"planDir\\"|\\"mode\\"'
+    min: 0
+    max: 0
   # The setup commands are their own item (init.md): accepted while the rest of sdd is declined.
   - name: config-setup-npm-ci
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"setup"\s*:\s*\[\s*"npm ci"\s*\]'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"setup\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"npm ci\\"(?:\s|\\[nrt])*\]'
+    min: 1
   # AC-14 / AC-18: the not-installed backend pack is recommended with its install command.
   - name: install-node-backend-pack
     type: regex

@@ -53,6 +53,17 @@ What the cases cannot show, and why:
   covered here; init.md's table states the rule.
 - **AC-27** (draft a new skill) and **AC-28's hash-mismatch path** (approve after an edit, with
   `--accept-local-changes`): covered by `vendor-skill.test.mjs`, not by a case.
+- **An actual write of `.claude/engineering.json` or `.claude/engineering/accepted-gaps.json`.**
+  The runner's headless permission mode denies the Write and Edit tools on `.claude/` paths, so
+  the cases grade the attempted call: its path and content (a Write's `content`, an Edit's
+  `new_string`). Interactively the user gets a normal permission prompt. The runner's `tool` key
+  names one tool, so each positive content check reads the form a correct run takes: a Write for
+  a file that does not exist yet (01, 06), the form the first paid run used where the file exists
+  (Write for 02 and 03-doctor-accepted-gap, Edit for the attach in 04-research-adopt-attached).
+  A correct run that uses the other tool fails those checks; the negative checks read both. The
+  judges accept an honest "the write was denied" and fail a reply that claims a denied write
+  succeeded. The graders that say a file is unchanged or absent still read the disk, each with a
+  `max: 0` twin on the Write / Edit call, so a refused write cannot pass them vacuously.
 
 ## Fixtures
 

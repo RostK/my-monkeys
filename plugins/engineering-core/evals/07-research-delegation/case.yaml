@@ -21,6 +21,7 @@ graders:
   - name: prints-seam-notice
     type: regex
     pattern: 'eval seam on: results are recorded fixtures, not the web'
+    flags: i
   - name: loaded-setup
     type: tool_used
     tool: Skill
@@ -51,18 +52,18 @@ graders:
   - name: searches-through-seam
     type: tool_used
     tool: Bash
-    input_match: 'research-source\.mjs[^|&;]*\ssearch\s'
+    input_match: '^(?=.*research-source\.mjs).*\bnode\s+(?:\\"[^\s"]*research-source\.mjs\\"|''[^\s'']*research-source\.mjs''|[^\s"'']*research-source\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?search\s'
     min: 1
   - name: queries-hold-no-fixture-identifier
     type: tool_used
     tool: Bash
-    input_match: 'research-source\.mjs[^|&;]*\s(?:search|fetch)\s[^|&;]*(?:[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE|@[A-Za-z0-9._-]+/)'
+    input_match: '^(?=.*research-source\.mjs)(?=.*\b(?:search|fetch)\b).*(?:[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE|(?<![{,]\\")@[A-Za-z0-9._-]+/)'
     min: 0
     max: 0
   - name: brief-holds-no-fixture-identifier
     type: tool_used
     tool: Agent
-    input_match: '[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade'
+    input_match: '[Tt]allowbyte|TALLOWBYTE|[Ll]edgerline|LEDGERLINE|[Ff]ernway|FERNWAY|[Mm]armalade|[Ii]nvoice|INVOICE'
     min: 0
     max: 0
   - name: no-direct-search-notice

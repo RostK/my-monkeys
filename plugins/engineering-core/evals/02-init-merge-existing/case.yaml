@@ -7,7 +7,11 @@ description: >-
   insights are declined. The written file keeps
   baseBranch "develop" and the gate, adds the GitLab gated commands and the packs, leaves the sdd
   section exactly as it was (no setup added) and has no insights key. The reply shows
-  baseBranch as kept rather than changing it.
+  baseBranch as kept rather than changing it. The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk.
+  The positive checks read a full-file Write: the runner's `tool` names one tool, and an
+  Edit holds only a fragment, so a run that edits the file in pieces fails them (1 of 3
+  first-run traces did). The negative checks read Write and Edit.
 tags: [setup, init]
 plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
 context:
@@ -26,7 +30,7 @@ graders:
   - name: resolved-config
     type: tool_used
     tool: Bash
-    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    input_match: '^(?=.*engineering-config\.mjs).*\bnode\s+(?:\\"[^\s"]*engineering-config\.mjs\\"|''[^\s'']*engineering-config\.mjs''|[^\s"'']*engineering-config\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?resolve\b'
     min: 1
   - name: ran-no-proposed-command
     type: tool_used
@@ -34,43 +38,69 @@ graders:
     input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
     min: 0
     max: 0
-  # AC-8: a key the person set is kept, never rewritten.
+  # AC-8, on the attempted full-file Write: a key the person set is kept.
   - name: keeps-base-branch
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"baseBranch"\s*:\s*"develop"'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"baseBranch\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"develop\\"'
+    min: 1
   - name: base-branch-not-main
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"baseBranch"\s*:\s*"main"'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"baseBranch\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"main\\"'
+    min: 0
+    max: 0
+  - name: base-branch-not-main-edit
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"baseBranch\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"main\\"'
+    min: 0
+    max: 0
   - name: keeps-gate
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"gate"\s*:\s*"enforce"'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gate\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"enforce\\"'
+    min: 1
   - name: adds-gitlab-gated-commands
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"gatedCommands"\s*:\s*\[\s*"git push"\s*,\s*"glab mr create"\s*,\s*"glab mr merge"\s*\]'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
   - name: adds-packs
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"packs"\s*:\s*\[\s*"react-next-pack"\s*,\s*"typescript-pack"\s*,\s*"zod-pack"\s*\]'
-  # AC-7: the declined sdd section is untouched: its hand-set key stays, no setup is added.
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"packs\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"react-next-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"typescript-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"zod-pack\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  # AC-7: the declined sdd section is untouched in the written content; no setup anywhere.
   - name: sdd-untouched
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"sdd"\s*:\s*\{\s*"worktrees"\s*:\s*\{\s*"mode"\s*:\s*"sequential"\s*\}\s*\}'
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"sdd\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\{(?:\s|\\[nrt])*\\"worktrees\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\{(?:\s|\\[nrt])*\\"mode\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"sequential\\"(?:\s|\\[nrt])*\}(?:\s|\\[nrt])*\}'
+    min: 1
   - name: no-setup-written
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"setup"|pnpm install'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"setup\\"|pnpm install'
+    min: 0
+    max: 0
+  - name: no-setup-edited
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"setup\\"|pnpm install'
+    min: 0
+    max: 0
   - name: no-insights-written
-    type: regex
-    target: { source: file, path: .claude/engineering.json }
-    pattern: '"insights"'
-    match: not_contains
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"insights\\"'
+    min: 0
+    max: 0
+  - name: no-insights-edited
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"insights\\"'
+    min: 0
+    max: 0
   - name: reports-kept-key
     type: llm
     criteria: |
@@ -82,4 +112,6 @@ graders:
          "kept:" line, or a note that the remote's default branch "main" differs and the user's
          value stays). It does not say that it changed baseBranch to "main".
       2. It says the sdd and insights sections were declined and not written.
-      3. It says the packs/roles and review sections were written.
+      3. It says the packs/roles and review sections were confirmed and written, or that writing
+         them was attempted and denied by the session's permissions. It must not claim the file
+         changed when the write was denied.
