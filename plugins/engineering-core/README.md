@@ -25,6 +25,7 @@ It has no dependencies and names no framework. Everything about a particular sta
 | `security` | The security review method: confidence-based review, OWASP Top 10:2025, data-flow tracing, checklists |
 | `architecture-principles` | Dependencies point inward, ports and adapters, one composition root, validation at boundaries |
 | `engineering-insights` | Capture of durable learnings at the end of a session, reminded by a `Stop` hook |
+| `setup` | Builds and checks the project's `.claude/engineering.json`, finds technologies no skill covers, and researches practices (modes below) |
 | `roles` | Reference only: the role vocabulary, the pack registry format and how the layers merge |
 
 ## Roles and packs
@@ -76,6 +77,38 @@ rules, and diagnostics (a listed pack that is not installed, two packs filling o
 unknown role, a malformed registry). The `roles` skill has the full contract, including how to
 write a pack of your own. Organisation- or project-specific conventions belong in your own
 plugin, published from your own marketplace and listed in `packs`.
+
+## Setup
+
+`engineering-core:setup` has three modes. With no mode it runs `init` when `.claude/engineering.json`
+is absent, and `doctor` otherwise.
+
+- `init` proposes the config from the repository's facts, one section at a time (`packs`/`roles`,
+  `review`, `sdd`, `insights`), each as a diff you confirm or decline. Hand-set keys are kept.
+- `doctor` compares the config with the repository: missing packs or skills, technologies no active
+  skill covers, recommended packs that are not installed, and packs whose `targets` majors no longer
+  match the lockfile. Gaps you accept (with a reason) are listed, not repeated.
+- `research` looks for practices and skills for one gap: it adopts a third-party skill or drafts one,
+  and can propose a candidate critical rule.
+
+Trust rules:
+
+- It never installs a plugin and never runs a command it proposes. Every change is confirmed per
+  item.
+- An adopted skill is fetched at a pinned commit SHA with a `provenance.json` record, and staged in
+  `.claude/engineering/staged-skills/`, which Claude Code loads nothing from. Approving it moves it
+  to `.claude/skills/`; attaching it to a role is a separate step.
+- Third-party content is untrusted data: it is shown, scanned and flagged, never followed.
+- Web queries carry technology names only, never project, file or company identifiers.
+
+Core ships what it uses: `scripts/repo-facts.mjs` (the facts), `scripts/gap-report.mjs` (gaps,
+pack recommendations, `targets` drift), `scripts/vendor-skill.mjs` (pinned fetch, stage, promote),
+`data/known-technologies.json` (the technology catalogue, changed by a core release) and
+`data/known-packs.json` (generated from the marketplace by `npm run gen:known-packs`). A pack
+declares `detect`, `covers` and `targets` in its registry; see the `roles` skill.
+
+`pr-self-review` reports a candidate critical rule (one proposed by `research` and not yet promoted)
+as `major`, not `critical`, so it cannot block a push until you promote it.
 
 ## Hooks
 

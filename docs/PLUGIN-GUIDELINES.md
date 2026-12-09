@@ -128,6 +128,16 @@ the `engineering-core:roles` skill; the registry format is fixed by
   `conventions` whose description says it is a registry read by `engineering-core` and not a
   skill for implementation or review work. `npm run test:conventions` validates every registry
   in this repository.
+- **Declares `detect`, `covers` and `targets`** in its registry file, so core's `setup` skill can
+  recommend the pack and the gap report can see what it teaches. `detect` lists the dependencies or
+  file globs that make the pack worth recommending. `covers` lists the technologies its skills
+  teach: catalogue ids from core's `data/known-technologies.json`, or inline entries. `targets`
+  maps a dependency to the majors the guidance was written for, and only where it is
+  version-specific. A technology in `covers` that the catalogue lacks needs either a catalogue
+  entry (a core release) or an inline entry in the registry. The shapes are in the
+  `engineering-core:roles` skill.
+- **Is listed in `known-packs.json`.** After adding or changing a pack, run
+  `npm run gen:known-packs` and commit the result; CI runs `npm run check:known-packs`.
 - **Critical rule ids** are `<short pack name>.<kebab-name>`, and are never renamed once
   released: projects name them in `review.waivers`. The owner `core` is reserved.
 - Adding a pack to this marketplace is a spec-level decision (it changes the catalog and the
