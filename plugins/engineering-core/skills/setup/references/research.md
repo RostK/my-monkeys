@@ -25,8 +25,9 @@ all staged skills); a **skill's staging folder** is the `stagedDir` that `stage`
 - [ ] 7. Outputs, one confirmation each: adopt → stage, or draft; candidate rules; approve; attach.
 ```
 
-**2. Seam.** When `status` prints `seam: true`, say exactly: "eval seam on: results are recorded
-fixtures, not the web". Go on only if the person's own request says recorded fixtures are in
+**2. Seam.** When `status` prints `seam: true`, print this line exactly, on its own line, and
+repeat it verbatim in the final report: "eval seam on: results are recorded fixtures, not the
+web". Go on only if the person's own request says recorded fixtures are in
 use; otherwise stop there. Never set the variable yourself.
 
 **3. Technology and version.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/gap-report.mjs"` with
@@ -46,18 +47,27 @@ with `--replace` and approved with `promote --replace`) instead of a second copy
 
 ## Sources (step 5)
 
-Choose once. **Who searches** depends on the session; **how** depends on step 2's `seam`:
+Decide in this order, once.
+
+**First, WHO searches.**
 
 | Situation | Who | Notice |
 |---|---|---|
-| the `research-tools:researcher` agent is available | delegate the searches to it (brief below) | none |
+| `research-tools:researcher` is in the session's agent list | the agent (brief below); **this thread runs no search or fetch itself** | none |
 | no agent; `seam: true`, or `WebSearch` / `WebFetch` available | this thread | "researcher agent not installed — searching directly" |
 | no agent, `seam: false`, no web tool | nobody | "research unavailable", then stop |
 
-- **`seam: true`:** every search is `node "${CLAUDE_PLUGIN_ROOT}/scripts/research-source.mjs" search '<query>'`
-  and every page is `… research-source.mjs fetch '<url>'`, one per call. No `WebSearch`, no
-  `WebFetch`. Adopting reads the recorded upstream through `vendor-skill.mjs` on its own.
-- **`seam: false`:** web tools (or the agent's). Do not call `research-source.mjs` again.
+**Then, HOW the searcher searches** (told to the agent in its brief, or done by this thread):
+
+- **`seam: true`:** only through the script, one call per query or page:
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/research-source.mjs" search '<query>'` and
+  `… research-source.mjs fetch '<url>'`. No `WebSearch`, no `WebFetch`. Adopting reads the
+  recorded upstream through `vendor-skill.mjs` on its own.
+- **`seam: false`:** web tools. Do not call `research-source.mjs` again.
+
+**Notices are exact.** The seam notice and the notices in the table are printed exactly as
+written, each on its own line, when they apply, and repeated verbatim in the final report of
+the run.
 
 **Queries.** Only public technology names, the major version and generic topic words, one
 category at a time, for example `Playwright 1.x agent skill`, `Playwright 1.x best practices
