@@ -132,7 +132,7 @@
       "name": "Prisma",
       "category": "data-access",
       "dependencies": ["prisma", "@prisma/client"],
-      "files": ["schema.prisma"]
+      "files": ["schema.prisma", "prisma/schema.prisma"]
     },
     {
       "id": "tanstack-query",
