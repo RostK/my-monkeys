@@ -1,7 +1,7 @@
 {
   "name": "engineering-paved-path",
   "displayName": "Engineering Paved Path (deprecated)",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Deprecated: a bundle that installs engineering-core and the four convention packs (typescript-pack, zod-pack, react-next-pack, node-backend-pack). It ships no skills or hooks of its own. Install engineering-core and the packs you need instead; see MIGRATION-3.0.md.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
   "keywords": ["deprecated", "bundle", "engineering-core", "convention-packs"],
