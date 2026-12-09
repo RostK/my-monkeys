@@ -4,5 +4,16 @@
     "language": [
       "typescript-pack:typescript-expert"
     ]
-  }
+  },
+  "detect": {
+    "dependencies": [
+      "typescript"
+    ],
+    "files": [
+      "tsconfig*.json"
+    ]
+  },
+  "covers": [
+    "typescript"
+  ]
 }

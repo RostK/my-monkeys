@@ -35,5 +35,18 @@
       ],
       "rule": "Boundary validation dropped: untrusted input reaches domain code without a schema parse (no schema-first route, or no safeParse on LLM / external output)"
     }
-  ]
+  ],
+  "detect": {
+    "dependencies": [
+      "zod"
+    ]
+  },
+  "covers": [
+    "zod"
+  ],
+  "targets": {
+    "zod": [
+      4
+    ]
+  }
 }

@@ -87,9 +87,30 @@ plugins/<pack>/skills/conventions/conventions.json
 | `roles` | Role name → ordered skill ids that fill it. |
 | `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
 | `critical` | Findings that block the review gate. `id` is `<owner>.<kebab-name>` and is never renamed, because project waivers name it. `rule` is one sentence. `roles` lists the roles whose skills judge it. The owner `core` is reserved. |
+| `detect` | Optional. When engineering-core's `setup` skill should **recommend** the pack: `{ "dependencies"?: [...], "files"?: [...] }`. It matches when **any** listed package is declared in a project manifest (never a lockfile-only, transitive one) or **any** listed glob matches; a directory ends with `/` (`.storybook/`). Globs are relative to a manifest directory or the project root. |
+| `covers` | Optional. Which technologies the pack's skills **teach**, for the gap report. Each entry is a technology id from core's catalogue (`data/known-technologies.json` in this plugin), or, for a technology the catalogue lacks, an inline entry of the catalogue's shape: `{ "id", "name", "category"?, "dependencies", "files" }` (at least one of the two lists non-empty). An inline entry joins the catalogue for that run while the pack is active. An id found in neither place is reported and ignored. A pack with no `covers` covers nothing the report can see, and the report names it. |
+| `targets` | Optional. Dependency name → the **major** versions the pack's skills were written for: `{ "zod": [4] }`. Integers, not ranges. The `setup` skill's `doctor` mode reports a project whose lockfile resolves a major outside the list; a dependency with no resolved version is not checked. Declare it for every technology whose guidance is version-specific. |
 
 The format is fixed by `schemas/engineering-conventions.schema.json` in the marketplace
 repository. `acme-conventions` above is a placeholder for a pack's own plugin name.
+
+`detect`, `covers` and `targets` are read by engineering-core's `setup` skill (through
+`scripts/gap-report.mjs`), not by the resolver: the merge below ignores them, so a registry
+that omits them resolves exactly as before. `detect` and `covers` are separate on purpose: a
+pack is usually recommended by one or two dependencies and covers more than those. Example:
+
+```json
+{
+  "format": 1,
+  "roles": { "validation": ["acme-conventions:schemas"] },
+  "detect": { "dependencies": ["acme-schema"] },
+  "covers": [
+    "zod",
+    { "id": "acme-schema", "name": "Acme schema", "dependencies": ["acme-schema"], "files": ["acme.config.*"] }
+  ],
+  "targets": { "zod": [4], "acme-schema": [2] }
+}
+```
 
 Beside the file, the pack ships a skill named **`conventions`** (id `<pack>:conventions`). It
 is a registry pointer, not a work skill. Its body states the file's absolute path in one line
@@ -202,6 +223,8 @@ orchestrates work loads this skill and runs the two scripts by the paths this sk
 - Depend on `engineering-core`. Do not depend on, or name skills of, another pack: refer to a
   neighbouring concern by its **role** ("validate with the `validation` role's skill").
 - Ship `skills/conventions/conventions.json` and the `conventions` skill beside it, as above.
+- Declare `detect` and `covers` so setup can recommend the pack and the gap report can see
+  what it covers, and `targets` wherever your guidance is written for particular majors.
 - Prefix your critical rule ids with your own short name, and never rename one.
 - Organisation- or project-specific conventions belong in your own plugin, published from your
   own marketplace and listed in the project's `packs`.

@@ -88,9 +88,70 @@
           }
         }
       }
+    },
+    "detect": {
+      "description": "Optional (SPEC-06 AC-16). When engineering-core:setup should recommend this pack: it matches when ANY listed dependency is declared in a project manifest or ANY listed glob matches a file or directory (a directory ends with `/`). The resolver ignores it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "description": "Package names as declared in a manifest.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/text" }
+        },
+        "files": {
+          "description": "Globs or directory names relative to a manifest directory or the project root.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/text" }
+        }
+      }
+    },
+    "covers": {
+      "description": "Optional (SPEC-06 AC-16). The technologies this pack's skills teach, for the gap report. Each entry is a technology id from engineering-core's catalogue (data/known-technologies.json) or, for a technology the catalogue lacks, an inline entry of the catalogue's shape. An id found in neither place is reported and ignored. The resolver ignores it.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/technologyId" },
+          { "$ref": "#/definitions/inlineTechnology" }
+        ]
+      }
+    },
+    "targets": {
+      "description": "Optional (SPEC-06 AC-37). Dependency name to the major versions this pack's skills were written for, e.g. { \"zod\": [4] }. engineering-core:setup doctor reports a project whose resolved major is not in the list. The resolver ignores it.",
+      "type": "object",
+      "propertyNames": { "pattern": "\\S" },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "integer", "minimum": 0 }
+      }
     }
   },
   "definitions": {
-    "text": { "type": "string", "pattern": "\\S" }
+    "text": { "type": "string", "pattern": "\\S" },
+    "technologyId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "inlineTechnology": {
+      "description": "A technology the catalogue lacks, in the catalogue's own shape. It is merged into the catalogue for one gap-report run while this pack is active.",
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/definitions/technologyId" },
+        "name": { "$ref": "#/definitions/text" },
+        "category": { "$ref": "#/definitions/technologyId" },
+        "dependencies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+        "files": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/definitions/text" } }
+      },
+      "anyOf": [
+        { "required": ["dependencies"], "properties": { "dependencies": { "minItems": 1 } } },
+        { "required": ["files"], "properties": { "files": { "minItems": 1 } } }
+      ]
+    }
   }
 }

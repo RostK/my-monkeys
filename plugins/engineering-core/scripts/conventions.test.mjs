@@ -203,6 +203,71 @@ for (const [name, doc] of Object.entries(INVALID)) {
 }
 
 // ---------------------------------------------------------------------------
+// SPEC-06 AC-16, AC-37: the optional detect / covers / targets fields
+// ---------------------------------------------------------------------------
+
+const EXTRAS = {
+  detect: { dependencies: ["acme-schemas"], files: ["acme.config.*", ".acme/"] },
+  covers: ["zod", { id: "acme-schemas", name: "Acme schemas", category: "validation", dependencies: ["acme-schemas"], files: ["acme.config.*"] }],
+  targets: { zod: [4], "acme-schemas": [1, 2] },
+};
+
+test("SPEC-06 AC-16/AC-37: a registry with detect, covers and targets passes the schema; the resolver's result is the same as without them", () => {
+  const withExtras = { ...VALID, ...EXTRAS };
+  assert.equal(validate(withExtras), true, JSON.stringify(validate.errors));
+  assert.deepEqual(parseRegistry(withExtras), parseRegistry(VALID));
+  for (const key of Object.keys(EXTRAS)) {
+    const one = { format: 1, [key]: EXTRAS[key] };
+    assert.equal(validate(one), true, `${key} alone: ${JSON.stringify(validate.errors)}`);
+    assert.deepEqual(parseRegistry(one).registry, { roles: {}, routing: [], critical: [] });
+  }
+  assert.equal(validate({ format: 1, detect: {}, covers: [], targets: {} }), true, "empty forms are allowed");
+});
+
+const INVALID_EXTRAS = {
+  "detect with an unknown key": { detect: { packages: ["x"] } },
+  "detect dependencies not a list": { detect: { dependencies: "zod" } },
+  "covers not a list": { covers: "zod" },
+  "covers id not kebab": { covers: ["Not An Id"] },
+  "inline covers entry without a name": { covers: [{ id: "x", dependencies: ["x"] }] },
+  "inline covers entry with neither dependencies nor files": { covers: [{ id: "x", name: "X" }] },
+  "inline covers entry with an unknown key": { covers: [{ id: "x", name: "X", dependencies: ["x"], version: 2 }] },
+  "targets value not a list": { targets: { zod: 4 } },
+  "targets with a range string": { targets: { zod: ["^4"] } },
+  "targets with a non-integer major": { targets: { zod: [4.1] } },
+  "targets with an empty list": { targets: { zod: [] } },
+};
+
+for (const [name, extra] of Object.entries(INVALID_EXTRAS)) {
+  test(`SPEC-06: the schema rejects ${name} (the resolver ignores the field)`, () => {
+    const doc = { format: 1, ...extra };
+    assert.equal(validate(doc), false, "schema");
+    assert.equal(parseRegistry(doc).error, undefined, "parser: an unknown or optional top-level key is not the resolver's concern");
+  });
+}
+
+test("SPEC-06 AC-16: each of the four packs declares detect and covers, and every covers entry is a catalogue id", () => {
+  const catalogue = JSON.parse(readFileSync(join(HERE, "..", "data", "known-technologies.json"), "utf8"));
+  const known = new Set(catalogue.technologies.map((t) => t.id));
+  const coveredBy = new Map();
+  for (const pack of PACKS) {
+    const doc = JSON.parse(readFileSync(join(PLUGINS, pack, "skills", "conventions", "conventions.json"), "utf8"));
+    assert.ok(doc.detect && (doc.detect.dependencies?.length || doc.detect.files?.length), `${pack}: detect`);
+    assert.ok(Array.isArray(doc.covers) && doc.covers.length > 0, `${pack}: covers`);
+    for (const entry of doc.covers) {
+      assert.equal(typeof entry, "string", `${pack}: a pack of this repository names catalogue ids, not inline entries`);
+      assert.ok(known.has(entry), `${pack}: covers ${entry}, which is not in data/known-technologies.json`);
+      assert.ok(!coveredBy.has(entry), `${entry} is covered by ${coveredBy.get(entry)} and ${pack}`);
+      coveredBy.set(entry, pack);
+    }
+  }
+  // AC-37: the version-specific packs declare targets.
+  const targetsOf = (pack) => JSON.parse(readFileSync(join(PLUGINS, pack, "skills", "conventions", "conventions.json"), "utf8")).targets;
+  assert.deepEqual(targetsOf("zod-pack"), { zod: [4] });
+  assert.deepEqual(Object.keys(targetsOf("react-next-pack")).sort(), ["next", "react"]);
+});
+
+// ---------------------------------------------------------------------------
 // The merge (AC-10): core < packs in `packs` order < project
 // ---------------------------------------------------------------------------
 

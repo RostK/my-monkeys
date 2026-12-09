@@ -51,6 +51,7 @@ on:
       - "package-lock.json"
       - "scripts/validate-manifests.mjs"
       - "scripts/gen-marketplace-versions.mjs"
+      - "scripts/gen-known-packs.mjs"
       - "scripts/lint-skills.mjs"
       # The scripts' own tests and the vitest config: a change to either changes what
       # the "Test the repo scripts" step proves.
@@ -134,6 +135,15 @@ jobs:
       # pack registries and the project file as engineering-core:roles documents.
       - name: Test the conventions registries and resolver (SPEC-05 AC-8, AC-10, AC-29)
         run: npm run test:conventions
+
+      # SPEC-06 AC-17, AC-19, AC-36, AC-37: the known-packs list shipped in engineering-core is
+      # the generator's output (never hand-edited), and the gap report computes detected,
+      # covered and accepted technologies from the facts, the catalogue and the pack registries.
+      - name: Check data/known-packs.json is generated, not hand-edited (SPEC-06 AC-17)
+        run: npm run check:known-packs
+
+      - name: Test the gap report and the technology catalogue (SPEC-06 AC-19, AC-36, AC-37)
+        run: npm run test:gap-report
 
       - name: Check .claude-plugin/marketplace.json is generated, not hand-edited (AC-18, AC-30)
         run: |

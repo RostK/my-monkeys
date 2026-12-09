@@ -20,6 +20,9 @@
     "test:insights-hook": "node --test plugins/engineering-core/skills/engineering-insights/hooks/insights-capture.test.mjs",
     "test:pr-gate": "node --test plugins/engineering-core/skills/pr-self-review/hooks/pr-gate.test.mjs",
     "test:conventions": "node --test plugins/engineering-core/scripts/conventions.test.mjs",
+    "gen:known-packs": "node scripts/gen-known-packs.mjs",
+    "check:known-packs": "node scripts/gen-known-packs.mjs --check",
+    "test:gap-report": "node --test plugins/engineering-core/scripts/gap-report.test.mjs",
     "test:hooks": "npm run test:insights-hook && npm run test:pr-gate"
   },
   "devDependencies": {

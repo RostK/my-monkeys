@@ -55,5 +55,25 @@
       ],
       "rule": "A server-only secret reaching a \"use client\" module graph or the client bundle"
     }
-  ]
+  ],
+  "detect": {
+    "dependencies": [
+      "next",
+      "react"
+    ]
+  },
+  "covers": [
+    "react",
+    "next",
+    "react-testing-library"
+  ],
+  "targets": {
+    "next": [
+      15,
+      16
+    ],
+    "react": [
+      19
+    ]
+  }
 }

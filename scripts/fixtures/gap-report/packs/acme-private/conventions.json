@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "detect": { "dependencies": ["@acme/ui"] },
+  "covers": [
+    "react-hook-form",
+    { "id": "acme-design-system", "name": "Acme design system", "category": "ui-library", "dependencies": ["@acme/ui"], "files": ["acme.config.json"] },
+    "not-a-technology"
+  ]
+}

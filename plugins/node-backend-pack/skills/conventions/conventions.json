@@ -122,5 +122,21 @@
       ],
       "rule": "A secret read via process.env instead of the app's secret store, or a `new Adapter(...)` bypassing the container"
     }
+  ],
+  "detect": {
+    "dependencies": [
+      "fastify",
+      "drizzle-orm",
+      "express",
+      "mongoose",
+      "pg"
+    ]
+  },
+  "covers": [
+    "fastify",
+    "drizzle",
+    "postgres",
+    "express",
+    "mongodb"
   ]
 }
