@@ -1,5 +1,5 @@
 {
-  "$comment": "Technology catalogue of engineering-core (SPEC-06 AC-36). Hand-maintained; schema: schemas/known-technologies.schema.json in the marketplace repository. `dependencies` are package names as declared in a manifest; `files` are globs or directory names (ending in /) relative to a manifest directory or the project root. Adding an entry is a core release.",
+  "$comment": "Technology catalogue of engineering-core. Hand-maintained; schema: schemas/known-technologies.schema.json in the marketplace repository. `dependencies` are package names as declared in a manifest; `files` are globs or directory names (ending in /) relative to a manifest directory or the project root. Adding an entry is a core release.",
   "technologies": [
     {
       "id": "typescript",

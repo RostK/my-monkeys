@@ -14,7 +14,7 @@ All notable changes to **engineering-core** are documented here. The format foll
 - An eval suite under `evals/` for `setup`, run offline against recorded fixtures.
 
 ### Changed
-- `pr-self-review` reports a candidate critical rule (one a research run proposed and nobody has approved) as `major`, so it is never silently dropped; a candidate cannot reuse a reserved rule id, suppress a finding or raise more than a bounded number of `major` findings.
+- `pr-self-review` reports a candidate critical rule (one a research run proposed and nobody has approved) as `major`, so it is never silently dropped; a candidate cannot reuse a reserved rule id, or suppress a finding, and each candidate id takes one `major` line.
 - README: "Generate the config with `engineering-core:setup`".
 
 ## [1.0.1] - 2026-12-07

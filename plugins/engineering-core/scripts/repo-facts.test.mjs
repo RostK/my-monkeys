@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,12 +42,28 @@ function git(cwd, ...args) {
   execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 }
 
+/**
+ * Instruction files are stored in the fixtures under neutral names, so a session working in
+ * this repository never loads them: CLAUDE.fixture.md, AGENTS.fixture.md and dot-claude/.
+ * The temp copy gets the real names back.
+ */
+const FIXTURE_NAMES = new Map([["CLAUDE.fixture.md", "CLAUDE.md"], ["AGENTS.fixture.md", "AGENTS.md"], ["dot-claude", ".claude"]]);
+function restoreInstructionNames(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const real = FIXTURE_NAMES.get(e.name);
+    const path = join(dir, real ?? e.name);
+    if (real) renameSync(join(dir, e.name), path);
+    if (e.isDirectory()) restoreInstructionNames(path);
+  }
+}
+
 /** A temp copy of a fixture (or any directory), made a git repository, with an optional remote. */
 function repoFrom(source, { remote = null, originHead = null } = {}) {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "repo-facts-")));
   tempDirs.push(dir);
   const root = join(dir, "repo");
   cpSync(source, root, { recursive: true });
+  restoreInstructionNames(root);
   git(root, "init", "-q");
   if (remote) git(root, "remote", "add", "origin", remote);
   if (originHead) git(root, "symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${originHead}`);
