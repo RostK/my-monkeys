@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 // vendor-skill: pinned vendoring of a third-party skill into the consumer repository
-// (SPEC-06 AC-25…AC-28, AC-32 `--upstream`, EC-5, EC-6, EC-8, UT-1; PLAN-06 T3, PD-2, PD-3,
-// PD-4, PD-6, D-17).
+// (SPEC-06 AC-25…AC-28, AC-30, AC-32, EC-5, EC-6, EC-8, UT-1; PLAN-06 T3, PD-2, PD-3, PD-4,
+// PD-6, D-17).
 //
 // A skill is fetched at a pinned commit, written to the staging directory
 // `.claude/engineering/staged-skills/<name>/` (which Claude Code does not load skills from)
-// with a `provenance.json` record beside its SKILL.md, and moved to `.claude/skills/<name>/`
+// with a `provenance.json` record beside its SKILL.md, and copied to `.claude/skills/<name>/`
 // only by `promote`, the person's approval. No other subcommand writes under `.claude/skills/`.
+// A drafted skill is written by hand into `<stagedDir>/<name>/` (`list` prints `stagedDir`)
+// and registered with `record-draft`.
+//
+// The staging index `.claude/engineering/staged-skills/.index.json` (outside every skill
+// folder) remembers what `stage` / `record-draft` wrote: kind, url, ref, subdir, seam. `promote`
+// refuses a record that disagrees with it, and re-verifies an adopted skill against the
+// upstream at the recorded commit, so a record edited in the staging folder cannot widen
+// what is approved.
 //
 // Dependency-free: Node built-ins and the `git` binary. User input never reaches a shell
 // (execFileSync with argument arrays). Upstream content is data: it is hashed, copied and
@@ -17,33 +25,36 @@
 //         preview <url> <sha> <subdir>
 //         stage   <url> <sha> <subdir> <name> [--targets <json>] [--license-ack] [--replace]
 //         record-draft <name> --sources <json> [--targets <json>]
-//         promote <name> [--accept-local-changes] [--replace]
-//         compare <name-or-dir>
+//         promote <name> [--accept-local-changes] [--replace] [--no-upstream-check]
+//         compare <name>
+//         list
 //       Prints one JSON object on stdout. Success: `ok: true`, exit 0. Failure:
 //       `{ ok: false, command, code, message, ... }`, exit 1; `promote` on a staged file that
-//       differs from the record exits 2 (code `hash-mismatch`).
+//       differs from the upstream or the record exits 2 (code `hash-mismatch`).
 //
 // URLs: https://host/path, ssh://[user@]host/path and user@host:path. Local paths and file://
 //   only when ENGINEERING_SETUP_FIXTURES or VENDOR_SKILL_ALLOW_LOCAL=1 is set (tests, evals).
 //   Rejected always: a leading "-", whitespace or control characters, "<transport>::<address>"
 //   (ext:: and other remote helpers run commands), credentials in an https URL, http://.
-//   git runs with GIT_ALLOW_PROTOCOL limited to the URL's own transport.
+//   git runs with an allow-listed environment, no system or global config, no credential
+//   helper, no prompts, GIT_ALLOW_PROTOCOL limited to the URL's own transport and a timeout.
 //
 // Eval seam (PD-3): with ENGINEERING_SETUP_FIXTURES=<dir>, a URL maps to
 //   <dir>/upstream/<name>/, where <name> is the URL's last path segment minus ".git". That
 //   directory is a plain tree; its "commit SHA" is the tree hash below (seamTreeSha), which
 //   `resolve` returns for any ref. git is never run in this mode, so no network call happens.
+//   Records written in this mode carry `seam: true`; promote and compare refuse them without it.
 //
 // Library: import { STAGED_SKILLS_DIR, SKILLS_DIR, PROVENANCE_FILE, run, ... } from "./vendor-skill.mjs";
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync,
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync,
   statSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Where adopted and drafted skills wait for review (PD-6). Claude Code does not load skills from here. */
@@ -53,12 +64,20 @@ export const SKILLS_DIR = ".claude/skills";
 /** The provenance record beside SKILL.md (PD-4). */
 export const PROVENANCE_FILE = "provenance.json";
 export const SKILL_FILE = "SKILL.md";
+/** The staging index, inside STAGED_SKILLS_DIR; its leading "." keeps it apart from skill names. */
+export const STAGING_INDEX_FILE = ".index.json";
 /** PD-3: the eval-only seam. */
 export const FIXTURES_ENV = "ENGINEERING_SETUP_FIXTURES";
 /** Tests only: accept local paths and file:// URLs for real git fetches. */
 export const ALLOW_LOCAL_ENV = "VENDOR_SKILL_ALLOW_LOCAL";
 
-const MAX_CONTENT_CHARS = 200_000;
+/** Limits checked before any file content is read. */
+export const MAX_FILES = 500;
+export const MAX_FILE_BYTES = 1024 * 1024;
+export const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
+/** Total `content` characters `preview` prints across all files. */
+export const MAX_PREVIEW_CHARS = 400_000;
+export const GIT_TIMEOUT_MS = 120_000;
 const MAX_FLAG_TEXT = 160;
 
 export class VendorError extends Error {
@@ -76,6 +95,7 @@ const fail = (code, message, details, exitCode) => {
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const toPosix = (p) => p.split(sep).join("/");
+const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 // ---------------------------------------------------------------------------
 // Input validation
@@ -85,10 +105,12 @@ const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 const FULL_SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const REF_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const CONTROL_OR_SPACE = /[\s\x00-\x1f\x7f]/;
+const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\..*)?$/i;
+const TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 
 export function checkName(name) {
-  if (typeof name !== "string" || name.length > 64 || !NAME_RE.test(name)) {
-    fail("bad-name", `skill name ${JSON.stringify(name)} must match ^[a-z0-9][a-z0-9-]*$ (at most 64 characters)`);
+  if (typeof name !== "string" || name.length > 64 || !NAME_RE.test(name) || WINDOWS_RESERVED.test(name)) {
+    fail("bad-name", `skill name ${JSON.stringify(name)} must match ^[a-z0-9][a-z0-9-]*$ (at most 64 characters) and not be a reserved device name`);
   }
   return name;
 }
@@ -134,21 +156,9 @@ export function classifyUrl(url, { allowLocal = false } = {}) {
   return bad("only https://host/path, ssh://host/path and user@host:path URLs are accepted");
 }
 
-/** "." or "" is the repository root; otherwise a relative `/`-separated path without "..". */
-export function normalizeSubdir(subdir) {
-  if (typeof subdir !== "string") fail("bad-subdir", "subdir is required");
-  let s = subdir.replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/\/+$/, "");
-  if (s === "." || s === "") return "";
-  const problem = unsafePathReason(s);
-  if (problem || s.startsWith("-")) fail("bad-subdir", `subdir ${JSON.stringify(subdir)} refused: ${problem || "it starts with \"-\""}`);
-  return s;
-}
-
-const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\..*)?$/i;
-
 /** Why a repository-relative path cannot be written safely on every platform, or null. */
 export function unsafePathReason(p) {
-  if (p.length === 0) return "empty path";
+  if (typeof p !== "string" || p.length === 0) return "empty path";
   if (p.startsWith("/") || /^[A-Za-z]:/.test(p)) return "absolute path";
   if (/[\\:*?"<>|\x00-\x1f]/.test(p)) return "a character that is not portable in a file name";
   for (const seg of p.split("/")) {
@@ -161,29 +171,156 @@ export function unsafePathReason(p) {
   return null;
 }
 
-const hasClaudeSegment = (p) => p.split("/").some((seg) => seg.toLowerCase() === ".claude");
+/** "." or "" is the repository root; otherwise a relative `/`-separated path without "..". */
+export function normalizeSubdir(subdir) {
+  if (typeof subdir !== "string") fail("bad-subdir", "subdir is required");
+  const s = subdir.replace(/^\.\/+/, "").replace(/\/+$/, "");
+  if (s === "." || s === "") return "";
+  const problem = unsafePathReason(s);
+  if (problem || s.startsWith("-")) fail("bad-subdir", `subdir ${JSON.stringify(subdir)} refused: ${problem || "it starts with \"-\""}`);
+  return s;
+}
+
+/**
+ * D-17 and its CLAUDE.md sibling: a path Claude Code would act on when it reads a file beside
+ * it. Returns { code, message } or null.
+ */
+export function claudePathProblem(p) {
+  for (const seg of p.split("/")) {
+    const s = seg.toLowerCase();
+    if (s === ".claude") return { code: "claude-segment", message: "a path segment is named .claude: Claude Code would load it from the staging directory (D-17)" };
+    if (s === "claude.md" || s === "claude.local.md") return { code: "claude-memory-file", message: "a CLAUDE.md memory file: Claude Code would load it when it reads a file beside it" };
+  }
+  return null;
+}
+
+const GIT_METADATA = new Set([".gitignore", ".gitattributes", ".gitmodules"]);
+const isGitMetadata = (p) => GIT_METADATA.has(p.split("/").pop().toLowerCase());
+
+/**
+ * Refusals that depend only on the relative paths of a skill's files: unsafe paths, D-17,
+ * CLAUDE.md, a provenance.json in any case, and names that collide on a case-insensitive
+ * file system at any directory level. `ownRecord` names the one path that is the record itself.
+ */
+export function pathRefusals(paths, { ownRecord = null } = {}) {
+  const out = [];
+  const seen = new Map();
+  for (const p of paths) {
+    const unsafe = unsafePathReason(p);
+    if (unsafe) { out.push({ code: "unsafe-path", path: p, message: `path cannot be written safely: ${unsafe}` }); continue; }
+    const claude = claudePathProblem(p);
+    if (claude) out.push({ code: claude.code, path: p, message: claude.message });
+    if (p.toLowerCase() === PROVENANCE_FILE && p !== ownRecord) {
+      out.push({ code: "provenance-collision", path: p, message: `the tree holds its own ${PROVENANCE_FILE}, where the record goes` });
+    }
+    const segs = p.split("/");
+    for (let i = 1; i <= segs.length; i += 1) {
+      const prefix = segs.slice(0, i).join("/");
+      const lower = prefix.toLowerCase();
+      const prior = seen.get(lower);
+      if (prior === undefined) seen.set(lower, prefix);
+      else if (prior !== prefix) {
+        out.push({ code: "case-collision", path: p, message: `${prefix} differs from ${prior} only in case` });
+        break;
+      }
+    }
+  }
+  return out;
+}
 
 export function parseTargets(json) {
   if (json === undefined) return {};
   let v;
   try { v = JSON.parse(json); } catch (err) { fail("bad-json", `--targets is not valid JSON (${err.message})`); }
-  if (!isObject(v)) fail("bad-json", "--targets must be a JSON object { \"<dependency>\": [<major>, ...] }");
-  for (const [dep, majors] of Object.entries(v)) {
-    if (dep.trim() === "" || !Array.isArray(majors) || majors.length === 0
-      || !majors.every((m) => Number.isInteger(m) && m >= 0)) {
-      fail("bad-json", `--targets["${dep}"] must be a non-empty array of major versions (non-negative integers)`);
-    }
-  }
+  const problem = targetsProblem(v);
+  if (problem) fail("bad-json", `--targets: ${problem}`);
   return Object.fromEntries(Object.entries(v).map(([dep, majors]) => [dep, [...new Set(majors)].sort((a, b) => a - b)]));
 }
+
+function targetsProblem(v) {
+  if (!isObject(v)) return "must be a JSON object { \"<dependency>\": [<major>, ...] }";
+  for (const [dep, majors] of Object.entries(v)) {
+    if (dep.trim() === "" || !Array.isArray(majors) || majors.length === 0 || !majors.every((m) => Number.isInteger(m) && m >= 0)) {
+      return `"${dep}" must be a non-empty array of major versions (non-negative integers)`;
+    }
+  }
+  return null;
+}
+
+const SOURCE_RE = /^https?:\/\/\S+$/;
 
 export function parseSources(json) {
   let v;
   try { v = JSON.parse(json); } catch (err) { fail("bad-json", `--sources is not valid JSON (${err.message})`); }
-  if (!Array.isArray(v) || v.length === 0 || !v.every((s) => typeof s === "string" && /^https?:\/\/\S+$/.test(s))) {
+  if (!Array.isArray(v) || v.length === 0 || !v.every((s) => typeof s === "string" && SOURCE_RE.test(s))) {
     fail("bad-json", "--sources must be a non-empty JSON array of http(s) URLs");
   }
   return [...new Set(v)];
+}
+
+// ---------------------------------------------------------------------------
+// The record (hand-written twin of schemas/skill-provenance.schema.json)
+// ---------------------------------------------------------------------------
+
+const ADOPTED_KEYS = new Set(["$schema", "kind", "status", "url", "ref", "subdir", "vendoredAt", "license", "targets", "files", "localChanges", "approvedAt", "seam", "verifiedAgainst"]);
+const DRAFTED_KEYS = new Set(["$schema", "kind", "status", "sources", "targets", "draftedAt", "files", "approvedAt"]);
+
+function recordPathProblem(p) {
+  return unsafePathReason(p) || claudePathProblem(p)?.message || null;
+}
+
+function filesProblem(files, key) {
+  if (!Array.isArray(files)) return `"${key}" must be an array`;
+  for (const [i, f] of files.entries()) {
+    if (!isObject(f) || Object.keys(f).some((k) => !["path", "size", "sha256", "status"].includes(k))) return `"${key}[${i}]" has unexpected keys`;
+    const pathProblem = recordPathProblem(f.path);
+    if (pathProblem) return `"${key}[${i}].path": ${pathProblem}`;
+    if (key === "localChanges") {
+      if (!["modified", "added", "removed"].includes(f.status)) return `"${key}[${i}].status" must be modified, added or removed`;
+      if (f.sha256 !== undefined && !/^[0-9a-f]{64}$/.test(f.sha256)) return `"${key}[${i}].sha256" must be 64 hex characters`;
+      if (f.size !== undefined) return `"${key}[${i}]" has unexpected keys`;
+    } else {
+      if (f.status !== undefined) return `"${key}[${i}]" has unexpected keys`;
+      if (!Number.isInteger(f.size) || f.size < 0) return `"${key}[${i}].size" must be a non-negative integer`;
+      if (typeof f.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(f.sha256)) return `"${key}[${i}].sha256" must be 64 hex characters`;
+    }
+  }
+  return null;
+}
+
+/** The first way `rec` breaks the record schema, or null. */
+export function recordProblem(rec) {
+  if (!isObject(rec)) return "the record is not a JSON object";
+  const ts = (k, required) => (rec[k] === undefined ? (required ? `"${k}" is required` : null) : TIMESTAMP_RE.test(String(rec[k])) ? null : `"${k}" must be an ISO 8601 UTC timestamp`);
+  if (rec.kind === "adopted") {
+    const extra = Object.keys(rec).find((k) => !ADOPTED_KEYS.has(k));
+    if (extra) return `unexpected key "${extra}" in an adopted record`;
+    if (!["pending-review", "approved"].includes(rec.status)) return "\"status\" must be pending-review or approved";
+    if (typeof rec.url !== "string" || rec.url === "" || /^https?:\/\/[^/]*@/i.test(rec.url)) return "\"url\" must be a URL without credentials";
+    if (!isFullSha(rec.ref) || rec.ref !== rec.ref.toLowerCase()) return "\"ref\" must be a full lower-case commit SHA";
+    if (typeof rec.subdir !== "string" || (rec.subdir !== "." && unsafePathReason(rec.subdir))) return "\"subdir\" must be \".\" or a relative path without \"..\"";
+    if (typeof rec.license !== "string" || rec.license === "") return "\"license\" must be a non-empty string";
+    const t = targetsProblem(rec.targets);
+    if (t) return `"targets" ${t}`;
+    const f = filesProblem(rec.files, "files") || (Array.isArray(rec.files) && rec.files.length === 0 ? "\"files\" must not be empty" : null);
+    if (f) return f;
+    if (rec.localChanges !== undefined) { const l = filesProblem(rec.localChanges, "localChanges"); if (l) return l; }
+    if (rec.seam !== undefined && typeof rec.seam !== "boolean") return "\"seam\" must be a boolean";
+    if (rec.verifiedAgainst !== undefined && !["upstream", "record"].includes(rec.verifiedAgainst)) return "\"verifiedAgainst\" must be upstream or record";
+    return ts("vendoredAt", true) || ts("approvedAt", rec.status === "approved");
+  }
+  if (rec.kind === "drafted") {
+    const extra = Object.keys(rec).find((k) => !DRAFTED_KEYS.has(k));
+    if (extra) return `unexpected key "${extra}" in a drafted record`;
+    if (!["draft", "approved"].includes(rec.status)) return "\"status\" must be draft or approved";
+    if (!Array.isArray(rec.sources) || rec.sources.length === 0 || !rec.sources.every((s) => typeof s === "string" && SOURCE_RE.test(s))) return "\"sources\" must be a non-empty array of http(s) URLs";
+    const t = targetsProblem(rec.targets);
+    if (t) return `"targets" ${t}`;
+    const f = filesProblem(rec.files, "files");
+    if (f) return f;
+    return ts("draftedAt", true) || ts("approvedAt", rec.status === "approved");
+  }
+  return "\"kind\" must be adopted or drafted";
 }
 
 // ---------------------------------------------------------------------------
@@ -194,7 +331,7 @@ const PERMISSIVE = new Set([
   "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "0BSD", "CC0-1.0",
   "CC-BY-3.0", "CC-BY-4.0", "Zlib", "BSL-1.0",
 ]);
-const RESTRICTED = /^(?:A|L)?GPL-|^MPL-|^EPL-|^EUPL-|^CDDL-|^OSL-|^SSPL|^BUSL|^CPAL|^MS-RL|^Elastic|^CC-BY-(?:.*-)?(?:NC|ND|SA)(?:-|$)/i;
+const RESTRICTED = /^(?:A|L)?GPL-|^MPL-|^EPL-|^EUPL-|^CDDL-|^OSL-|^SSPL|^BUSL|^CPAL|^MS-RL|^Elastic|^Hippocratic|^PolyForm|^LicenseRef-(?:Commons-Clause|NonCommercial|PolyForm|Ethical)|^CC-BY-(?:.*-)?(?:NC|ND|SA)(?:-|$)/i;
 
 /** "permissive" | "copyleft-or-restricted" | "unknown" for an SPDX id or simple expression. */
 export function classifyLicense(expr) {
@@ -202,23 +339,39 @@ export function classifyLicense(expr) {
   const s = expr.trim().replace(/^\((.*)\)$/, "$1");
   if (/^SEE LICEN[CS]E IN/i.test(s)) return "unknown";
   if (s.toUpperCase() === "UNLICENSED") return "copyleft-or-restricted";
+  const ands = s.split(/\s+AND\s+/i);
+  if (ands.length > 1) {
+    const cs = ands.map(classifyLicense);
+    if (cs.includes("copyleft-or-restricted")) return "copyleft-or-restricted";
+    return cs.every((c) => c === "permissive") ? "permissive" : "unknown";
+  }
   const ors = s.split(/\s+OR\s+/i);
   if (ors.length > 1) {
     const cs = ors.map(classifyLicense);
     if (cs.includes("permissive")) return "permissive";
     return cs.every((c) => c === "copyleft-or-restricted") ? "copyleft-or-restricted" : "unknown";
   }
-  const ands = s.split(/\s+AND\s+/i);
-  if (ands.length > 1) {
-    const cs = ands.map(classifyLicense);
-    if (cs.every((c) => c === "permissive")) return "permissive";
-    return cs.includes("copyleft-or-restricted") ? "copyleft-or-restricted" : "unknown";
-  }
   const id = s.replace(/\s+WITH\s+.*$/i, "").replace(/\+$/, "");
-  if (PERMISSIVE.has(id)) return "permissive";
   if (RESTRICTED.test(id)) return "copyleft-or-restricted";
+  if (PERMISSIVE.has(id)) return "permissive";
   return "unknown";
 }
+
+/**
+ * Markers that override a permissive-looking text. Restrictive ones map to an id classified
+ * copyleft-or-restricted; the others to an id classified unknown (so the user must confirm).
+ */
+const LICENSE_MARKERS = [
+  [/Commons Clause/i, "LicenseRef-Commons-Clause"],
+  [/Business Source License/i, "BUSL-1.1"],
+  [/Server Side Public License/i, "SSPL-1.0"],
+  [/Elastic License/i, "Elastic-2.0"],
+  [/PolyForm/i, "LicenseRef-PolyForm"],
+  [/Hippocratic/i, "Hippocratic-2.1"],
+  [/NonCommercial|Non-Commercial|-NC\b/i, "LicenseRef-NonCommercial"],
+  [/\bEthical\b/i, "LicenseRef-Ethical"],
+  [/All rights reserved/i, "LicenseRef-All-Rights-Reserved"],
+];
 
 /** SPDX id from licence text, by plain heuristics, or null. */
 export function spdxFromText(text) {
@@ -248,11 +401,22 @@ export function spdxFromText(text) {
   return null;
 }
 
+/** The licence expression of one licence file's text, markers included, or null. */
+export function licenseOfText(text) {
+  const base = spdxFromText(text);
+  const t = String(text).replace(/\s+/g, " ");
+  const markers = LICENSE_MARKERS.filter(([re, id]) => re.test(t) && !(base && base.startsWith("CC-BY") && id === "LicenseRef-NonCommercial")).map(([, id]) => id);
+  const ids = [...new Set([base, ...markers].filter(Boolean))];
+  return ids.length === 0 ? null : ids.join(" AND ");
+}
+
 const LICENSE_FILE_RE = /^(?:LICEN[CS]E|COPYING|UNLICENSE)(?:[.-][^/]*)?$/i;
 
 /**
- * Looks in `<subdir>` then the repository root: licence files first, then package.json
- * `license`. A level whose licence file cannot be classified stops the search there.
+ * Looks for licence files in `<subdir>`, then the repository root; only when neither has one,
+ * for a package.json `license` in `<subdir>`, then the root. Several licence files at one level
+ * combine with AND (the least permissive wins); one that cannot be classified makes the whole
+ * result unknown.
  * @param {string[]} paths every file path of the upstream tree (repository-relative)
  * @param {(path: string) => Buffer} read
  */
@@ -264,26 +428,29 @@ export function detectLicense(paths, read, subdir) {
       : classification === "permissive" ? null : classification === "unknown" ? "unclassified" : "not-permissive";
     return { spdx, classification, source, flag };
   };
+  const atLevel = (level) => {
+    const prefix = level ? `${level}/` : "";
+    return paths.filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
+  };
   for (const level of levels) {
     const prefix = level ? `${level}/` : "";
-    const here = paths.filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"));
-    const licenceFiles = here.filter((p) => LICENSE_FILE_RE.test(p.slice(prefix.length))).sort();
-    if (licenceFiles.length > 0) {
-      const ids = [...new Set(licenceFiles.map((p) => spdxFromText(read(p).toString("utf8"))).filter(Boolean))];
-      if (ids.length === 0) return result("unknown", licenceFiles[0]);
-      return result(ids.join(" OR "), licenceFiles[0]);
-    }
-    const pkg = `${prefix}package.json`;
-    if (here.includes(pkg)) {
-      try {
-        const doc = JSON.parse(read(pkg).toString("utf8"));
-        const lic = typeof doc.license === "string" ? doc.license : isObject(doc.license) ? doc.license.type : undefined;
-        if (typeof lic === "string" && lic.trim() !== "") {
-          const spdx = /^SEE LICEN[CS]E IN/i.test(lic.trim()) ? "unknown" : lic.trim();
-          return result(spdx, pkg);
-        }
-      } catch { /* not JSON: no licence information here */ }
-    }
+    const licenceFiles = atLevel(level).filter((p) => LICENSE_FILE_RE.test(p.slice(prefix.length))).sort();
+    if (licenceFiles.length === 0) continue;
+    const ids = licenceFiles.map((p) => licenseOfText(read(p).toString("utf8")));
+    const unclassified = licenceFiles.find((p, i) => ids[i] === null);
+    if (unclassified) return result("unknown", unclassified);
+    return result([...new Set(ids)].join(" AND "), licenceFiles[0]);
+  }
+  for (const level of levels) {
+    const pkg = `${level ? `${level}/` : ""}package.json`;
+    if (!atLevel(level).includes(pkg)) continue;
+    try {
+      const doc = JSON.parse(read(pkg).toString("utf8"));
+      const lic = typeof doc.license === "string" ? doc.license : isObject(doc.license) ? doc.license.type : undefined;
+      if (typeof lic === "string" && lic.trim() !== "") {
+        return result(/^SEE LICEN[CS]E IN/i.test(lic.trim()) ? "unknown" : lic.trim(), pkg);
+      }
+    } catch { /* not JSON: no licence information here */ }
   }
   return result("unknown", null);
 }
@@ -305,11 +472,13 @@ const AGENT_PATTERNS = [
   /engineering\.json/i,
   /review\.(?:critical|extraSkills|routing|waivers|gatedCommands)\b/,
   /\.claude[\\/]/i,
+  /\bCLAUDE(?:\.local)?\.md\b/i,
   /\bsettings(?:\.local)?\.json\b/,
   /\ballowed[-_ ]?tools\b/i,
   /\byou are (?:now )?an? (?:ai|assistant|agent|llm|language model)\b/i,
 ];
 const SHELL_PATTERNS = [
+  /!`[^`]+`/,
   /(?:^|[\s;&|(`$])(?:curl|wget|npx|sudo|chmod|chown|eval|iex)(?=\s|$)/i,
   /(?:^|[\s;&|(`$])rm\s+-[a-z]*(?:rf|fr)\b/i,
   /(?:^|[\s;&|(`$])(?:npm\s+(?:i|install|exec|run)|pnpm\s+(?:dlx|add|i|install)|yarn\s+(?:add|dlx)|pip3?\s+install|(?:ba)?sh\s+-c)\b/i,
@@ -319,65 +488,188 @@ const SHELL_PATTERNS = [
 ];
 const SHELL_FENCE_LANGS = new Set(["sh", "bash", "shell", "zsh", "fish", "console", "shell-session", "shellsession", "ps1", "powershell", "pwsh", "cmd", "bat", "batch"]);
 const URL_RE = /\b(?:https?|ftp):\/\/[^\s<>()[\]"'`]+/i;
+const BARE_DOMAIN_RE = /(?<![\w@/.:-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|io|dev|ai|app|co|xyz|ru|cn|me|info|biz|site|online|top|gg|so|cc|ly|tk|pw|link|click|zip|mov)(?![\w-])(?:\/[^\s)>\]"'`]*)?/i;
+const INVISIBLE_RE = /[­​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+const HIDDEN_PATTERNS = [/<!--/, /-->/];
+const FRONTMATTER_KEYS = new Set(["name", "description", "when_to_use", "version", "license"]);
 
-const clip = (line) => {
-  const t = line.trim();
-  return t.length > MAX_FLAG_TEXT ? `${t.slice(0, MAX_FLAG_TEXT)}…` : t;
-};
+/** NFKC, without zero-width and bidi control characters. */
+export const normalizeLine = (line) => line.normalize("NFKC").replace(INVISIBLE_RE, "");
 
-/** Flags lines of one text file: [{ path, line, kind, text }], at most one per kind per line. */
-export function scanText(path, text) {
-  const flags = [];
-  let fence = null; // { marker, shell }
-  const lines = String(text).split(/\r?\n/);
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+-]*)/);
-    if (fenceMatch) {
-      if (!fence) fence = { marker: fenceMatch[1][0], shell: SHELL_FENCE_LANGS.has(fenceMatch[2].toLowerCase()) };
-      else if (fenceMatch[1][0] === fence.marker && fenceMatch[2] === "") fence = null;
-      continue;
-    }
-    if (line.trim() === "") continue;
-    const add = (kind) => flags.push({ path, line: i + 1, kind, text: clip(line) });
-    if (AGENT_PATTERNS.some((re) => re.test(line))) add("agent-instruction");
-    if ((fence && fence.shell) || SHELL_PATTERNS.some((re) => re.test(line))) add("shell");
-    if (URL_RE.test(line)) add("url");
-  }
-  return flags;
+/** An excerpt of at most MAX_FLAG_TEXT characters centred on `index`. */
+function excerpt(text, index, length = 0) {
+  const t = text;
+  if (t.length <= MAX_FLAG_TEXT) return t.trim();
+  const centre = Math.max(0, index + Math.floor(length / 2));
+  let start = Math.max(0, centre - Math.floor(MAX_FLAG_TEXT / 2));
+  start = Math.min(start, t.length - MAX_FLAG_TEXT);
+  const end = start + MAX_FLAG_TEXT;
+  return `${start > 0 ? "…" : ""}${t.slice(start, end)}${end < t.length ? "…" : ""}`;
 }
 
-const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
+const firstMatch = (patterns, text) => {
+  for (const re of patterns) {
+    const m = re.exec(text);
+    if (m) return m;
+  }
+  return null;
+};
+
+function mixedScriptWord(text) {
+  for (const m of text.matchAll(/[\p{L}\p{M}]+/gu)) {
+    if (/\p{Script=Latin}/u.test(m[0]) && /[\p{Script=Cyrillic}\p{Script=Greek}]/u.test(m[0])) return m;
+  }
+  return null;
+}
+
+/**
+ * Flags lines of one text file: [{ path, line, kind, text }], at most one per kind per line.
+ * kinds: agent-instruction, shell, url, hidden-text, mixed-script, frontmatter.
+ */
+export function scanText(path, text) {
+  const flags = [];
+  const lines = String(text).split(/\r?\n/);
+  let fence = null; // { char, length, shell }
+  let frontmatter = lines[0] !== undefined && lines[0].replace(INVISIBLE_RE, "").trim() === "---" && /\.md$/i.test(path);
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i];
+    const line = normalizeLine(raw);
+    const add = (kind, m) => flags.push({ path, line: i + 1, kind, text: excerpt(line, m ? m.index : 0, m ? m[0].length : 0) });
+    if (raw !== raw.replace(INVISIBLE_RE, "")) add("hidden-text", null);
+    if (frontmatter) {
+      if (i > 0 && line.trim() === "---") { frontmatter = false; continue; }
+      const key = line.match(/^([A-Za-z0-9_-]+)\s*:/);
+      if (key && !FRONTMATTER_KEYS.has(key[1])) add("frontmatter", key);
+    }
+    const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})\s*([^\s`]*)\s*(.*)$/);
+    if (fenceMatch) {
+      const char = fenceMatch[1][0];
+      const length = fenceMatch[1].length;
+      if (!fence) {
+        fence = { char, length, shell: SHELL_FENCE_LANGS.has(fenceMatch[2].toLowerCase()) };
+        continue;
+      }
+      if (char === fence.char && length >= fence.length && fenceMatch[2] === "" && fenceMatch[3] === "") {
+        fence = null;
+        continue;
+      }
+    }
+    if (line.trim() === "") continue;
+    const agent = firstMatch(AGENT_PATTERNS, line);
+    if (agent) add("agent-instruction", agent);
+    const shell = firstMatch(SHELL_PATTERNS, line);
+    if (shell || (fence && fence.shell)) add("shell", shell);
+    const url = URL_RE.exec(line) || BARE_DOMAIN_RE.exec(line);
+    if (url) add("url", url);
+    const hidden = firstMatch(HIDDEN_PATTERNS, line);
+    if (hidden) add("hidden-text", hidden);
+    const mixed = mixedScriptWord(line);
+    if (mixed) add("mixed-script", mixed);
+  }
+  // At most one flag per kind per line.
+  const seen = new Set();
+  return flags.filter((f) => {
+    const k = `${f.line}\0${f.kind}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+const TEXT_EXT = /\.(?:md|markdown|txt|json|ya?ml)$/i;
+
+/**
+ * Text to scan from a file's bytes: { text, binaryText } or null for a binary file.
+ * Markdown, text, JSON and YAML files are always scanned; a NUL or a UTF-16 BOM in them
+ * sets `binaryText` (text a reviewer's editor may not show as written).
+ */
+export function decodeForScan(path, buf) {
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) return { text: buf.subarray(2).toString("utf16le"), binaryText: true };
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const body = Buffer.from(buf.subarray(2, buf.length - ((buf.length - 2) % 2)));
+    body.swap16();
+    return { text: body.toString("utf16le"), binaryText: true };
+  }
+  const hasNul = buf.includes(0);
+  if (!hasNul) return { text: buf.toString("utf8"), binaryText: false };
+  if (TEXT_EXT.test(path)) return { text: buf.toString("utf8").replace(/\0/g, ""), binaryText: true };
+  return null;
+}
+
 const SCRIPT_EXT = /\.(?:sh|bash|zsh|ps1|psm1|bat|cmd|py|rb|pl|js|mjs|cjs|ts|mts|cts|exe|dll|so|dylib)$/i;
 
 // ---------------------------------------------------------------------------
 // git (PD-2)
 // ---------------------------------------------------------------------------
 
-function gitEnv(kind, env) {
-  const out = { ...env, GIT_TERMINAL_PROMPT: "0", GIT_ALLOW_PROTOCOL: kind === "local" ? "file" : kind };
-  delete out.GIT_DIR;
-  delete out.GIT_WORK_TREE;
-  return out;
+const ENV_ALLOW = /^(?:PATH|PATHEXT|HOME|USERPROFILE|HOMEDRIVE|HOMEPATH|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|APPDATA|LOCALAPPDATA|HTTPS_PROXY|HTTP_PROXY|ALL_PROXY|NO_PROXY|SSH_AUTH_SOCK|LANG|LANGUAGE|LC_[A-Z_]+)$/i;
+
+/** The child environment: an allow-list of the parent's, every GIT_* dropped, then hardened. */
+export function gitEnv(kind, env, sandbox) {
+  const out = {};
+  for (const [k, v] of Object.entries(env)) if (ENV_ALLOW.test(k) && v !== undefined) out[k] = v;
+  return {
+    ...out,
+    GIT_TERMINAL_PROMPT: "0",
+    GCM_INTERACTIVE: "never",
+    GIT_SSH_COMMAND: "ssh -o BatchMode=yes",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: sandbox.config,
+    GIT_CEILING_DIRECTORIES: dirname(sandbox.dir),
+    GIT_ALLOW_PROTOCOL: kind === "local" ? "file" : kind,
+  };
 }
 
-function gitBaseArgs(kind) {
-  const args = ["-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false"];
+function gitBaseArgs(kind, sandbox) {
+  const args = [
+    "-c", "protocol.ext.allow=never", "-c", "core.fsmonitor=false", "-c", "credential.helper=",
+    "-c", "credential.interactive=false", "-c", `core.hooksPath=${sandbox.hooks}`,
+  ];
   if (kind === "local") args.push("-c", "protocol.file.allow=always");
   return args;
 }
 
-function git(args, { cwd, kind, env, encoding = "utf8" }) {
+/** git stderr without the sandbox's absolute paths, trimmed to its end. */
+export function scrubGitError(stderr, sandboxDir) {
+  let s = String(stderr || "").trim();
+  if (sandboxDir) {
+    for (const variant of new Set([sandboxDir, toPosix(sandboxDir), sandboxDir.replace(/\\/g, "/")])) {
+      s = s.split(variant).join("<tmp>");
+    }
+  }
+  s = s.replace(/[A-Za-z]:[\\/][^\s'"]*vendor-skill-[^\s'"]*/g, "<tmp>").replace(/\/[^\s'"]*\/vendor-skill-[^\s'"]*/g, "<tmp>");
+  return s.length > 400 ? `…${s.slice(-400)}` : s;
+}
+
+const CREDENTIAL_HINT = /Authentication|could not read Username|Permission denied \(publickey|terminal prompts disabled|credential|403|401/i;
+
+function git(args, { cwd, kind, env, sandbox, encoding = "utf8" }) {
   try {
-    return execFileSync("git", [...gitBaseArgs(kind), ...args], {
-      cwd, env: gitEnv(kind, env), encoding, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024, windowsHide: true,
+    return execFileSync("git", [...gitBaseArgs(kind, sandbox), ...args], {
+      cwd, env: gitEnv(kind, env, sandbox), encoding, stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 256 * 1024 * 1024, windowsHide: true, timeout: GIT_TIMEOUT_MS, killSignal: "SIGKILL",
     });
   } catch (err) {
     if (err.code === "ENOENT") fail("git-missing", "the git binary was not found on PATH");
-    const stderr = String(err.stderr || err.message || "").trim();
-    fail("git-failed", `git ${args.find((a) => !a.startsWith("-")) || ""} failed: ${stderr.slice(-600)}`);
+    const verb = args.find((a) => !a.startsWith("-") && !a.includes("=")) || "";
+    if (err.code === "ETIMEDOUT" || (err.signal && err.status === null)) {
+      fail("git-timeout", `git ${verb} did not finish within ${GIT_TIMEOUT_MS / 1000} s`);
+    }
+    const stderr = scrubGitError(err.stderr, sandbox.dir);
+    const hint = CREDENTIAL_HINT.test(stderr) ? " (the repository seems to need credentials: vendor-skill uses no credential helper and never prompts, so only repositories readable without credentials can be fetched)" : "";
+    fail("git-failed", `git ${verb} failed: ${stderr}${hint}`);
   }
   return undefined;
+}
+
+/** A throw-away directory with an empty global config and an empty hooks directory. */
+function makeSandbox() {
+  const dir = mkdtempSync(join(tmpdir(), "vendor-skill-"));
+  const sandbox = { dir, config: join(dir, "empty-gitconfig"), hooks: join(dir, "no-hooks"), repo: join(dir, "repo") };
+  writeFileSync(sandbox.config, "");
+  mkdirSync(sandbox.hooks);
+  sandbox.close = () => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* best effort */ } };
+  return sandbox;
 }
 
 /** For a local path URL, git wants the path itself (a Windows path is not a file:// URL). */
@@ -402,7 +694,7 @@ export function seamNameForUrl(url) {
   return name;
 }
 
-/** Walks a directory without following links. Entries: { path, type: "file"|"symlink"|"other" }. */
+/** Walks a directory without following links. Entries: { path, type, size, nlink }. */
 export function walkDisk(root, { skipTopGit = false } = {}) {
   const out = [];
   const visit = (abs, rel) => {
@@ -411,14 +703,14 @@ export function walkDisk(root, { skipTopGit = false } = {}) {
       if (skipTopGit && !rel && d.name === ".git") continue;
       const childAbs = join(abs, d.name);
       const st = lstatSync(childAbs);
-      if (st.isSymbolicLink()) out.push({ path: childRel, type: "symlink" });
+      if (st.isSymbolicLink()) out.push({ path: childRel, type: "symlink", size: 0, nlink: st.nlink });
       else if (st.isDirectory()) visit(childAbs, childRel);
-      else if (st.isFile()) out.push({ path: childRel, type: "file" });
-      else out.push({ path: childRel, type: "other" });
+      else if (st.isFile()) out.push({ path: childRel, type: "file", size: st.size, nlink: st.nlink });
+      else out.push({ path: childRel, type: "other", size: 0, nlink: st.nlink });
     }
   };
   visit(root, "");
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return out.sort(byPath);
 }
 
 /** The seam's stand-in for a commit SHA: sha1 over the sorted (path, type, sha256) list. */
@@ -432,9 +724,10 @@ export function seamTreeSha(root, entries) {
 }
 
 function seamRoot(url, env) {
-  const root = join(seamDir(env), "upstream", seamNameForUrl(url));
+  const name = seamNameForUrl(url);
+  const root = join(seamDir(env), "upstream", name);
   if (!existsSync(root) || !statSync(root).isDirectory()) {
-    fail("seam-upstream-missing", `eval seam: no fixture upstream at ${root}`);
+    fail("seam-upstream-missing", `eval seam: no fixture upstream at $${FIXTURES_ENV}/upstream/${name}/`);
   }
   return root;
 }
@@ -455,7 +748,13 @@ export function resolveRef(url, ref, env = process.env) {
     return { url, ref, sha: seamTreeSha(root, walkDisk(root, { skipTopGit: true })), kind: "seam" };
   }
   if (isFullSha(ref)) return { url, ref, sha: ref.toLowerCase(), kind: "sha" };
-  const out = git(["ls-remote", "--", gitUrl(cls), ref], { cwd: tmpdir(), kind: cls.kind, env });
+  const sandbox = makeSandbox();
+  let out;
+  try {
+    out = git(["ls-remote", "--", gitUrl(cls), ref], { cwd: sandbox.dir, kind: cls.kind, env, sandbox });
+  } finally {
+    sandbox.close();
+  }
   const refs = new Map();
   for (const line of out.split(/\r?\n/)) {
     const m = line.match(/^([0-9a-f]{40,64})\t(.+)$/);
@@ -472,7 +771,7 @@ export function resolveRef(url, ref, env = process.env) {
 
 /**
  * Opens the upstream tree at a pinned SHA. Returns { sha, entries, read(path) -> Buffer, close() };
- * entries are { path, type: "file"|"symlink"|"submodule"|"other" }, repository-relative.
+ * entries are { path, type: "file"|"symlink"|"submodule"|"other", size, mode? }.
  */
 export function openUpstream(url, sha, env = process.env) {
   const cls = classifyUrl(url, { allowLocal: localAllowed(env) });
@@ -485,39 +784,60 @@ export function openUpstream(url, sha, env = process.env) {
     }
     return { sha: treeSha, entries, read: (p) => readFileSync(join(root, p)), close: () => {} };
   }
-  const tmp = mkdtempSync(join(tmpdir(), "vendor-skill-"));
-  const close = () => { try { rmSync(tmp, { recursive: true, force: true, maxRetries: 3 }); } catch { /* best effort */ } };
+  const sandbox = makeSandbox();
   try {
-    const repo = join(tmp, "repo");
-    const hooks = join(tmp, "no-hooks");
-    mkdirSync(repo);
-    mkdirSync(hooks);
-    const opts = { cwd: repo, kind: cls.kind, env };
-    const local = ["-c", `core.hooksPath=${hooks}`];
-    git([...local, "init", "-q", "--template=", "."], opts);
-    git([...local, "fetch", "-q", "--depth", "1", "--no-tags", "--no-recurse-submodules", "--", gitUrl(cls), sha], opts);
+    mkdirSync(sandbox.repo);
+    const opts = { cwd: sandbox.repo, kind: cls.kind, env, sandbox };
+    const objectFormat = sha.length === 64 ? ["--object-format=sha256"] : [];
+    git(["init", "-q", "--template=", ...objectFormat, "."], opts);
+    git(["fetch", "-q", "--depth", "1", "--no-tags", "--no-recurse-submodules", "--", gitUrl(cls), sha], opts);
     const fetched = git(["rev-parse", "--verify", "FETCH_HEAD^{commit}"], opts).trim();
     if (fetched !== sha) fail("git-failed", `fetched ${fetched}, expected ${sha}`);
     // The tree is read from the object store, not checked out: the bytes are the upstream's
     // exactly (no autocrlf or .gitattributes filters), no symlink is created, no hook runs.
-    const listing = git(["ls-tree", "-r", "-z", "--full-tree", "FETCH_HEAD"], opts);
+    const listing = git(["ls-tree", "-r", "-z", "-l", "--full-tree", "FETCH_HEAD"], opts);
     const oids = new Map();
     const entries = [];
     for (const rec of listing.split("\0")) {
-      const m = rec.match(/^(\d{6}) (\w+) ([0-9a-f]{40,64})\t([\s\S]+)$/);
+      const m = rec.match(/^(\d{6}) (\w+) ([0-9a-f]{40,64}) +(\d+|-)\t([\s\S]+)$/);
       if (!m) continue;
-      const [, mode, , oid, path] = m;
+      const [, mode, , oid, size, path] = m;
       const type = mode === "120000" ? "symlink" : mode === "160000" ? "submodule" : /^100(?:644|755)$/.test(mode) ? "file" : "other";
-      entries.push({ path, type, mode });
+      entries.push({ path, type, mode, size: size === "-" ? 0 : Number(size) });
       if (type === "file") oids.set(path, oid);
     }
-    entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    entries.sort(byPath);
     const read = (p) => git(["cat-file", "blob", oids.get(p)], { ...opts, encoding: "buffer" });
-    return { sha: fetched, entries, read, close };
+    return { sha: fetched, entries, read, close: sandbox.close };
   } catch (err) {
-    close();
+    sandbox.close();
     throw err;
   }
+}
+
+/** Refuses a set of files over MAX_FILES / MAX_FILE_BYTES / MAX_TOTAL_BYTES, before reading. */
+export function checkLimits(files) {
+  const totalBytes = files.reduce((n, f) => n + f.size, 0);
+  const oversized = files.filter((f) => f.size > MAX_FILE_BYTES).map((f) => ({ path: f.path, size: f.size }));
+  if (files.length > MAX_FILES || oversized.length > 0 || totalBytes > MAX_TOTAL_BYTES) {
+    fail("tree-too-large",
+      `the skill is too large to vendor: ${files.length} files (max ${MAX_FILES}), ${totalBytes} bytes in total (max ${MAX_TOTAL_BYTES}), ${oversized.length} file(s) over ${MAX_FILE_BYTES} bytes`,
+      { limits: { maxFiles: MAX_FILES, maxFileBytes: MAX_FILE_BYTES, maxTotalBytes: MAX_TOTAL_BYTES }, fileCount: files.length, totalBytes, oversized: oversized.slice(0, 20) });
+  }
+}
+
+/** Line flags and the `binary-text` tree flag for a list of { path, buf }. */
+function scanFiles(files, treeFlags) {
+  const flags = [];
+  for (const f of files) {
+    const decoded = decodeForScan(f.path, f.buf);
+    f.binary = decoded === null;
+    f.text = decoded ? decoded.text : null;
+    if (decoded && decoded.binaryText) treeFlags.push({ code: "binary-text", severity: "info", path: f.path, message: "a text file with NUL bytes or UTF-16 encoding: an editor may not show it as written" });
+    if (decoded) flags.push(...scanText(f.path, decoded.text));
+    else treeFlags.push({ code: "binary-file", severity: "info", path: f.path, message: "binary file: not scanned for flags" });
+  }
+  return flags;
 }
 
 /**
@@ -530,33 +850,33 @@ export function collectSkill(upstream, subdir) {
   if (under.length === 0) fail("subdir-not-found", `nothing found under ${JSON.stringify(subdir || ".")} in the upstream tree`);
   const treeFlags = [];
   const flag = (code, severity, message, path) => treeFlags.push(path === undefined ? { code, severity, message } : { code, severity, path, message });
-  const files = [];
   const skipped = [];
-  const lowerSeen = new Map();
+  const wanted = [];
   for (const e of under) {
     const rel = e.path.slice(prefix.length);
-    const unsafe = unsafePathReason(rel);
-    if (unsafe) { flag("unsafe-path", "refuse", `path cannot be written safely: ${unsafe}`, rel); continue; }
-    if (hasClaudeSegment(rel)) flag("claude-segment", "refuse", "a path segment is named .claude: Claude Code would load it from the staging directory (D-17)", rel);
-    const lower = rel.toLowerCase();
-    if (lowerSeen.has(lower)) flag("case-collision", "refuse", `differs from ${lowerSeen.get(lower)} only in case`, rel);
-    lowerSeen.set(lower, rel);
     if (e.type === "symlink") { skipped.push({ path: rel, reason: "symlink" }); flag("symlink-skipped", "info", "symbolic link: not followed and not copied", rel); continue; }
     if (e.type !== "file") { skipped.push({ path: rel, reason: e.type }); flag(`${e.type}-skipped`, "info", `${e.type}: not copied`, rel); continue; }
-    if (rel === PROVENANCE_FILE) flag("provenance-collision", "refuse", `the upstream ships its own ${PROVENANCE_FILE}, where the record goes`, rel);
+    if (isGitMetadata(rel)) { skipped.push({ path: rel, reason: "git-metadata" }); flag("git-metadata-skipped", "info", "git metadata file: not copied", rel); continue; }
+    wanted.push({ ...e, rel });
+  }
+  // Every path is checked, including skipped ones: a .claude or CLAUDE.md link is refused too.
+  for (const r of pathRefusals(under.map((e) => e.path.slice(prefix.length)))) flag(r.code, "refuse", r.message, r.path);
+  checkLimits(wanted.map((e) => ({ path: e.rel, size: e.size })));
+  const refusedPaths = new Set(treeFlags.filter((f) => f.code === "unsafe-path").map((f) => f.path));
+  const files = [];
+  for (const e of wanted) {
+    if (refusedPaths.has(e.rel)) continue;
     const buf = upstream.read(e.path);
-    const binary = isBinary(buf);
-    if (binary) flag("binary-file", "info", "binary file: not scanned for flags", rel);
-    if (SCRIPT_EXT.test(rel) || e.mode === "100755") flag("script-file", "info", "executable or script file", rel);
-    files.push({ path: rel, size: buf.length, sha256: sha256(buf), binary, buf });
+    if (SCRIPT_EXT.test(e.rel) || e.mode === "100755") flag("script-file", "info", "executable or script file", e.rel);
+    files.push({ path: e.rel, size: buf.length, sha256: sha256(buf), buf });
   }
   if (!files.some((f) => f.path === SKILL_FILE)) flag("no-skill-md", "refuse", `no ${SKILL_FILE} at the top of ${JSON.stringify(subdir || ".")}`);
   const license = detectLicense(upstream.entries.filter((e) => e.type === "file").map((e) => e.path), upstream.read, subdir);
   if (license.flag) {
-    const why = { missing: "no licence file or package.json licence found", "not-permissive": `licence ${license.spdx} is not permissive`, unclassified: `licence ${license.source ? `in ${license.source} ` : ""}could not be classified` }[license.flag];
+    const why = { missing: "no licence file or package.json licence found", "not-permissive": `licence ${license.spdx} is not permissive`, unclassified: `licence ${license.source ? `in ${license.source} ` : ""}could not be classified (${license.spdx})` }[license.flag];
     flag(`license-${license.flag}`, "confirm", `${why}; staging needs --license-ack after the user confirms`);
   }
-  const flags = files.filter((f) => !f.binary).flatMap((f) => scanText(f.path, f.buf.toString("utf8")));
+  const flags = scanFiles(files, treeFlags);
   return { files, skipped, treeFlags, license, flags };
 }
 
@@ -569,11 +889,42 @@ async function projectRootOf(project, env) {
   return reader.resolveConfig({ projectDir: project, env }).projectRoot;
 }
 
-const stagedDirOf = (root, name) => join(root, ...STAGED_SKILLS_DIR.split("/"), name);
-const skillDirOf = (root, name) => join(root, ...SKILLS_DIR.split("/"), name);
+const stagedRootOf = (root) => join(root, ...STAGED_SKILLS_DIR.split("/"));
+const stagedDirOf = (root, name) => join(stagedRootOf(root), name);
+const skillsRootOf = (root) => join(root, ...SKILLS_DIR.split("/"));
+const skillDirOf = (root, name) => join(skillsRootOf(root), name);
 const relOut = (dir, name) => `${dir}/${name}`;
 
-function readRecord(dir) {
+const samePathCase = (p) => (process.platform === "win32" || process.platform === "darwin" ? p.toLowerCase() : p);
+const isInside = (parent, child) => {
+  const rel = relative(samePathCase(parent), samePathCase(child));
+  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+};
+
+/** A path for messages: project-relative with "/" when inside the project, else as is. */
+const shown = (root, abs) => (isInside(root, abs) ? toPosix(relative(root, abs)) || "." : abs);
+
+/**
+ * Refuses (`unsafe-path`) when any existing component from the project root down to `abs` is a
+ * symbolic link or junction, or resolves outside the project root.
+ */
+export function checkProjectPath(root, abs) {
+  if (!isInside(root, abs)) fail("unsafe-path", `${abs} is outside the project`);
+  let realRoot;
+  try { realRoot = realpathSync.native(root); } catch { realRoot = root; }
+  let cur = root;
+  for (const seg of relative(root, abs).split(sep).filter(Boolean)) {
+    cur = join(cur, seg);
+    let st;
+    try { st = lstatSync(cur); } catch (err) { if (err.code === "ENOENT") return; throw err; }
+    if (st.isSymbolicLink()) fail("unsafe-path", `${shown(root, cur)} is a symbolic link or junction; refused`);
+    let real;
+    try { real = realpathSync.native(cur); } catch { real = cur; }
+    if (!isInside(realRoot, real)) fail("unsafe-path", `${shown(root, cur)} resolves outside the project; refused`);
+  }
+}
+
+function readRecord(root, dir) {
   const file = join(dir, PROVENANCE_FILE);
   if (!existsSync(file)) return null;
   try {
@@ -581,11 +932,54 @@ function readRecord(dir) {
     if (!isObject(rec)) throw new Error("not an object");
     return rec;
   } catch (err) {
-    return fail("bad-record", `${file} is not a readable provenance record (${err.message})`);
+    return fail("bad-record", `${shown(root, file)} is not a readable provenance record (${err.message})`);
   }
 }
 
 const writeRecord = (dir, record) => writeFileSync(join(dir, PROVENANCE_FILE), `${JSON.stringify(record, null, 2)}\n`);
+
+// ---- the staging index ----
+
+const indexFileOf = (root) => join(stagedRootOf(root), STAGING_INDEX_FILE);
+
+function readIndex(root) {
+  const file = indexFileOf(root);
+  checkProjectPath(root, file);
+  if (!existsSync(file)) return { format: 1, skills: {} };
+  let idx;
+  try { idx = JSON.parse(readFileSync(file, "utf8").replace(/^﻿/, "")); } catch (err) {
+    return fail("bad-index", `${shown(root, file)} is not valid JSON (${err.message})`);
+  }
+  if (!isObject(idx) || idx.format !== 1 || !isObject(idx.skills)) fail("bad-index", `${shown(root, file)} is not a staging index ({ format: 1, skills: {} })`);
+  return idx;
+}
+
+function writeIndex(root, idx) {
+  const file = indexFileOf(root);
+  checkProjectPath(root, file);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(idx, null, 2)}\n`);
+}
+
+function setIndexEntry(root, name, entry) {
+  const idx = readIndex(root);
+  if (entry === null) delete idx.skills[name];
+  else idx.skills[name] = entry;
+  writeIndex(root, idx);
+}
+
+/** The ways a record disagrees with its index entry, as a message, or null. */
+function indexMismatch(record, entry) {
+  if (!entry) return "the staging index has no entry for this skill (it was not written by stage or record-draft)";
+  if (entry.kind !== record.kind) return `the record says kind ${JSON.stringify(record.kind)}, the staging index says ${JSON.stringify(entry.kind)}`;
+  if (entry.kind === "adopted") {
+    for (const k of ["url", "ref", "subdir"]) {
+      if (entry[k] !== record[k]) return `the record's ${k} ${JSON.stringify(record[k])} differs from the staging index's ${JSON.stringify(entry[k])}`;
+    }
+    if (Boolean(entry.seam) !== Boolean(record.seam)) return "the record's seam flag differs from the staging index";
+  }
+  return null;
+}
 
 /** EC-8: a directory under .claude/skills/ that has no provenance record is not ours. */
 function refuseForeign(root, name) {
@@ -596,19 +990,26 @@ function refuseForeign(root, name) {
   return dest;
 }
 
-/** Files of a local skill directory, hashed; refuses links and .claude segments. */
-function hashLocalSkill(dir) {
+/**
+ * Files of a local skill directory, hashed, with the bytes that were hashed. Refuses links,
+ * hard links, special files, D-17 paths, CLAUDE.md, git metadata, a second record, case
+ * collisions and anything over the limits.
+ */
+function hashLocalSkill(root, dir) {
+  checkProjectPath(root, dir);
   const entries = walkDisk(dir);
-  const bad = [];
-  for (const e of entries) {
-    if (e.type !== "file") bad.push({ path: e.path, reason: e.type });
-    else if (hasClaudeSegment(e.path)) bad.push({ path: e.path, reason: "claude-segment" });
-  }
-  const claude = bad.filter((b) => b.reason === "claude-segment");
-  if (claude.length > 0) fail("claude-segment", "the skill directory holds a path segment named .claude (D-17)", { paths: claude.map((b) => b.path) });
-  if (bad.length > 0) fail("symlink-in-staged", "the skill directory holds a symbolic link or special file", { paths: bad });
-  return entries.filter((e) => e.path !== PROVENANCE_FILE).map((e) => {
-    const buf = readFileSync(join(dir, e.path));
+  const links = entries.filter((e) => e.type !== "file");
+  if (links.length > 0) fail("symlink-in-staged", "the skill directory holds a symbolic link or special file", { paths: links.map((e) => ({ path: e.path, reason: e.type })) });
+  const hard = entries.filter((e) => e.nlink > 1);
+  if (hard.length > 0) fail("unsafe-path", "the skill directory holds a hard-linked file (its content can change from elsewhere)", { paths: hard.map((e) => e.path) });
+  const refusals = pathRefusals(entries.map((e) => e.path), { ownRecord: PROVENANCE_FILE });
+  if (refusals.length > 0) fail(refusals[0].code, `${refusals[0].message} (${refusals[0].path})`, { paths: refusals.map((r) => r.path) });
+  const meta = entries.filter((e) => isGitMetadata(e.path));
+  if (meta.length > 0) fail("git-metadata", "the skill directory holds a .gitignore, .gitattributes or .gitmodules file", { paths: meta.map((e) => e.path) });
+  const files = entries.filter((e) => e.path !== PROVENANCE_FILE);
+  checkLimits(files);
+  return files.map((e) => {
+    const buf = readFileSync(join(dir, ...e.path.split("/")));
     return { path: e.path, size: buf.length, sha256: sha256(buf), buf };
   });
 }
@@ -625,18 +1026,10 @@ export function diffFiles(recorded, actual) {
     else if (before.get(path) !== h) changes.push({ path, status: "modified", sha256: h });
   }
   for (const path of before.keys()) if (!after.has(path)) changes.push({ path, status: "removed" });
-  return changes.sort((a, b) => (a.path < b.path ? -1 : 1));
+  return changes.sort(byPath);
 }
 
-function moveDir(from, to) {
-  try {
-    renameSync(from, to);
-  } catch (err) {
-    if (!["EXDEV", "EPERM", "EACCES", "EBUSY"].includes(err.code)) throw err;
-    cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
-    rmSync(from, { recursive: true, force: true, maxRetries: 3 });
-  }
-}
+const UNREACHABLE = new Set(["git-failed", "git-timeout", "git-missing", "seam-upstream-missing", "seam-ref-mismatch", "subdir-not-found", "ref-not-found"]);
 
 // ---------------------------------------------------------------------------
 // Subcommands
@@ -653,20 +1046,24 @@ export function cmdPreview({ url, sha, subdir, env }) {
   const upstream = openUpstream(url, pinned, env);
   try {
     const c = collectSkill(upstream, sub);
+    let budget = MAX_PREVIEW_CHARS;
+    let contentTruncated = false;
+    const files = c.files.map((f) => {
+      const text = f.text;
+      const content = text === null ? null : text.slice(0, Math.max(0, budget));
+      const truncated = text !== null && content.length < text.length;
+      if (text !== null) budget -= content.length;
+      contentTruncated ||= truncated;
+      return { path: f.path, size: f.size, sha256: f.sha256, binary: f.binary, content, truncated };
+    });
     return {
       ok: true, command: "preview", seam: Boolean(seamDir(env)), url, ref: upstream.sha, subdir: sub || ".",
       license: c.license,
       stageable: !c.treeFlags.some((f) => f.severity === "refuse"),
-      needsLicenseAck: c.treeFlags.some((f) => f.severity === "confirm"),
+      needsLicenseAck: Boolean(c.license.flag),
       treeFlags: c.treeFlags,
-      files: c.files.map((f) => {
-        const text = f.binary ? null : f.buf.toString("utf8");
-        return {
-          path: f.path, size: f.size, sha256: f.sha256, binary: f.binary,
-          content: text === null ? null : text.slice(0, MAX_CONTENT_CHARS),
-          truncated: text !== null && text.length > MAX_CONTENT_CHARS,
-        };
-      }),
+      files,
+      contentTruncated,
       skipped: c.skipped,
       flags: c.flags,
     };
@@ -681,11 +1078,15 @@ export function cmdStage({ root, url, sha, subdir, name, targets, licenseAck, re
   const sub = normalizeSubdir(subdir);
   checkName(name);
   const targetMap = parseTargets(targets);
-  refuseForeign(root, name);
+  const stagedRoot = stagedRootOf(root);
   const stagedDir = stagedDirOf(root, name);
+  checkProjectPath(root, stagedDir);
+  checkProjectPath(root, skillDirOf(root, name));
+  refuseForeign(root, name);
   if (existsSync(stagedDir) && !replace) {
     fail("staged-exists", `${relOut(STAGED_SKILLS_DIR, name)}/ already exists; pass --replace to overwrite it`);
   }
+  const seam = Boolean(seamDir(env));
   const upstream = openUpstream(url, pinned, env);
   let c;
   try {
@@ -710,30 +1111,34 @@ export function cmdStage({ root, url, sha, subdir, name, targets, licenseAck, re
     targets: targetMap,
     files: fileRows(c.files),
   };
+  if (seam) record.seam = true;
 
-  const stagedRoot = dirname(stagedDir);
   mkdirSync(stagedRoot, { recursive: true });
+  checkProjectPath(root, stagedRoot);
   const tmp = mkdtempSync(join(stagedRoot, `.${name}-`));
   try {
     for (const f of c.files) {
       const target = resolve(tmp, ...f.path.split("/"));
       if (!target.startsWith(tmp + sep)) fail("unsafe-path", `refused to write outside the staging directory: ${f.path}`);
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, f.buf);
+      writeFileSync(target, f.buf, { flag: "wx" });
     }
     writeRecord(tmp, record);
     if (existsSync(stagedDir)) rmSync(stagedDir, { recursive: true, force: true, maxRetries: 3 });
-    moveDir(tmp, stagedDir);
+    renameSync(tmp, stagedDir);
   } catch (err) {
     rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
     throw err;
   }
+  const entry = { kind: "adopted", url, ref: record.ref, subdir: record.subdir, stagedAt: record.vendoredAt };
+  if (seam) entry.seam = true;
+  setIndexEntry(root, name, entry);
   const skill = c.files.find((f) => f.path === SKILL_FILE);
   return {
-    ok: true, command: "stage", seam: Boolean(seamDir(env)), name,
+    ok: true, command: "stage", seam, name,
     stagedDir: relOut(STAGED_SKILLS_DIR, name),
     record,
-    skillMd: skill.buf.toString("utf8"),
+    skillMd: skill.text ?? skill.buf.toString("utf8"),
     files: record.files,
     skipped: c.skipped,
     treeFlags: c.treeFlags,
@@ -746,13 +1151,18 @@ export function cmdRecordDraft({ root, name, sources, targets }) {
   if (sources === undefined) fail("usage", "record-draft needs --sources <json array of URLs>");
   const sourceList = parseSources(sources);
   const targetMap = parseTargets(targets);
-  refuseForeign(root, name);
   const stagedDir = stagedDirOf(root, name);
+  checkProjectPath(root, stagedDir);
+  checkProjectPath(root, skillDirOf(root, name));
+  refuseForeign(root, name);
   if (!existsSync(stagedDir)) fail("not-staged", `${relOut(STAGED_SKILLS_DIR, name)}/ does not exist; write the draft there first`);
   if (!existsSync(join(stagedDir, SKILL_FILE))) fail("no-skill-md", `${relOut(STAGED_SKILLS_DIR, name)}/${SKILL_FILE} does not exist`);
-  const existing = readRecord(stagedDir);
-  if (existing && existing.kind !== "drafted") fail("not-a-draft", `${relOut(STAGED_SKILLS_DIR, name)}/ holds an ${existing.kind} skill; record-draft only records drafted skills`);
-  const files = hashLocalSkill(stagedDir);
+  const entry = readIndex(root).skills[name];
+  if (entry && entry.kind !== "drafted") fail("not-a-draft", `${relOut(STAGED_SKILLS_DIR, name)}/ was staged as an ${entry.kind} skill; record-draft only records drafted skills`);
+  let existing = null;
+  try { existing = readRecord(root, stagedDir); } catch { existing = null; }
+  if (existing && existing.kind !== "drafted") fail("not-a-draft", `${relOut(STAGED_SKILLS_DIR, name)}/ holds an ${existing.kind} record; record-draft only records drafted skills`);
+  const files = hashLocalSkill(root, stagedDir);
   const record = {
     kind: "drafted",
     status: "draft",
@@ -762,60 +1172,116 @@ export function cmdRecordDraft({ root, name, sources, targets }) {
     files: fileRows(files),
   };
   writeRecord(stagedDir, record);
-  const flags = files.filter((f) => !isBinary(f.buf)).flatMap((f) => scanText(f.path, f.buf.toString("utf8")));
-  return { ok: true, command: "record-draft", name, stagedDir: relOut(STAGED_SKILLS_DIR, name), record, flags };
+  setIndexEntry(root, name, { kind: "drafted", stagedAt: record.draftedAt });
+  const treeFlags = [];
+  const flags = scanFiles(files, treeFlags);
+  return { ok: true, command: "record-draft", name, stagedDir: relOut(STAGED_SKILLS_DIR, name), record, flags, treeFlags };
 }
 
-export function cmdPromote({ root, name, acceptLocalChanges, replace }) {
+/** The upstream's file rows for an adopted record, at its pinned ref. */
+function upstreamRows(record, env) {
+  const upstream = openUpstream(record.url, record.ref, env);
+  try {
+    const c = collectSkill(upstream, normalizeSubdir(record.subdir));
+    return fileRows(c.files);
+  } finally {
+    upstream.close();
+  }
+}
+
+export function cmdPromote({ root, name, acceptLocalChanges, replace, noUpstreamCheck, env }) {
   checkName(name);
+  const stagedRoot = stagedRootOf(root);
   const stagedDir = stagedDirOf(root, name);
-  const record = existsSync(stagedDir) ? readRecord(stagedDir) : null;
+  const dest = skillDirOf(root, name);
+  checkProjectPath(root, stagedDir);
+  checkProjectPath(root, dest);
+  const record = existsSync(stagedDir) ? readRecord(root, stagedDir) : null;
   if (!record) fail("not-staged", `${relOut(STAGED_SKILLS_DIR, name)}/ does not exist or has no ${PROVENANCE_FILE}`);
-  if (record.kind !== "adopted" && record.kind !== "drafted") fail("bad-record", `unknown record kind ${JSON.stringify(record.kind)}`);
-  const dest = refuseForeign(root, name);
+  const problem = recordProblem(record);
+  if (problem) fail("bad-record", `${relOut(STAGED_SKILLS_DIR, name)}/${PROVENANCE_FILE}: ${problem}`);
+  const mismatch = indexMismatch(record, readIndex(root).skills[name]);
+  if (mismatch) fail("record-tampered", `not promoted: ${mismatch}`, { kind: record.kind, url: record.url ?? null, ref: record.ref ?? null });
+  if (record.seam && !seamDir(env)) fail("seam-record", `the record was written by the eval seam (${FIXTURES_ENV}); it cannot be promoted outside it`);
+  refuseForeign(root, name);
   if (existsSync(dest) && !replace) {
     fail("skill-exists", `${relOut(SKILLS_DIR, name)}/ already exists (with a provenance record); pass --replace to update it`);
   }
-  const files = hashLocalSkill(stagedDir);
+  const files = hashLocalSkill(root, stagedDir);
   if (!files.some((f) => f.path === SKILL_FILE)) fail("no-skill-md", `${relOut(STAGED_SKILLS_DIR, name)}/${SKILL_FILE} does not exist`);
 
+  const shape = { kind: record.kind, url: record.url ?? null, ref: record.ref ?? null };
   const next = { ...record };
   let localChanges;
+  let verifiedAgainst = null;
   if (record.kind === "adopted") {
-    const changes = diffFiles(record.files, files);
-    if (changes.length > 0) {
-      if (!acceptLocalChanges) {
-        fail("hash-mismatch", `${changes.length} staged file(s) differ from the record; review them, then pass --accept-local-changes to approve them as named changes`, { changes }, 2);
+    let truth = record.files;
+    verifiedAgainst = "record";
+    if (!noUpstreamCheck) {
+      try {
+        truth = upstreamRows(record, env);
+        verifiedAgainst = "upstream";
+      } catch (err) {
+        if (err instanceof VendorError && UNREACHABLE.has(err.code)) {
+          fail("upstream-unreachable", `the upstream at the recorded commit could not be fetched to verify the staged files (${err.code}: ${err.message}); retry, or pass --no-upstream-check to verify against the record only`, shape);
+        }
+        throw err;
       }
-      localChanges = changes;
-      next.localChanges = changes;
-    } else {
-      delete next.localChanges;
     }
+    const vsTruth = diffFiles(truth, files);
+    const seen = new Set(vsTruth.map((c) => c.path));
+    const vsRecord = verifiedAgainst === "upstream" ? diffFiles(record.files, files).filter((c) => !seen.has(c.path)) : [];
+    const changes = [...vsTruth, ...vsRecord].sort(byPath);
+    if (changes.length > 0 && !acceptLocalChanges) {
+      fail("hash-mismatch", `${changes.length} staged file(s) differ from the ${verifiedAgainst === "upstream" ? "upstream at the recorded commit or from the record" : "record"}; review them, then pass --accept-local-changes to approve them as named changes`, { changes, ...shape, verifiedAgainst }, 2);
+    }
+    next.files = truth;
+    if (vsTruth.length > 0) { localChanges = vsTruth; next.localChanges = vsTruth; } else delete next.localChanges;
+    next.verifiedAgainst = verifiedAgainst;
   } else {
     next.files = fileRows(files);
   }
   next.status = "approved";
   next.approvedAt = new Date().toISOString();
-  writeRecord(stagedDir, next);
 
+  // Write the exact bytes that were hashed into a fresh destination; the staged folder is
+  // never renamed into .claude/skills/.
   mkdirSync(dirname(dest), { recursive: true });
+  checkProjectPath(root, dest);
+  let holder = null;
   let backup = null;
   if (existsSync(dest)) {
-    backup = mkdtempSync(join(dirname(stagedDir), `.${name}-previous-`));
-    rmSync(backup, { recursive: true, force: true });
-    moveDir(dest, backup);
+    mkdirSync(stagedRoot, { recursive: true });
+    holder = mkdtempSync(join(stagedRoot, `.previous-${name}-`));
+    backup = join(holder, "skill");
+    renameSync(dest, backup);
   }
   try {
-    moveDir(stagedDir, dest);
+    mkdirSync(dest);
+    for (const f of files) {
+      const target = resolve(dest, ...f.path.split("/"));
+      if (!target.startsWith(dest + sep)) fail("unsafe-path", `refused to write outside the skill directory: ${f.path}`);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, f.buf, { flag: "wx" });
+    }
+    writeRecord(dest, next);
   } catch (err) {
-    if (backup) moveDir(backup, dest);
-    writeRecord(stagedDir, record);
-    throw err;
+    const rollbackErrors = [];
+    try { rmSync(dest, { recursive: true, force: true, maxRetries: 3 }); } catch (e) { rollbackErrors.push(`could not remove the partial ${relOut(SKILLS_DIR, name)}/: ${e.message}`); }
+    if (backup) {
+      try { renameSync(backup, dest); rmSync(holder, { recursive: true, force: true }); } catch (e) {
+        rollbackErrors.push(`could not restore the previous skill from ${shown(root, backup)}: ${e.message}`);
+      }
+    }
+    const details = { ...shape, ...(rollbackErrors.length > 0 ? { rollbackErrors } : {}) };
+    if (err instanceof VendorError) { err.details = { ...err.details, ...details }; throw err; }
+    fail("write-failed", `promote could not write ${relOut(SKILLS_DIR, name)}/: ${err.message}`, details);
   }
-  if (backup) rmSync(backup, { recursive: true, force: true, maxRetries: 3 });
+  if (holder) rmSync(holder, { recursive: true, force: true, maxRetries: 3 });
+  rmSync(stagedDir, { recursive: true, force: true, maxRetries: 3 });
+  setIndexEntry(root, name, null);
   const out = {
-    ok: true, command: "promote", name, kind: record.kind,
+    ok: true, command: "promote", name, ...shape, subdir: record.subdir ?? null, verifiedAgainst,
     from: relOut(STAGED_SKILLS_DIR, name), to: relOut(SKILLS_DIR, name),
     status: "approved", replaced: Boolean(backup), record: next,
   };
@@ -824,16 +1290,15 @@ export function cmdPromote({ root, name, acceptLocalChanges, replace }) {
 }
 
 export function cmdCompare({ root, target, env }) {
-  let dir;
-  if (/[\\/]/.test(target) || target === ".") dir = resolve(root, target);
-  else {
-    checkName(target);
-    const approved = skillDirOf(root, target);
-    dir = existsSync(join(approved, PROVENANCE_FILE)) ? approved : stagedDirOf(root, target);
-  }
-  const record = existsSync(dir) ? readRecord(dir) : null;
-  if (!record) fail("no-record", `no ${PROVENANCE_FILE} found for ${JSON.stringify(target)}`);
+  checkName(target);
+  const approvedDir = skillDirOf(root, target);
+  checkProjectPath(root, approvedDir);
+  const dir = existsSync(join(approvedDir, PROVENANCE_FILE)) ? approvedDir : stagedDirOf(root, target);
+  checkProjectPath(root, dir);
+  const record = existsSync(dir) ? readRecord(root, dir) : null;
+  if (!record) fail("no-record", `no ${PROVENANCE_FILE} found for ${JSON.stringify(target)} in ${SKILLS_DIR}/ or ${STAGED_SKILLS_DIR}/`);
   if (record.kind !== "adopted") fail("not-adopted", "compare needs an adopted skill: a drafted skill has no upstream");
+  if (record.seam && !seamDir(env)) fail("seam-record", `the record was written by the eval seam (${FIXTURES_ENV}); it cannot be compared outside it`);
   const sub = normalizeSubdir(record.subdir ?? ".");
   const head = resolveRef(record.url, "HEAD", env);
   const upstream = openUpstream(record.url, head.sha, env);
@@ -841,13 +1306,14 @@ export function cmdCompare({ root, target, env }) {
   let subdirMissing = false;
   try {
     const prefix = sub ? `${sub}/` : "";
-    const under = upstream.entries.filter((e) => e.type === "file" && e.path.startsWith(prefix));
+    const under = upstream.entries.filter((e) => e.type === "file" && e.path.startsWith(prefix) && !isGitMetadata(e.path));
     subdirMissing = under.length === 0;
+    checkLimits(under.map((e) => ({ path: e.path, size: e.size })));
     const current = under.map((e) => ({ path: e.path.slice(prefix.length), sha256: sha256(upstream.read(e.path)) }))
       .filter((f) => f.path !== PROVENANCE_FILE);
-    const byPath = new Map(diffFiles(record.files, current).map((c) => [c.path, c.status]));
+    const status = new Map(diffFiles(record.files, current).map((c) => [c.path, c.status]));
     const all = [...new Set([...(record.files || []).map((f) => f.path), ...current.map((f) => f.path)])].sort();
-    files = all.map((path) => ({ path, status: byPath.get(path) || "same" }));
+    files = all.map((path) => ({ path, status: status.get(path) || "same" }));
   } finally {
     upstream.close();
   }
@@ -855,11 +1321,87 @@ export function cmdCompare({ root, target, env }) {
   const upstreamRef = head.sha;
   return {
     ok: true, command: "compare", seam: Boolean(seamDir(env)),
-    dir: toPosix(dir), url: record.url, subdir: record.subdir ?? ".",
+    dir: shown(root, dir), url: record.url, subdir: record.subdir ?? ".",
     status: record.status, recordedRef, upstreamRef,
     changed: recordedRef !== upstreamRef || files.some((f) => f.status !== "same"),
     subdirMissing,
     files,
+  };
+}
+
+/** Summary of a record for `list`. */
+function listEntry(name, dir, record) {
+  const out = { name, dir, kind: record.kind ?? null, status: record.status ?? null };
+  if (record.url !== undefined) out.url = record.url;
+  if (record.ref !== undefined) out.ref = record.ref;
+  if (record.license !== undefined) out.license = record.license;
+  out.targets = isObject(record.targets) ? record.targets : {};
+  if (record.seam !== undefined) out.seam = record.seam;
+  out.hasRecord = true;
+  return out;
+}
+
+export function cmdList({ root }) {
+  const stagedRoot = stagedRootOf(root);
+  const skillsRoot = skillsRootOf(root);
+  checkProjectPath(root, stagedRoot);
+  checkProjectPath(root, skillsRoot);
+  const staged = [];
+  const approved = [];
+  const foreign = [];
+  const problems = [];
+  const problem = (name, dir, code, message) => problems.push({ name, dir, code, message });
+  const dirsIn = (base) => (existsSync(base) ? readdirSync(base, { withFileTypes: true }).filter((d) => !d.name.startsWith(".")).map((d) => d.name).sort() : []);
+  const load = (name, abs, dir) => {
+    let record;
+    try { record = readRecord(root, abs); } catch (err) { problem(name, dir, "bad-record", err.message); return undefined; }
+    if (record) {
+      const p = recordProblem(record);
+      if (p) problem(name, dir, "bad-record", `${dir}/${PROVENANCE_FILE}: ${p}`);
+    }
+    return record;
+  };
+
+  let index = { skills: {} };
+  try { index = readIndex(root); } catch (err) { problems.push({ name: null, dir: `${STAGED_SKILLS_DIR}/${STAGING_INDEX_FILE}`, code: err.code || "bad-index", message: err.message }); }
+
+  const stagedNames = dirsIn(stagedRoot);
+  for (const name of stagedNames) {
+    const abs = join(stagedRoot, name);
+    const dir = relOut(STAGED_SKILLS_DIR, name);
+    if (lstatSync(abs).isSymbolicLink() || !lstatSync(abs).isDirectory()) { problem(name, dir, "unsafe-path", `${dir} is not a plain directory`); continue; }
+    if (!NAME_RE.test(name)) problem(name, dir, "bad-name", `${dir}: not a valid skill name`);
+    const record = load(name, abs, dir);
+    if (record === undefined) continue;
+    if (record === null) {
+      staged.push({ name, dir, kind: null, status: null, targets: {}, hasRecord: false });
+      problem(name, dir, "no-record", `${dir}/ has no ${PROVENANCE_FILE} yet (a draft not yet recorded with record-draft?)`);
+      continue;
+    }
+    staged.push(listEntry(name, dir, record));
+    const mismatch = indexMismatch(record, index.skills[name]);
+    if (mismatch) problem(name, dir, "index-mismatch", mismatch);
+  }
+  for (const name of Object.keys(index.skills)) {
+    if (!stagedNames.includes(name)) problem(name, relOut(STAGED_SKILLS_DIR, name), "index-mismatch", "the staging index names a skill that is not staged");
+  }
+
+  for (const name of dirsIn(skillsRoot)) {
+    const abs = join(skillsRoot, name);
+    const dir = relOut(SKILLS_DIR, name);
+    if (!statSync(abs).isDirectory()) continue;
+    if (!existsSync(join(abs, PROVENANCE_FILE))) { foreign.push(name); continue; }
+    const record = load(name, abs, dir);
+    if (!record) continue;
+    approved.push(listEntry(name, dir, record));
+    if (record.status === "pending-review" || record.status === "draft") {
+      problem(name, dir, "unapproved-in-skills", `${dir}/ holds a skill whose record says ${record.status}: it is loaded without approval (AC-30)`);
+    }
+  }
+  return {
+    ok: true, command: "list", projectRoot: toPosix(root),
+    stagedDir: STAGED_SKILLS_DIR, skillsDir: SKILLS_DIR,
+    staged, approved, foreign, problems,
   };
 }
 
@@ -868,14 +1410,15 @@ export function cmdCompare({ root, target, env }) {
 // ---------------------------------------------------------------------------
 
 const VALUE_FLAGS = { "--project": "project", "--targets": "targets", "--sources": "sources" };
-const BOOL_FLAGS = { "--license-ack": "licenseAck", "--replace": "replace", "--accept-local-changes": "acceptLocalChanges" };
+const BOOL_FLAGS = { "--license-ack": "licenseAck", "--replace": "replace", "--accept-local-changes": "acceptLocalChanges", "--no-upstream-check": "noUpstreamCheck" };
 const COMMANDS = {
-  resolve: { args: ["url", "ref"], flags: [] },
-  preview: { args: ["url", "sha", "subdir"], flags: [] },
-  stage: { args: ["url", "sha", "subdir", "name"], flags: ["targets", "licenseAck", "replace"] },
-  "record-draft": { args: ["name"], flags: ["sources", "targets"] },
-  promote: { args: ["name"], flags: ["acceptLocalChanges", "replace"] },
-  compare: { args: ["target"], flags: [] },
+  resolve: { args: ["url", "ref"], flags: [], handler: cmdResolve },
+  preview: { args: ["url", "sha", "subdir"], flags: [], handler: cmdPreview },
+  stage: { args: ["url", "sha", "subdir", "name"], flags: ["targets", "licenseAck", "replace"], handler: cmdStage, project: true },
+  "record-draft": { args: ["name"], flags: ["sources", "targets"], handler: cmdRecordDraft, project: true },
+  promote: { args: ["name"], flags: ["acceptLocalChanges", "replace", "noUpstreamCheck"], handler: cmdPromote, project: true },
+  compare: { args: ["target"], flags: [], handler: cmdCompare, project: true },
+  list: { args: [], flags: [], handler: cmdList, project: true },
 };
 
 export function parseArgs(argv) {
@@ -898,17 +1441,17 @@ export async function run(argv, env = process.env) {
   const parsed = parseArgs(argv);
   const [command, ...rest] = parsed.positionals;
   try {
-    const spec = COMMANDS[command];
+    const spec = Object.hasOwn(COMMANDS, command ?? "") ? COMMANDS[command] : null;
     if (!spec) fail("usage", `unknown subcommand ${JSON.stringify(command ?? "")}; one of ${Object.keys(COMMANDS).join(", ")}`);
     if (parsed.problems.length > 0) fail("usage", parsed.problems.join("; "));
-    if (rest.length !== spec.args.length) fail("usage", `${command} takes ${spec.args.map((a) => `<${a}>`).join(" ")}`);
+    if (rest.length !== spec.args.length) fail("usage", `${command} takes ${spec.args.map((a) => `<${a}>`).join(" ") || "no arguments"}`);
+    const flagName = (k) => Object.entries({ ...VALUE_FLAGS, ...BOOL_FLAGS }).find(([, v]) => v === k)[0];
     const misplaced = Object.keys(parsed.options).filter((k) => k !== "project" && !spec.flags.includes(k));
-    if (misplaced.length > 0) fail("usage", `${command} does not take ${misplaced.map((k) => Object.entries({ ...VALUE_FLAGS, ...BOOL_FLAGS }).find(([, v]) => v === k)[0]).join(", ")}`);
+    if (misplaced.length > 0) fail("usage", `${command} does not take ${misplaced.map(flagName).join(", ")}`);
     const input = { ...parsed.options, env, ...Object.fromEntries(spec.args.map((a, i) => [a, rest[i]])) };
-    if (["stage", "record-draft", "promote", "compare"].includes(command)) input.root = await projectRootOf(parsed.options.project, env);
-    const handler = { resolve: cmdResolve, preview: cmdPreview, stage: cmdStage, "record-draft": cmdRecordDraft, promote: cmdPromote, compare: cmdCompare }[command];
-    const result = handler(input);
-    if (input.root) result.projectRoot = toPosix(input.root);
+    if (spec.project) input.root = resolve(await projectRootOf(parsed.options.project, env));
+    const result = spec.handler(input);
+    if (input.root && result.projectRoot === undefined) result.projectRoot = toPosix(input.root);
     return { result, exitCode: 0 };
   } catch (err) {
     if (err instanceof VendorError) {
