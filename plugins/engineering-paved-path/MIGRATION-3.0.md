@@ -4,6 +4,28 @@
 depends on `engineering-core` and the four convention packs, so updating it installs all five
 (SPEC-05 D-3). The skills you used are still there, under new ids.
 
+## How to update
+
+Update the marketplace, then **every plugin you have installed from it**. Claude Code updates one
+plugin per command, and each one brings the new dependencies it needs:
+
+```bash
+claude plugin marketplace update my-monkeys
+claude plugin update engineering-paved-path@my-monkeys   # installs engineering-core and the four packs
+claude plugin update sdd-engineering@my-monkeys          # if you have it
+claude plugin update architecture-review@my-monkeys      # if you have it
+```
+
+Restart Claude Code afterwards. The order does not matter, but stopping halfway does: until all of
+them are updated, `claude plugin list` shows the ones left behind as "failed to load", naming the
+missing or too-old dependency (for example `sdd-engineering` 2.x needs `architecture-review`
+`^2.0.0`). Run the remaining update and the error goes.
+
+When done, `claude plugin list` shows `engineering-paved-path` 3.0.x, `engineering-core`, the four
+packs, and, if you had them, `sdd-engineering` 2.x, `architecture-review` 2.x and `research-tools`,
+all enabled. (Checked on Claude Code 2.1.328, from `engineering-paved-path` 2.1.1 and
+`sdd-engineering` 1.4.1, in both update orders.)
+
 ## Old id → new id
 
 | 2.x skill id | 3.0 id |

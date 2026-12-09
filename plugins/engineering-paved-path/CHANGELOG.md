@@ -4,6 +4,11 @@ All notable changes to **engineering-paved-path** are documented here. The forma
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-09
+
+### Added
+- `MIGRATION-3.0.md` has a "How to update" section: the marketplace and per-plugin update commands, and what `claude plugin list` shows while only some plugins are updated. The steps were run from 2.1.1 in an isolated Claude Code config.
+
 ## [3.0.0] - 2026-12-07
 
 ### Removed (breaking)
