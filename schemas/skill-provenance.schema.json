@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/skill-provenance.schema.json",
+  "title": "Skill provenance record (provenance.json beside SKILL.md)",
+  "description": "The record engineering-core's scripts/vendor-skill.mjs writes beside the SKILL.md of an adopted or drafted project skill (SPEC-06 AC-25, AC-27, AC-28; PLAN-06 PD-4). It lives in .claude/engineering/staged-skills/<name>/ until a person approves the skill, then in .claude/skills/<name>/. The url / vendoredAt / sha256 field names mirror schemas/provenance.json.",
+  "type": "object",
+  "required": ["kind", "status"],
+  "oneOf": [
+    { "$ref": "#/definitions/adopted" },
+    { "$ref": "#/definitions/drafted" }
+  ],
+  "definitions": {
+    "adopted": {
+      "description": "A skill vendored from an upstream git repository at a pinned commit.",
+      "type": "object",
+      "required": ["kind", "status", "url", "ref", "subdir", "vendoredAt", "license", "targets", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "kind": { "const": "adopted" },
+        "status": {
+          "description": "pending-review while staged; approved once `vendor-skill.mjs promote` moved it to .claude/skills/.",
+          "enum": ["pending-review", "approved"]
+        },
+        "url": {
+          "description": "The upstream repository URL, as given (https://, ssh:// or user@host:path).",
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": { "$ref": "#/definitions/commitSha" },
+        "subdir": {
+          "description": "The directory inside the upstream tree the skill was copied from; \".\" for the repository root.",
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "(^|/)\\.\\.(/|$)" }
+        },
+        "vendoredAt": { "$ref": "#/definitions/timestamp" },
+        "license": {
+          "description": "SPDX id or expression detected in the upstream, or \"unknown\" (EC-5).",
+          "type": "string",
+          "minLength": 1
+        },
+        "targets": { "$ref": "#/definitions/targets" },
+        "files": {
+          "description": "Every vendored file as fetched from upstream (provenance.json itself excluded).",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/file" }
+        },
+        "localChanges": {
+          "description": "Staged files that differed from `files` when the skill was approved with --accept-local-changes (AC-28).",
+          "type": "array",
+          "items": { "$ref": "#/definitions/localChange" }
+        },
+        "approvedAt": { "$ref": "#/definitions/timestamp" }
+      },
+      "if": { "properties": { "status": { "const": "approved" } } },
+      "then": { "required": ["approvedAt"] }
+    },
+    "drafted": {
+      "description": "A skill drafted in the staging directory from cited sources (AC-27).",
+      "type": "object",
+      "required": ["kind", "status", "sources", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "$schema": { "type": "string" },
+        "kind": { "const": "drafted" },
+        "status": {
+          "description": "draft while staged; approved once promoted.",
+          "enum": ["draft", "approved"]
+        },
+        "sources": {
+          "description": "Every source URL the draft relies on.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^https?://\\S+$" }
+        },
+        "targets": { "$ref": "#/definitions/targets" },
+        "draftedAt": { "$ref": "#/definitions/timestamp" },
+        "files": {
+          "description": "The draft's files when it was recorded, and again when it was approved.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/file" }
+        },
+        "approvedAt": { "$ref": "#/definitions/timestamp" }
+      },
+      "if": { "properties": { "status": { "const": "approved" } } },
+      "then": { "required": ["approvedAt"] }
+    },
+    "commitSha": {
+      "description": "A full commit SHA (SHA-1 or SHA-256 object format).",
+      "type": "string",
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "timestamp": {
+      "description": "ISO 8601 UTC timestamp.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "relativePath": {
+      "description": "A path relative to the skill directory, '/'-separated, with no '.' or '..' segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))[^\\\\:]+$"
+    },
+    "file": {
+      "type": "object",
+      "required": ["path", "size", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/definitions/relativePath" },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/definitions/sha256" }
+      }
+    },
+    "localChange": {
+      "type": "object",
+      "required": ["path", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "$ref": "#/definitions/relativePath" },
+        "status": { "enum": ["modified", "added", "removed"] },
+        "sha256": { "$ref": "#/definitions/sha256" }
+      }
+    },
+    "targets": {
+      "description": "Dependency name to the major versions the skill was written for (SPEC-06 D-14, AC-37).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
