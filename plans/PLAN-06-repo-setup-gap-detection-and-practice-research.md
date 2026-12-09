@@ -1,14 +1,17 @@
 # PLAN-06 — Repo setup, gap detection, and practice research (`engineering-core:setup`)
 
-- **Plan ID:** PLAN-06   **Spec:** [`specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md`](../specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md) (`approved`, AC-1…AC-38; NC-1…NC-4 → D-6…D-9; revised twice 2026-12-03: staging, catalogue, pack `covers`/`targets`, accepted gaps, D-10…D-14)
+- **Plan ID:** PLAN-06   **Spec:** [`specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md`](../specs/engineering-core/SPEC-06-2026-12-03-repo-setup-gap-detection-and-practice-research.md) (`approved`; revisit gate run 2026-12-09, RQ-1…RQ-5 → D-15…D-19; AC-1…AC-38; NC-1…NC-4 → D-6…D-9; revised twice 2026-12-03: staging, catalogue, pack `covers`/`targets`, accepted gaps, D-10…D-14)
 - **Date:** 2026-12-03   **Module:** `engineering-core`   **Owner:** RostK
 - **Execution mode:** multi-agent, 8 task units in 3 waves, max concurrency 3
-- **Status:** awaiting plan approval. The spec is approved, and every NC took its recommended default,
-  so the ⚑ units stand as written (NC-1…NC-4 = SPEC-06 D-6…D-9).
-- **Precondition:** SPEC-04 and SPEC-05 are `implemented`: `.claude/engineering.json` and its reader
-  exist, `engineering-core` and the four packs exist with `conventions` blocks (PLAN-05 PD-1). The
-  revisit gate in SPEC-06's header has been run and its differences folded into the spec and this
-  plan.
+- **Status:** awaiting plan approval. The spec is approved. The revisit gate ran on 2026-12-09 (§2,
+  §2a); it raised five questions, which the maintainer resolved the same day with the recommended
+  answers (SPEC-06 D-15…D-19). The units are read with §2a applied. Every NC
+  took its recommended default, so the ⚑ units stand as written (NC-1…NC-4 = SPEC-06 D-6…D-9).
+- **Precondition:** SPEC-04 and SPEC-05 have shipped: `.claude/engineering.json` and its reader
+  exist, `engineering-core` and the four packs exist with registry files (PLAN-05 PD-1). **Met**
+  (pull requests 30, 34, 35; `main` at `9f31579`). The revisit gate in SPEC-06's header has been
+  run and its differences folded into the spec and this plan. **Done 2026-12-09**, A-1 included
+  (confirmed in a real session).
 
 ---
 
@@ -25,19 +28,58 @@ Single-agent is a reasonable fallback: about 20 files, and the skill text (T4) b
 
 ## 2. Verification of the spec against the tree
 
-| Claim | Checked |
-|---|---|
-| `tile.json:2` names `mcollina/fastify-best-practices`, no URL/ref/hash | yes |
-| `typescript-expert/SKILL.md:6` = `source: community` | yes |
-| `schemas/provenance.json` records `url`, `vendoredAt`, `sha256` | yes |
-| `researcher.md:9` tools include `WebSearch, WebFetch` | yes |
-| Root `package.json` has `gen:marketplace` / `check:marketplace` (pattern for known-packs) | yes (`:9-10`) |
-| `greeting-app` fixture has `package.json`, Fastify-shaped `apps/api`, no lockfile | yes |
-| SPEC-05 AC-3 (core has no dependencies), AC-8 (registry), AC-13 (pack not installed) | re-read |
+Re-checked on 2026-12-09 against `main` at `9f31579` (the first check was on 2026-12-03, before
+SPEC-04 and SPEC-05 were implemented).
 
-**Finding the spec does not record.** `greeting-app` has no lockfile and no git remote. For AC-10/AC-11
-the eval scaffold must create them (`git init` + `git remote add` with a fake GitHub URL; a stub
-lockfile). The scaffold already shells out (`fixtures/lib.sh`), so this is cheap.
+| Claim | Checked 2026-12-09 |
+|---|---|
+| `tile.json:2` names `mcollina/fastify-best-practices`, no URL/ref/hash | yes, now at `plugins/node-backend-pack/skills/fastify-best-practices/tile.json:2` |
+| `typescript-expert/SKILL.md:6` = `source: community` | yes, now at `plugins/typescript-pack/skills/typescript-expert/SKILL.md:6` |
+| `schemas/provenance.json` records `url`, `vendoredAt`, `sha256` | yes |
+| `plugins/research-tools/agents/researcher.md:9` tools include `WebSearch, WebFetch` | yes |
+| Root `package.json` has `gen:marketplace` / `check:marketplace` (pattern for known-packs) | yes (`:9-10`) |
+| `plugins/sdd-engineering/evals/fixtures/greeting-app` has `package.json`, Fastify-shaped `apps/api`, no lockfile | yes; its `package.json` also declares no dependencies |
+| SPEC-05 AC-3 (core has no dependencies), AC-8 (registry), AC-13 (pack not installed) | as landed: `engineering-core` declares none; the registry is the file `plugins/<pack>/skills/conventions/conventions.json`; the resolver reports `pack-not-installed` |
+| `pr-self-review` and its rubric are in core (SPEC-06 A-2) | yes: `plugins/engineering-core/skills/pr-self-review/{SKILL.md,references/severity-rubric.md}` |
+| Core's scripts are in `plugins/engineering-core/scripts/` | yes: `resolve-conventions.mjs`, `engineering-config.mjs` (a synced copy of `scripts/lib/engineering-config.mjs`), `conventions.test.mjs`. There is no `data/` directory and no `evals/` directory in core yet |
+| `engineering-paved-path` | 3.0.1, an empty deprecated bundle; nothing in this plan touches it |
+
+**Finding the spec did not record (now in SPEC-06 AC-33).** `greeting-app` has no lockfile, no git
+remote and no declared dependencies. For AC-10/AC-11/AC-18 the eval scaffold must create them
+(`git remote add` with a fake GitHub URL after `commit_all`'s `git init`; a stub lockfile; the
+dependency declarations). The scaffold already shells out (`fixtures/lib.sh`), so this is cheap.
+
+## 2a. Revisit, 2026-12-09: what differs from this plan as written
+
+Checked against `main` at `9f31579` (`engineering-core` 1.0.1, `typescript-pack` 1.0.0, `zod-pack` /
+`react-next-pack` / `node-backend-pack` 1.0.2, sdd-engineering 2.0.2). The decisions and units below
+were written on 2026-12-03; where a row here disagrees with one, the row wins. Rows marked **D-15**
+to **D-19** carry a decision the maintainer took on 2026-12-09 (SPEC-06 §7).
+
+| Where | What is true now |
+| --- | --- |
+| Throughout | "`conventions` block" means the registry **file**, `plugins/<pack>/skills/conventions/conventions.json`. The `conventions` skill beside it only states the path (`Registry file: …`). |
+| PD-1, T4 | The scripts are run as `node "${CLAUDE_PLUGIN_ROOT}/scripts/<name>.mjs"`, the form `engineering-core:roles` already uses. Each new script takes `--project <dir>` like the reader and the resolver, and finds the project root by SPEC-04 AC-36 (import it from the reader copy beside it; do not re-implement the walk). |
+| PD-3, T7 | **D-16.** A case cannot run with the network off: the runner starts `claude -p`. "Offline" is: no `WebSearch` / `WebFetch` in the case's `allowed_tools`, the fixture upstream read from disk, and a `tool_used` grader with `max: 0` for the web tools. The runner passes its own environment to the run and `case.yaml` has no per-case environment, so `ENGINEERING_SETUP_FIXTURES` is set once for the whole invocation and points at one directory. |
+| PD-3, AC-31 | The runner's graders read tool calls (name, input, result), the final reply, files in the workspace and `git log`. For the query check, the seam must make each query visible in one of those: have the skill fetch a recorded result through a script call whose argument is the query, so a `tool_used` grader with `input_match` on fixture identifiers and `max: 0` can see every query. |
+| PD-5 | `scripts/lint-skills.mjs` rule `ids` (SPEC-05 AC-30) reads **every** file under `plugins/engineering-core/` except `CHANGELOG.md`, and fails on any `<x>-pack:<name>` token. Cases under `plugins/engineering-core/evals/` therefore cannot name a pack skill id (`zod-pack:zod`, `react-next-pack:conventions`) in a prompt, a grader or a fixture; plain pack names are fine. The sdd-engineering cases that name pack ids live outside core for this reason. Either keep ids out of the new cases, or put the cases under `plugins/sdd-engineering/evals/` as `13-…` onward (13 is the next free number). The same rule covers `data/known-packs.json`: a pack description copied from `marketplace.json` must not contain a pack skill id. |
+| PD-5, `lib.sh` | `fixtures/lib.sh` sets `plugin_root` to sdd-engineering and `copy_app` copies `greeting-app`. A case's `plugins:` list is paths relative to the case directory; a plugin whose dependencies are not loaded is skipped without an error, so each case lists `engineering-core` and every pack it expects to be "installed". |
+| PD-7 | Which packs are active is the resolver's rule (listed in the project's `packs` and installed; or discovered, alphabetical, when `packs` is unset). `gap-report.mjs` takes the same `--pack <name>=<path>` arguments and must apply the same rule: import `mergeConventions` / `loadPack` from `resolve-conventions.mjs`, do not re-derive it. `parseRegistry` returns only `roles`, `routing` and `critical`, so the gap script reads `detect`, `covers` and `targets` from the file itself. **D-15:** it also returns, per evidence file, the resolver's `skillsForFile` result. **D-19:** it lists active packs with no `covers`; T2's tests cover both. |
+| T1 files | Fixtures follow the repository's convention: `scripts/fixtures/<name>/` at the root (as `scripts/fixtures/engineering-config/`), not `__fixtures__` inside the plugin, where they would ship to users. The test sits beside the script (`plugins/engineering-core/scripts/repo-facts.test.mjs`, as `conventions.test.mjs` does) and imports `ajv` from the root `node_modules`. Root vitest excludes `plugins/**`, so it is a `node --test` suite with its own `package.json` script. |
+| T1, T2, T3 CI | `.github/workflows/marketplace-validate.yml` runs each `node --test` suite as its own step. T2 already lists the workflow; T1 (`test:repo-facts`) and T3 (`test:vendor-skill`) need a step each too. The path filter already covers `plugins/**`, `schemas/**`, `scripts/fixtures/**`, `scripts/*.test.mjs` and `package.json`; add `scripts/gen-known-packs.mjs`. |
+| T2 schema | `schemas/engineering-conventions.schema.json` is `additionalProperties: false`: the three fields must be added there or `npm run test:conventions` fails on the first pack that declares one. The resolver needs no change (it ignores unknown top-level keys; checked by running it). `schemas/README.md` lists authored schemas: add `repo-facts`, `known-technologies` and `skill-provenance`. |
+| T2 test | "The PLAN-05 PD-1 conventions test" is `plugins/engineering-core/scripts/conventions.test.mjs` (`npm run test:conventions`). Its first test asserts the pack list is exactly the four. |
+| T3 | **D-17.** `preview` flags, and `stage` refuses, an upstream tree with any path segment named `.claude` (a nested `.claude/skills/` inside the staging directory would be loaded when the review reads it). One more test. |
+| T4 | `init` and `doctor` take "is there a config file" from the reader (`configFile: null`). `resolve` prints flat dotted keys under `values` with defaults filled in and paths made absolute, plus `source` per key: the proposed diff is against the file's content, and `source` says which keys a person set (AC-8). The default `review.gatedCommands` is `["git push", "gh pr create", "gh pr merge"]` and setting the key replaces the list, so the GitLab proposal writes the whole list. **D-18:** `doctor` relays every `error` / `warning` diagnostic of the reader and the resolver. The new `SKILL.md` needs the precedence line as its first line after the H1 (`lint:skills` rule `preamble`). |
+| T4, AC-28 | A skill moved into a `.claude/skills/` directory that did not exist when the session started was not picked up in the session that ran this gate. The skill text tells the user that an approved skill is listed from the next session (or after `/reload-skills`). |
+| T5 | `major` already exists: `pr-self-review/SKILL.md` and `references/severity-rubric.md` (`## major`) define it for gate-weakening config changes, in its own MAJOR section, never counted in the verdict. T5 adds candidate-rule matches as a second kind of `major` finding there. A candidate is written as a `review.critical` row (`{ id, rule, roles? }`, id `<owner>.<kebab-name>`, owner not `core`). |
+| T6 | `docs/PLUGIN-GUIDELINES.md` has a "Convention packs" section (from `:107`); `detect`, `covers` and `targets` go there. `docs/ENGINEERING-CONFIG.md` is in the CI path filter and its key table is compared with the schema by `npm run test:config`: add the new section outside the `keys:start` / `keys:end` markers. |
+| T7 | The runner sends one prompt and nobody answers during the run: each case states the user's answers in `prompt.md`. `04-research-adopt` checks three states (after staging, after approval, after attaching), and graders see only the end of a run, so it becomes three cases that stop at each point, as `07-config-*` and `09-review-waiver-*` are split. The "absent from the skill listing" check needs the session's skill list, which the graders do not read today (it is in the trace's `init` event): either a small grader addition to the runner, or the case asks the model to print its skill list and a `regex` grader reads the reply. |
+| T8 versions | `engineering-core` 1.0.1 → 1.1.0; `typescript-pack` 1.0.0 → 1.1.0; `zod-pack`, `react-next-pack`, `node-backend-pack` 1.0.2 → 1.1.0. Dependency ranges (`^1.0.0` everywhere) do not change. `tag-on-merge.yml` tags every `plugins/<name>/.claude-plugin/plugin.json` whose version changed, so five tags come from one merge. |
+| T8 site | New: SPEC-06 EC-11. The site bundles the new `SKILL.md` body and the README text, against a ceiling of 12,288 bytes gzipped over `site/dist-budget.json` (baseline 239,317). Measure in the release pull request; re-measure the baseline only if the growth is over the ceiling. |
+| §7 baseline | "The baseline PLAN-05 committed" is `BASELINE-2026-12-08-97c8f4b.json`: 37 cases (the 19 case directories `00`–`12` and 18 skill evals), 3 runs each, $30.49 at list price for one full run. Commands and the same-models rule: `plugins/sdd-engineering/evals/baselines/README.md`. T5 changes `pr-self-review`, so the regression run is needed. |
+| §4 M1 rehearsal | PLAN-04 and PLAN-05 replaced the manual rehearsal with a headless test in scratch repositories, plugins loaded from the branch with `--plugin-dir` (all of a plugin's dependencies included). The same form fits here. |
+| A-1 | Confirmed on 2026-12-09, by the documented skill locations and by one headless run on 2026-12-09 (Claude Code 2.1.328, a scratch repository holding one skill under `.claude/skills/` and one under `.claude/engineering/staged-skills/`): the session's `init` event lists the first under `skills` and `slash_commands` and does not list the second. T7's adopt case keeps the check as a regression guard. |
 
 ## 3. Decisions taken
 
@@ -285,5 +327,5 @@ wave C:  T7 ── then ── T8
 
 ## 9. Handoff
 
-SPEC-06 is approved. Once this plan is approved and SPEC-04 and SPEC-05 are `implemented`, run
-`sdd-engineering:run-plan` on this plan.
+SPEC-06 is approved (revisited 2026-12-09), and SPEC-04 and SPEC-05 have shipped. Once this plan is
+approved, run `sdd-engineering:run-plan` on this plan, reading §2a beside the units.
