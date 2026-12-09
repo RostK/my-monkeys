@@ -25,6 +25,11 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
 `configFile: null` → `init`; otherwise → `doctor`. `research` runs only when the user asks for it,
 for one gap or one technology they name.
 
+**Project root.** Every script takes the project root from the reader (`projectRoot`). With no
+`.claude/engineering.json` yet, that can be the session directory: run `setup` from the
+repository root, or pass `--project <root>` to each script. If `projectRoot` is not the directory
+that holds `.git`, say so and stop before writing anything.
+
 The provenance record of adopted and drafted skills, where they live and who sets their status:
 [references/provenance.md](references/provenance.md).
 
@@ -37,9 +42,9 @@ The provenance record of adopted and drafted skills, where they live and who set
    are `node "${CLAUDE_PLUGIN_ROOT}/scripts/<name>.mjs" …` and, in `research`, the searches of
    its reference file.
 3. **Never write outside the project root** (the reader's `projectRoot`). The files this skill
-   writes: `.claude/engineering.json`, `.claude/engineering/accepted-gaps.json`, and skill files
-   in the staging directory (through `vendor-skill.mjs`, or a draft). `.claude/skills/` is written
-   only by `vendor-skill.mjs promote`. Never CI, lint configs, source code or `.claude/rules/`.
+   writes: `.claude/engineering.json`, `.claude/engineering/accepted-gaps.json`, and a draft's
+   files in the staging directory that `vendor-skill.mjs list` prints. Everything else under
+   staging, and all of `.claude/skills/`, is written only by `vendor-skill.mjs`. Never CI, lint configs, source code or `.claude/rules/`.
 4. **Nothing is written without a confirmation for that one item**: a config section, an
    accepted gap (with the user's reason), a staged skill, an approval, an attachment. Confirming
    one item never confirms another.
