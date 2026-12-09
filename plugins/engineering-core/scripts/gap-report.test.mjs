@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -307,9 +307,54 @@ test("EC-2/EC-1: only declared dependencies count, over every manifest; an unpar
   assert.equal(noFiles.unclassifiedCount, 0);
 });
 
+test("PD-7: a pack name passed twice: the first registry is the active one, as in the resolver", () => {
+  const impostor = { ...fixturePack("legacy-conventions"), name: "zod-pack" }; // no covers, no targets
+  const out = report({ packs: [...frontendPacks(), impostor], facts: withDeps({ zod: "3.23.8" }) });
+  assert.ok(out.diagnostics.some((d) => d.code === "pack-duplicate" && d.from === "resolver"));
+  assert.deepEqual(out.covered.find((c) => c.id === "zod").by, [{ kind: "pack", name: "zod-pack" }]);
+  assert.deepEqual(out.packsWithoutCovers, []);
+  assert.deepEqual(out.targetMismatches.map((m) => m.owner.name), ["zod-pack"], "the first registry's targets");
+  assert.equal(out.recommendedPacks.filter((p) => p.name === "zod-pack").length, 1);
+});
+
+test("workspace-internal dependencies are not counted as unclassified; a local link of a catalogue package is still evidence", () => {
+  const facts = structuredClone(FACTS);
+  facts.manifests.push({ path: "apps/web/package.json", kind: "npm", parsed: true, dependencies: [
+    { name: "@acme/shared", range: "workspace:*", resolved: null, group: "dependencies" },
+    { name: "@acme/tokens", range: "link:../../packages/tokens", resolved: null, group: "dependencies" },
+    { name: "@acme/legacy", range: "file:../legacy", resolved: null, group: "dependencies" },
+    { name: "@acme/portal", range: "portal:../portal", resolved: null, group: "dependencies" },
+    { name: "clsx", range: "workspace:^", resolved: null, group: "dependencies" }, // also declared from the registry at the root
+    { name: "@tanstack/react-query", range: "link:../vendor/react-query", resolved: null, group: "dependencies" },
+  ] });
+  const out = report({ facts });
+  assert.equal(out.unclassifiedCount, 5, "the four internal packages are not counted; clsx still is");
+  assert.deepEqual(out.gaps.find((g) => g.id === "tanstack-query")?.evidence.dependencies, ["@tanstack/react-query"]);
+});
+
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
+
+test("CLI: a symlinked or junctioned .claude/skills/<name> with a provenance record is read", () => {
+  const root = mkdtempSync(join(tmpdir(), "gap-report-"));
+  const outside = mkdtempSync(join(tmpdir(), "gap-report-skill-"));
+  try {
+    mkdirSync(join(root, ".git"));
+    mkdirSync(join(root, ".claude", "skills"), { recursive: true });
+    writeFileSync(join(outside, "provenance.json"), JSON.stringify({ kind: "adopted", status: "approved", targets: { msw: [2] } }));
+    symlinkSync(outside, join(root, ".claude", "skills", "msw-handlers"), "junction");
+    writeFileSync(join(root, ".claude", "engineering.json"), JSON.stringify({ version: 1, review: { extraSkills: ["msw-handlers"] } }));
+    const args = [SCRIPT, "--project", root, "--facts", join(FIXTURES, "next-gitlab.facts.json")];
+    for (const pack of FRONTEND) args.push("--pack", `${pack}=${registryPath(pack)}`);
+    const out = JSON.parse(execFileSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: "" } }));
+    assert.deepEqual(out.routedWithoutProvenance, []);
+    assert.deepEqual(out.covered.find((c) => c.id === "msw")?.by, [{ kind: "skill", name: "msw-handlers" }]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
 
 test("CLI: --facts, --pack and the project's config, provenance and accepted gaps", () => {
   const root = mkdtempSync(join(tmpdir(), "gap-report-"));

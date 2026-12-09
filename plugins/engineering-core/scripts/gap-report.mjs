@@ -42,7 +42,8 @@
 //   accepted            [ { id, name, reason, acceptedAt } ]  detected, not covered, accepted.
 //   removableAccepted   [ { id, reason, acceptedAt, why: "not-detected"|"covered" } ]
 //   unclassifiedCount   number of distinct declared dependency names that match no catalogue
-//                       entry (inline entries included).
+//                       entry (inline entries included); names declared only with a
+//                       workspace:/link:/file:/portal: range (the project's own packages) are not counted.
 //   routedWithoutProvenance  [ skill names ] project skills (ids without "<plugin>:") named in
 //                       review.extraSkills or a review.routing row that have no provenance record.
 //   targetMismatches    [ { owner: { kind: "pack"|"skill", name }, dependency, targets: [majors],
@@ -122,6 +123,28 @@ function declaredDependencies(facts) {
   return out;
 }
 
+/** A range that points inside the repository (a workspace package or a local path), not at a registry. */
+const INTERNAL_RANGE = /^\s*(workspace|link|file|portal):/;
+
+/**
+ * Declared names whose every declaration is workspace-internal (`workspace:`, `link:`, `file:`,
+ * `portal:`). They are the project's own packages, so they are not counted as unclassified.
+ * They stay technology evidence: a catalogue dependency linked locally is still that technology.
+ */
+function internalDependencies(facts) {
+  const external = new Set();
+  const internal = new Set();
+  for (const manifest of Array.isArray(facts?.manifests) ? facts.manifests : []) {
+    if (!Array.isArray(manifest?.dependencies)) continue;
+    for (const dep of manifest.dependencies) {
+      if (!isText(dep?.name)) continue;
+      if (typeof dep.range === "string" && INTERNAL_RANGE.test(dep.range)) internal.add(dep.name);
+      else external.add(dep.name);
+    }
+  }
+  return new Set([...internal].filter((name) => !external.has(name)));
+}
+
 function matchSpec(spec, declared, configFiles) {
   const dependencies = textList(spec?.dependencies).filter((d) => declared.has(d)).sort();
   const files = unique(
@@ -194,7 +217,9 @@ export function buildGapReport({
     },
   });
   for (const d of merged.diagnostics) diagnostics.push({ ...d, from: "resolver" });
-  const packByName = new Map(packs.map((p) => [p.name, p]));
+  // First wins on a duplicated name, as in mergeConventions (which reports `pack-duplicate`).
+  const packByName = new Map();
+  for (const p of packs) if (!packByName.has(p.name)) packByName.set(p.name, p);
   const active = merged.packs.map((name) => packByName.get(name));
 
   // The catalogue for this run: core's entries plus active packs' inline `covers` entries.
@@ -265,7 +290,8 @@ export function buildGapReport({
   }
   detected.sort(byId);
   const classified = new Set([...technologies.values()].flatMap((t) => t.dependencies));
-  const unclassifiedCount = [...declared.keys()].filter((d) => !classified.has(d)).length;
+  const internal = internalDependencies(facts);
+  const unclassifiedCount = [...declared.keys()].filter((d) => !classified.has(d) && !internal.has(d)).length;
 
   // Project skills: review.extraSkills and review.routing rows.
   const extraSkills = textList(config["review.extraSkills"]);
@@ -364,7 +390,7 @@ export function buildGapReport({
     row.matched = matched;
     recommendedPacks.push(row);
   };
-  for (const pack of packs) {
+  for (const pack of packByName.values()) {
     if (!pack.missing && !pack.error) recommend(pack.name, true, pack.detect);
   }
   for (const known of Array.isArray(knownPacks?.packs) ? knownPacks.packs : []) {
@@ -413,7 +439,8 @@ function readProvenance(projectRoot, diag) {
     return out;
   }
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    // A symlinked or junctioned skill directory is not a Dirent directory; provenance.json decides.
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
     const file = join(dir, entry.name, "provenance.json");
     if (!existsSync(file)) continue;
     const record = readJson(file, diag, "provenance-unreadable", { optional: true });
