@@ -1,0 +1,7 @@
+{
+  "name": "shared-ui",
+  "private": true,
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}
