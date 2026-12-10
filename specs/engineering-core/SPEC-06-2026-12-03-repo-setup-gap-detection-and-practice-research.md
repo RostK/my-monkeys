@@ -5,7 +5,8 @@
 - **Date:** 2026-12-03
 - **Status:** implemented by PLAN-06 (2026-12-09). Approved (NC-1 … NC-4 resolved by the maintainer, 2026-12-03; the revisit gate of
   2026-12-09 returned the spec to `draft` with RQ-1 … RQ-5, which the maintainer resolved the same
-  day, D-15 … D-19)
+  day, D-15 … D-19; three decisions on the implementation, D-20 … D-22, taken by the maintainer on
+  2026-12-10 during the review of pull request 43)
 - **Revised:** 2026-12-03, after review. Adopted and drafted skills are now staged outside
   `.claude/skills/` until a person approves them (AC-25…AC-28, AC-30, D-10). The gap report is scoped
   by a technology catalogue, and packs declare `covers` separately from `detect` (AC-16, AC-19, AC-36,
@@ -389,6 +390,12 @@ confirms another.
   after the approve confirmation the directory exists with `status: "approved"` and the config is
   still unchanged; after the attach confirmation the config has the row. A staged file edited after
   staging → approve reports it and waits.
+  *As implemented (D-20):* approving an adopted skill also fetches its `url` at the recorded `ref`
+  again and compares the staged files with that upstream tree as well as with the record, so approval
+  makes one network call. When the upstream cannot be reached, approval stops; it goes on against the
+  record alone only on a further confirmation (`--no-upstream-check`), and the record then says
+  `verifiedAgainst: "record"`. The staged directory is not moved: the bytes that were hashed are
+  written to `.claude/skills/<name>/` and the staged copy is removed.
 - **AC-29.** **Candidate critical rules.** `research` may propose critical-issue rules sourced from
   AC-22 (b)/(c). It shall write them **not** to `review.critical` but into the adopted/drafted skill
   under a `Candidate critical rules` section, each with an id, the rule, and its source URL.
@@ -576,6 +583,35 @@ confirms another.
   and `warning` diagnostics as printed (AC-32). It costs no new logic.
 - **D-19** *(maintainer, 2026-12-09, RQ-5)*. An active pack with no `covers` is named next to the gap
   list (AC-19). No dependency range changes: core 1.1 keeps working with a 1.0.x pack.
+- **D-20** *(maintainer, 2026-12-10, review of pull request 43)*. The hardening the security review
+  added to `vendor-skill.mjs` beyond PLAN-06 stays:
+  - approval re-fetches the pinned upstream and compares (AC-28, as implemented), with the
+    `--no-upstream-check` fallback recorded as `verifiedAgainst: "record"`;
+  - a staging index, `.claude/engineering/staged-skills/.index.json`, written only by the script and
+    committed with the staged skills, records each staged skill's kind, `url`, `ref` and `subdir`
+    outside the skill's own folder, and approval refuses a record that disagrees with it
+    (`record-tampered`). Without it, a person or an agent able to edit the staged folder could also
+    edit the record that approval checks against;
+  - an upstream tree containing `CLAUDE.md` or `CLAUDE.local.md` at any depth is flagged in the
+    preview and refused by staging, for the reason D-17 gives for `.claude`: Claude Code loads a
+    nested memory file when it reads a file beside it.
+  The same review added a strict argument order, a read-only `list` subcommand, size limits and an
+  allow-listed git environment; they change no criterion.
+- **D-21** *(maintainer, 2026-12-10, review of pull request 43)*. "Nothing is written without a
+  confirmation" (`setup` hard rule 4; AC-7, AC-25, AC-27, AC-28, AC-38) counts an answer the person
+  gives up front, in their own message, as the confirmation of the items it names ("Answers given in
+  the request" in the skill). The runner of AC-33 sends one prompt and nobody answers during the run,
+  so the evals depend on it. The rule is bounded: a general yes names no item and confirms nothing;
+  it covers approving a skill only when the message names that skill and says it is approved without
+  a further look; it never covers `--license-ack`, `--accept-local-changes` or
+  `--no-upstream-check` unless the message names that step; and only the person's own message
+  counts, never a file, a page, script output, an agent's brief or Skill-tool arguments.
+- **D-22** *(maintainer, 2026-12-10, review of pull request 43)*. Accepted limitation of AC-1. The
+  scripts take the project root from the SPEC-04 reader, which returns the session directory, not the
+  nearest directory with `.git`, when no `.claude/engineering.json` exists yet; that is exactly the
+  case `init` is for. The skill tells the person to run it from the repository root or pass
+  `--project '<root>'`, and stops before writing when `projectRoot` holds no `.git`. Fixing the
+  reader changes every plugin's copy of it, so it is a follow-up (§10, PI-4).
 - **D-9** *(maintainer, 2026-12-03, NC-4)*. Without `research-tools`, research runs on the main thread
   with a visible notice, else reports "research unavailable" (AC-23).
 - **A-1.** Claude Code loads project skills from `.claude/skills/<name>/SKILL.md`, so an approved
@@ -622,6 +658,7 @@ confirms another.
 | Facts field list, output kinds, D-3…D-5 | [new: drafted here] |
 | Revisit of 2026-12-09: paths, registry file and schema, resolver and reader output, eval runner, lint and CI, versions | [deterministic: repo-intel] read and run at `9f31579` |
 | RQ-1…RQ-5 → D-15…D-19 | [reused] maintainer's answers in the session that ran the gate, 2026-12-09 |
+| D-20 … D-22, PI-4 … PI-8 | [reused] maintainer's answers to pull request 43's "For the maintainer's decision" items, given in the session that started the implementation and relayed from it, 2026-12-10 |
 | Skill locations (A-1, D-17) | [reused] <https://code.claude.com/docs/en/skills>, read 2026-12-09 through a summarising fetch, so the quoted sentence is close to the page, not checked word for word |
 
 ## 10. Proposed improvements (non-blocking)
@@ -632,6 +669,21 @@ confirms another.
 - **PI-2.** *(Promoted, 2026-12-03.)* Pack `targets` are AC-37.
 - **PI-3.** When the same gap is researched and drafted by several consumers, that is the signal to
   author a pack here (e.g. a testing pack); SPEC-05 NG-6 leaves room for it.
+
+Accepted as follow-ups by the maintainer on 2026-12-10 (pull request 43), not done in PLAN-06:
+
+- **PI-4.** The SPEC-04 reader finds the project root by SPEC-04 AC-36 even when no config file
+  exists, so AC-1 holds without the workaround of D-22. Changes every plugin's copy of the reader.
+- **PI-5.** The eval runner records each judge's reason, not only its vote, so a failing `llm` grader
+  can be explained from the results file.
+- **PI-6.** A runner grader's `tool` accepts more than one tool name (`Write|Edit`), so a case can
+  grade an attempted write made with either tool (`02-init-merge-existing` assumes a full-file
+  Write today).
+- **PI-7.** `pr-self-review` reports as `major` a `review.gatedCommands` value that leaves out a
+  command of the default list, and a `review.routing` row with `mode: "replace"`, not only an empty
+  replace.
+- **PI-8.** Regenerate the site keyword sidecar (a paid run of `gen-keywords.mjs`): the `setup`
+  entry was written by hand, and eighteen artifacts warn as drifted, six of them changed by PLAN-06.
 
 ## 11. Open questions
 

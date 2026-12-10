@@ -7,6 +7,9 @@
   §2a); it raised five questions, which the maintainer resolved the same day with the recommended
   answers (SPEC-06 D-15…D-19). The units are read with §2a applied. Every NC
   took its recommended default, so the ⚑ units stand as written (NC-1…NC-4 = SPEC-06 D-6…D-9).
+  The review of pull request 43 led to three more maintainer decisions on 2026-12-10 (SPEC-06
+  D-20…D-22) and five accepted follow-ups (SPEC-06 PI-4…PI-8); §2b records where they differ from
+  the units below.
 - **Precondition:** SPEC-04 and SPEC-05 have shipped: `.claude/engineering.json` and its reader
   exist, `engineering-core` and the four packs exist with registry files (PLAN-05 PD-1). **Met**
   (pull requests 30, 34, 35; `main` at `9f31579`). The revisit gate in SPEC-06's header has been
@@ -80,6 +83,22 @@ to **D-19** carry a decision the maintainer took on 2026-12-09 (SPEC-06 §7).
 | §7 baseline | "The baseline PLAN-05 committed" is `BASELINE-2026-12-08-97c8f4b.json`: 37 cases (the 19 case directories `00`–`12` and 18 skill evals), 3 runs each, $30.49 at list price for one full run. Commands and the same-models rule: `plugins/sdd-engineering/evals/baselines/README.md`. T5 changes `pr-self-review`, so the regression run is needed. |
 | §4 M1 rehearsal | PLAN-04 and PLAN-05 replaced the manual rehearsal with a headless test in scratch repositories, plugins loaded from the branch with `--plugin-dir` (all of a plugin's dependencies included). The same form fits here. |
 | A-1 | Confirmed on 2026-12-09, by the documented skill locations and by one headless run on 2026-12-09 (Claude Code 2.1.328, a scratch repository holding one skill under `.claude/skills/` and one under `.claude/engineering/staged-skills/`): the session's `init` event lists the first under `skills` and `slash_commands` and does not list the second. T7's adopt case keeps the check as a regression guard. |
+
+## 2b. As implemented, 2026-12-10: what differs from the units
+
+Recorded after the build and the review of pull request 43. Where a row disagrees with a unit or a
+decision below, the row wins. Rows marked **D-20** to **D-22** carry a decision the maintainer took
+on 2026-12-10 (SPEC-06 §7).
+
+| Where | What is true now |
+| --- | --- |
+| PD-2 | The fetch is `git init` + `git fetch --depth 1 <url> <sha>` into a temporary repository, as planned, but the tree is read from the object store (`ls-tree`, `cat-file`) instead of `git checkout FETCH_HEAD`: no checkout filters, line-ending conversion, hooks or symlinks, so the hashes are the upstream's bytes on every platform. git runs with an allow-listed environment, no credential helper and a timeout. |
+| PD-6, T3 `promote` | **D-20.** `promote` does not move the staged directory: it writes the bytes it hashed to `.claude/skills/<name>/` and removes the staged copy. For an adopted skill it first fetches `url` at `ref` again and compares the staged files with that tree as well as with the record (one network call at approval); when the upstream cannot be reached it stops (`upstream-unreachable`) and goes on against the record alone only with `--no-upstream-check`, recorded as `verifiedAgainst: "record"`. A staging index, `.claude/engineering/staged-skills/.index.json` (written only by the script, committed with the staged skills), holds each staged skill's kind, `url`, `ref` and `subdir`; `promote` refuses a record that disagrees with it (`record-tampered`). |
+| T3 `preview` / `stage` | **D-20.** A tree containing `CLAUDE.md` or `CLAUDE.local.md` at any depth is flagged and refused, as D-17 does for `.claude`. Also, beyond the unit: `list` and `record-draft` subcommands, a strict argument order, size limits, `.gitignore` / `.gitattributes` / `.gitmodules` never vendored. |
+| T4 | **D-21.** "Answers given in the request": an answer the person gives up front, in their own message, confirms the items it names; bounded as SPEC-06 D-21 says. |
+| T1, T4 (AC-1) | **D-22.** With no `.claude/engineering.json`, the reader's `projectRoot` is the session directory, not the nearest `.git` directory. The skill says to run from the repository root or pass `--project`, and stops before writing when `projectRoot` holds no `.git`. The reader fix is SPEC-06 PI-4. |
+| T7 | The runner's permission mode denies the Write and Edit tools on `.claude/` paths, so the cases grade the attempted write of `.claude/engineering.json`, `accepted-gaps.json` and the routing row (maintainer's choice, 2026-12-09). |
+| T8 site | The site needed a hand-written keyword entry for the new skill and new pinned catalog counts (38 artifacts); regenerating the sidecar is SPEC-06 PI-8. |
 
 ## 3. Decisions taken
 
