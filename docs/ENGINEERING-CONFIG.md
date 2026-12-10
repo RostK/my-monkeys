@@ -22,6 +22,10 @@ There is one file per repository, at the repository root:
 The directory the file is read from is the **project root**: every relative path in the file is
 resolved against it. With no file, the project root is the session directory.
 
+The reader also reports `repoRoot`: the directory of step 2 (or the session directory when there
+is no `.git` above it), which does not depend on whether the file exists. A tool that creates the
+file, such as `engineering-core:setup`, writes it there.
+
 A `.claude/engineering.json` inside a subpackage (a session started in `packages/web`) is **not**
 read. Hooks print one line on stderr naming it, skills report it, and the reader's CLI lists it under
 `ignoredFiles`. Per-package differences belong in `review.routing` and `review.waivers` rows (which
@@ -154,7 +158,8 @@ node <plugin root>/scripts/engineering-config.mjs resolve [--project <dir>]
 
 `<plugin root>` is the installed `sdd-engineering` or `engineering-core`
 plugin (`engineering-paved-path` 2.x also carried a copy; 3.0.0 ships none). The command
-prints every key's effective value, its source (`env`, `file` or `default`), the file it read, any
+prints every key's effective value, its source (`env`, `file` or `default`), the file it read, the
+`projectRoot` and the `repoRoot`, any
 file it ignored, the reader's `readerVersion`, and `diagnostics` (each with a `level` of `error`,
 `warning` or `info`). Its exit code is always 0. Skills run the same command through
 `${CLAUDE_PLUGIN_ROOT}` and pass the resolved absolute paths to their agents.

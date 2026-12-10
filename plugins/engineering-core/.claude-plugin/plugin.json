@@ -1,7 +1,7 @@
 {
   "name": "engineering-core",
   "displayName": "Engineering Core",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Stack-neutral engineering base: the pr-self-review push gate, the security review method, architecture principles, insights capture, and the roles contract that convention packs plug into.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
   "keywords": ["engineering", "review", "security", "architecture", "insights", "conventions"],

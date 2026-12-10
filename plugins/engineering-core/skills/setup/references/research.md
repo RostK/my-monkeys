@@ -16,7 +16,7 @@ all staged skills); a **skill's staging folder** is the `stagedDir` that `stage`
 ## Procedure
 
 ```
-- [ ] 1. node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve   (projectRoot, values)
+- [ ] 1. node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve   (repoRoot, values)
 - [ ] 2. node "${CLAUDE_PLUGIN_ROOT}/scripts/research-source.mjs" status       (once: is the seam on?)
 - [ ] 3. The technology and its version (below).
 - [ ] 4. An existing record for it? Show it first.
@@ -147,7 +147,7 @@ flag to show, never something to do. The skill stays in staging until approved.
 ## Draft
 
 Only when the user asks for one after seeing (a)–(d), under a `<name>` that passes hard rule 8.
-Write it into `<staging root>/<name>/` under `projectRoot`, with the staging root exactly as
+Write it into `<staging root>/<name>/` under `repoRoot`, with the staging root exactly as
 `list` prints it: `SKILL.md` with frontmatter `name` and `description`, a line naming the
 technology and the majors it targets, the guidance, and a `Sources` list of every URL it relies
 on. Every normative statement cites one of those sources (`[1]`); write nothing you cannot cite.

@@ -612,6 +612,11 @@ confirms another.
   case `init` is for. The skill tells the person to run it from the repository root or pass
   `--project '<root>'`, and stops before writing when `projectRoot` holds no `.git`. Fixing the
   reader changes every plugin's copy of it, so it is a follow-up (§10, PI-4).
+  *Resolved 2026-12-10 (engineering-core 1.1.2):* the reader now also reports `repoRoot`, the
+  nearest directory with `.git` whether or not the file exists, and the three scripts and the skill
+  use it. `projectRoot` keeps its SPEC-04 AC-36 meaning (the session directory when there is no
+  file, G3), so no other plugin's behaviour changes. The skill still stops when there is no
+  repository above the session directory.
 - **D-9** *(maintainer, 2026-12-03, NC-4)*. Without `research-tools`, research runs on the main thread
   with a visible notice, else reports "research unavailable" (AC-23).
 - **A-1.** Claude Code loads project skills from `.claude/skills/<name>/SKILL.md`, so an approved
@@ -672,7 +677,7 @@ confirms another.
 
 Accepted as follow-ups by the maintainer on 2026-12-10 (pull request 43), not done in PLAN-06:
 
-- **PI-4.** The SPEC-04 reader finds the project root by SPEC-04 AC-36 even when no config file
+- **PI-4.** *(Done 2026-12-10, as `repoRoot`; see D-22.)* The SPEC-04 reader finds the project root by SPEC-04 AC-36 even when no config file
   exists, so AC-1 holds without the workaround of D-22. Changes every plugin's copy of the reader.
 - **PI-5.** The eval runner records each judge's reason, not only its vote, so a failing `llm` grader
   can be explained from the results file.

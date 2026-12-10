@@ -984,6 +984,18 @@ test("#19: the schema and the hand-written check reject the same bad records", (
   assert.ok(validate({ ...good, seam: true, verifiedAgainst: "upstream", status: "approved", approvedAt: "2026-12-09T11:00:00Z" }));
 });
 
+test("D-22: with no config file yet, --project in a subdirectory resolves to the repository root", () => {
+  const project = newProject();
+  mkdirSync(join(project, ".git"));
+  mkdirSync(join(project, "apps", "web"), { recursive: true });
+  const fromRoot = cli(["list"], { project });
+  const fromSub = cli(["list"], { project: join(project, "apps", "web") });
+  assert.equal(fromRoot.code, 0);
+  assert.equal(typeof fromRoot.json.projectRoot, "string");
+  assert.equal(fromSub.json.projectRoot, fromRoot.json.projectRoot);
+  assert.equal(existsSync(join(project, "apps", "web", ".claude")), false, "nothing is created under the subdirectory");
+});
+
 test("list: staged, approved, foreign and problems, read-only", () => {
   const project = newProject();
   stageDemo(project, "demo");

@@ -476,7 +476,8 @@ async function run(argv) {
   for (const d of config.diagnostics || []) {
     if (d.level !== "info") diagnostics.push({ level: d.level, code: "config", message: d.message, from: "config" });
   }
-  const projectRoot = config.projectRoot || resolve(args.project || process.cwd());
+  // repoRoot: where the config file is read from, also before it exists (SPEC-06 D-22).
+  const projectRoot = config.repoRoot || config.projectRoot || resolve(args.project || process.cwd());
 
   const here = (p) => fileURLToPath(new URL(p, import.meta.url));
   const catalogue = readJson(here("../data/known-technologies.json"), diag, "catalogue-unreadable") || { technologies: [] };

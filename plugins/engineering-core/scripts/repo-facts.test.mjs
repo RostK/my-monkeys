@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -335,6 +335,16 @@ test("AC-1: the project root is the SPEC-04 reader's; --project, then CLAUDE_PRO
   assert.ok(fromSub.manifests.some((m) => m.path === "apps/web/package.json"));
   const fromEnv = runCli([], { cwd: tmpdir(), env: { CLAUDE_PROJECT_DIR: root } }).facts;
   assert.deepEqual(fromEnv, fromSub);
+});
+
+test("D-22: with no config file yet, a subdirectory still resolves to the repository root", () => {
+  const root = repoFrom(join(FIXTURES, "js-pnpm-gitlab"));
+  assert.equal(existsSync(join(root, ".claude", "engineering.json")), false);
+  const fromRoot = runCli(["--project", root]).facts;
+  const fromSub = runCli(["--project", join(root, "apps", "web")]).facts;
+  assert.ok(fromSub.manifests.some((m) => m.path === "package.json"), "the root manifest is seen from a subdirectory");
+  assert.ok(fromSub.manifests.some((m) => m.path === "apps/web/package.json"));
+  assert.deepEqual(fromSub, fromRoot);
 });
 
 test("greeting-app (the sdd-engineering eval fixture) validates", () => {

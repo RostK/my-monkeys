@@ -902,7 +902,9 @@ export function collectSkill(upstream, subdir) {
 
 async function projectRootOf(project, env) {
   const reader = await import(new URL("./engineering-config.mjs", import.meta.url).href);
-  return reader.resolveConfig({ projectDir: project, env }).projectRoot;
+  // repoRoot: where the config file is read from, also before it exists (SPEC-06 D-22).
+  const config = reader.resolveConfig({ projectDir: project, env });
+  return config.repoRoot ?? config.projectRoot;
 }
 
 const stagedRootOf = (root) => join(root, ...STAGED_SKILLS_DIR.split("/"));

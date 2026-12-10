@@ -820,11 +820,15 @@ export function parseArgs(argv) {
   return out;
 }
 
-/** SPEC-04 AC-36 project root, from the reader copy beside this script. */
+/**
+ * The repository root as the reader copy beside this script finds it (SPEC-04 AC-36): where the
+ * config file is read from, also when it does not exist yet (`repoRoot`, SPEC-06 D-22).
+ */
 async function projectRootOf(projectDir) {
   try {
     const reader = await import(new URL("./engineering-config.mjs", import.meta.url).href);
-    return reader.resolveConfig({ projectDir }).projectRoot;
+    const config = reader.resolveConfig({ projectDir });
+    return config.repoRoot ?? config.projectRoot;
   } catch (err) {
     process.stderr.write(`repo-facts: the project config reader failed (${err.message}); using the session directory\n`);
     return resolve(projectDir || process.env.CLAUDE_PROJECT_DIR || process.cwd());
