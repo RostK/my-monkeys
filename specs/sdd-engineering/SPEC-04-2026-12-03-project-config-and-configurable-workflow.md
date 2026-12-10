@@ -3,7 +3,7 @@
 - **Spec ID:** SPEC-04
 - **Module:** `sdd-engineering` (cross-cutting: `engineering-paved-path` hooks + skills, `schemas/`, `docs/`)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1 … NC-5 resolved by the maintainer, 2026-12-03)
+- **Status:** implemented by PLAN-04 (pull request 30, 2026-12-06). Approved (NC-1 … NC-5 resolved by the maintainer, 2026-12-03)
 - **Revised:** 2026-12-03, after review. Added AC-36 (config lookup walks up to the repository
   root), AC-37 (`sdd.retroDir`), AC-38 (sequential-mode checkpoints), AC-39 (v1 key stability and
   `readerVersion`), and eval case 09 (AC-33). `review.baseBranch` now defaults to SPEC-03 AC-35's

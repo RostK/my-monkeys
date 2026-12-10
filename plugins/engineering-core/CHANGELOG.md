@@ -4,6 +4,11 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-10
+
+### Fixed
+- `pr-self-review` reports two more gate-weakening changes to `.claude/engineering.json` as `major` (SPEC-06 follow-up). Setting `review.gatedCommands` for the first time to a list without one of the defaults (`git push`, `gh pr create`, `gh pr merge`) ungates that command although the diff removes no line. A `review.routing` row with `mode: "replace"` and skills takes the pack rows' skills off its files; before, only a `replace` row with an empty skill list was reported.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

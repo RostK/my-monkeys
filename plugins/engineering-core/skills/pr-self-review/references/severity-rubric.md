@@ -87,6 +87,8 @@ A change to `.claude/engineering.json` that weakens the review gate:
 |---|---|
 | lowers `review.gate` (`enforce` → `ask` or `off`, `ask` → `off`) | fewer commands are stopped |
 | removes an entry from `review.gatedCommands` (or sets it to `[]`) | that command is no longer gated |
+| sets `review.gatedCommands` where it was unset, to a list without one of the defaults (`git push`, `gh pr create`, `gh pr merge`) | setting the key replaces the default list, so the missing command is no longer gated although the diff removes no line |
+| adds a `review.routing` row with `mode: "replace"` and skills, or changes a row's mode to `replace` | the pack rows' skills no longer review the files it matches; name the skills that drop out |
 | adds a `review.routing` row with `mode: "replace"` and `skills: []` | its files are no longer reviewed |
 | adds a `review.waivers` entry | a critical rule no longer counts for its files |
 | adds a `review.critical` row with `disable` | that pack rule no longer counts anywhere in the project |

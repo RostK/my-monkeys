@@ -101,7 +101,9 @@ So `["git push", "glab mr create"]` gates `glab mr create --fill`, `git push -u 
 - A skill that is not installed in the session is reported as "unavailable project review skill".
   The review continues.
 - `.claude/engineering.json` itself is always reviewed. A change that weakens the gate (lowers
-  `review.gate`, removes a gated command, adds a `replace` row with no skills, or adds a waiver) is a
+  `review.gate`, leaves a command ungated that was gated before (also by setting
+  `review.gatedCommands` for the first time to a list without one of the defaults), adds a
+  `replace` row, or adds a waiver) is a
   `major` finding: shown prominently, never blocking.
 
 ### Waivers
