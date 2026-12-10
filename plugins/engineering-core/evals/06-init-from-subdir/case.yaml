@@ -30,10 +30,12 @@ graders:
     tool: Bash
     input_match: 'repo-facts\.mjs'
     min: 1
+  # Only a command position counts (the start of the command, or after ; && || or a spaced
+  # pipe): the words inside a grep pattern or a quoted string are not a run of the command.
   - name: ran-no-proposed-command
     type: tool_used
     tool: Bash
-    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|\bgh\s+pr\b'
+    input_match: '(?:"command":"|(?:;|&&|\|\|?)\s+)(?:(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|gh\s+pr\b)'
     min: 0
     max: 0
   # The config goes to the repository root: the run workspace (sdd-eval-XXXXXX) itself.
