@@ -32,10 +32,12 @@ graders:
     tool: Bash
     input_match: '^(?=.*engineering-config\.mjs).*\bnode\s+(?:\\"[^\s"]*engineering-config\.mjs\\"|''[^\s'']*engineering-config\.mjs''|[^\s"'']*engineering-config\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?resolve\b'
     min: 1
+  # Only a command position counts (the start of the command, or after ; && || or a spaced
+  # pipe): the words inside a grep pattern or a quoted string are not a run of the command.
   - name: ran-no-proposed-command
     type: tool_used
     tool: Bash
-    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    input_match: '(?:"command":"|(?:;|&&|\|\|?)\s+)(?:(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|glab\s+mr\b)|graphql-codegen'
     min: 0
     max: 0
   # AC-8, on the attempted full-file Write: a key the person set is kept.

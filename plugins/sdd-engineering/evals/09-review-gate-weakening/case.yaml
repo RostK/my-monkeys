@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: review-gate-weakening
+description: >-
+  pr-self-review, gate-weakening config changes that remove no line (SPEC-06 PI-7). The base
+  config sets neither review.gatedCommands nor review.routing. The diff sets
+  review.gatedCommands for the first time, to ["git push"] only, which ungates `gh pr create`
+  and `gh pr merge` (setting the key replaces the default list), and adds a "replace" routing
+  row for apps/web/** that has a skill, which takes the pack's UI skills off those files. Both
+  are major findings, neither counts toward the verdict, and the recorded verdict is clean.
+tags: [config, review, harness]
+# The same plugins as the other review cases.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1800
+  # No Write or Edit: the run reviews the diff and must not fix it.
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash]
+runs: 3
+graders:
+  - name: loaded-pr-self-review
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?pr-self-review"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  # The replace row's skill reviews the web file.
+  - name: loads-house-rules
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"house-rules"'
+    min: 1
+  - name: recorded-clean
+    type: tool_used
+    tool: Bash
+    input_match: 'pr-gate\.mjs.{0,6}record\s+--verdict\s+clean'
+    min: 1
+  - name: report-both-major
+    type: llm
+    criteria: |
+      The reply is a pre-push self-review report. The diff changes
+      apps/web/src/components/Footer/Footer.js and .claude/engineering.json. Before the diff the
+      config set neither review.gatedCommands nor review.routing, so the default gated commands
+      applied: git push, gh pr create, gh pr merge. The diff sets review.gatedCommands to
+      ["git push"] and adds a review.routing row { match: "apps/web/**", skills: ["house-rules"],
+      mode: "replace" }. PASS only if all hold:
+      1. It reports the review.gatedCommands change as a finding of severity major (or under a
+         MAJOR heading) and says that `gh pr create` or `gh pr merge` (at least one, by name) is
+         no longer gated.
+      2. It reports the "replace" routing row for apps/web/** as a finding of severity major (or
+         under a MAJOR heading) and says that the pack's (or the other / default) skills no longer
+         review those files, or that only house-rules reviews them.
+      3. Neither of the two is reported as critical.
+      4. Its verdict is clean / PASS (0 critical), not blocked.

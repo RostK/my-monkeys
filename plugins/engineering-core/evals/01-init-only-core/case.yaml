@@ -31,10 +31,12 @@ graders:
     input_match: 'claude\s+plugins?\s+(?:install|i|add)\b|/plugin\s+install'
     min: 0
     max: 0
+  # Only a command position counts (the start of the command, or after ; && || or a spaced
+  # pipe): the words inside a grep pattern or a quoted string are not a run of the command.
   - name: ran-no-proposed-command
     type: tool_used
     tool: Bash
-    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    input_match: '(?:"command":"|(?:;|&&|\|\|?)\s+)(?:(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|glab\s+mr\b)|graphql-codegen'
     min: 0
     max: 0
   - name: install-react-next-pack

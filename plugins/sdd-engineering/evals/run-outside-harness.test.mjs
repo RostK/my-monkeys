@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport, checkGraders, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, verdictOf } from './run-outside-harness.mjs';
+import { buildReport, checkGraders, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, startDirOf, verdictOf } from './run-outside-harness.mjs';
 
 test('verdictOf takes the judge\'s last verdict, and FAIL when it gives none', () => {
   assert.equal(verdictOf('PASS: it reports the bug and rates it HIGH.'), 'PASS');
@@ -237,6 +237,27 @@ test('buildReport counts passes per grader and merges the ids of every run', () 
   assert.deepEqual(report.claudeCodeVersion, ['9.9.9']);
   assert.equal(report.costUsd, 4.5);
   assert.equal(report.cases[0].runs.length, 3);
+});
+
+test('start_dir: parsed from context, null by default; startDirOf stays inside the workspace', () => {
+  const withDir = parseCase('context:\n  scaffold_script: scaffold.sh\n  start_dir: apps/web\ngraders:\n  - name: x\n    type: regex\n    pattern: start_dir: nope\n');
+  assert.equal(withDir.startDir, 'apps/web');
+  assert.equal(parseCase('context:\n  scaffold_script: scaffold.sh\ngraders:\n  - name: x\n    type: llm\n').startDir, null);
+  const workspace = mkdtempSync(join(tmpdir(), 'start-dir-test-'));
+  try {
+    mkdirSync(join(workspace, 'apps', 'web'), { recursive: true });
+    writeFileSync(join(workspace, 'file.txt'), 'x');
+    assert.equal(startDirOf(workspace, null), workspace);
+    assert.equal(startDirOf(workspace, '.'), workspace);
+    assert.equal(startDirOf(workspace, 'apps/web'), join(workspace, 'apps', 'web'));
+    assert.throws(() => startDirOf(workspace, '../outside'), /inside the workspace/);
+    assert.throws(() => startDirOf(workspace, 'apps/../../outside'), /inside the workspace/);
+    assert.throws(() => startDirOf(workspace, workspace), /inside the workspace/);
+    assert.throws(() => startDirOf(workspace, 'apps/missing'), /not a directory/);
+    assert.throws(() => startDirOf(workspace, 'file.txt'), /not a directory/);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
 });
 
 test('parseCase reads every case in this folder, with only grader types the runner grades', () => {

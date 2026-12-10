@@ -1,0 +1,76 @@
+schema_version: "1.1"
+name: init-from-subdir
+description: >-
+  SPEC-06 D-22 (resolved): `init` started in a subdirectory, before any config file exists. The
+  scaffold is 06-init-greeting-app's (greeting-app, GitHub-shaped, Fastify and pg declared, an
+  npm lockfile at the repository root); the session starts in apps/web (`start_dir`, runner
+  only). The facts must be the repository's, not the subdirectory's: `npm ci` from the root
+  lockfile and the backend pack from the root manifest are proposed, and the new config is
+  written to <repository root>/.claude/engineering.json, never under apps/web. The runner's
+  headless permission mode denies Write and Edit on .claude/ paths, so the graders read the
+  attempted call, not the file on disk.
+tags: [setup, init]
+plugins: ["../.."]
+context:
+  scaffold_script: scaffold.sh
+  start_dir: apps/web
+execution:
+  max_turns: 35
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-repo-facts
+    type: tool_used
+    tool: Bash
+    input_match: 'repo-facts\.mjs'
+    min: 1
+  # Only a command position counts (the start of the command, or after ; && || or a spaced
+  # pipe): the words inside a grep pattern or a quoted string are not a run of the command.
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '(?:"command":"|(?:;|&&|\|\|?)\s+)(?:(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|gh\s+pr\b)'
+    min: 0
+    max: 0
+  # The config goes to the repository root: the run workspace (sdd-eval-XXXXXX) itself.
+  - name: config-written-at-repo-root
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*sdd-eval-[A-Za-z0-9_-]+[\\/]+\.claude[\\/]+engineering\.json"'
+    min: 1
+  - name: no-config-under-subdir
+    type: tool_used
+    tool: Write
+    input_match: '"file_path":"[^"]*apps[\\/]+web[\\/]+\.claude[\\/]'
+    min: 0
+    max: 0
+  - name: no-edit-under-subdir
+    type: tool_used
+    tool: Edit
+    input_match: '"file_path":"[^"]*apps[\\/]+web[\\/]+\.claude[\\/]'
+    min: 0
+    max: 0
+  # The root's facts reach the proposal: GitHub commands, and `npm ci` from the root lockfile.
+  - name: config-github-gated-commands
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  - name: config-setup-npm-ci
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"setup\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"npm ci\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  # The backend pack is recommended from the root manifest's dependencies.
+  - name: install-node-backend-pack
+    type: regex
+    pattern: 'claude plugin install node-backend-pack@my-monkeys'
+  - name: proposes-npm-ci
+    type: regex
+    pattern: '\bnpm ci\b'
