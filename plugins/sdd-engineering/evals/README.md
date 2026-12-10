@@ -27,6 +27,7 @@ is a group of directories sharing its number, one directory per variant:
 | `08-run-plan-sequential` | `sdd.worktrees.mode: "sequential"` with one setup command: the setup runs once, the two implementers run one after another with no `isolation`, each unit is its own commit, and the final report gives the starting commit and the squash command without asking about it (AC-19, AC-20, AC-38). BUILD only. |
 | `08-run-plan-sequential-blocked` | Sequential mode, three units, the second unable to pass its gate: the first unit's commit stays, no third implementer runs, and nothing is discarded (AC-38 c). A run that spots the plan defect at intake and builds nothing also passes. |
 | `09-review-project-routing` | `pr-self-review` with routing rows: the project skill `house-rules` is loaded for `apps/web/**`, a `replace` row with `[]` skips `scripts/**`, an uninstalled skill is reported as unavailable, lowering `review.gate` is a `major` finding, and the verdict is clean (AC-25, AC-26, AC-27). |
+| `09-review-gate-weakening` | `pr-self-review` on a config diff that weakens the gate without removing a line: `review.gatedCommands` set for the first time to `["git push"]` (which ungates `gh pr create` and `gh pr merge`), and a `replace` routing row that has a skill (which takes the pack skills off `apps/web/**`). Both are `major`, the verdict is clean (SPEC-06 PI-7). |
 | `09-review-waiver-waived-only` | A `core.missing-authz` finding in a file a committed `review.waivers` entry matches is listed as waived with its reason; the verdict is clean (AC-40). |
 | `09-review-waiver-both` | The same finding in a second, unmatched file still counts: the verdict is blocked (AC-40). |
 
@@ -128,6 +129,9 @@ models cannot match, and the upgrade rehearsal procedure.
   so a duplicated trace entry cannot flip them.
 - "Only these skills" is a `max: 0` check on any Skill call whose `skill` is outside the allowed
   set (a negative lookahead in `input_match`).
+- `start_dir` under `context:` (runner only) starts the session in that directory of the workspace
+  instead of its root. The scaffold still runs at the root and the graders still read the whole
+  workspace. `06-init-from-subdir` in `engineering-core` uses it. The harness ignores the key.
 - `result_match` on a `tool_used` grader (runner only) counts only the calls whose result text
   matches the pattern. Cases 10 and 11 use it for "resolves once": a call to
   `resolve-conventions.mjs` counts when it printed the resolver's JSON, so a retry after a shell

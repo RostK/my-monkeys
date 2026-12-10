@@ -27,9 +27,9 @@
 // CLAUDE_BIN names the claude executable when it is not on PATH.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // What the `sonnet` / `opus` / `haiku` aliases in agent frontmatter resolve to is pinned
@@ -75,7 +75,27 @@ export function parseCase(raw) {
     } else if (field && graders.length > 0) graders.at(-1)[field[1]] = scalar(field[2]);
   }
   const maxTurns = Number(text.match(/^\s*max_turns:\s*(\d+)/m)?.[1] ?? 10);
-  return { plugins: flowList('plugins'), tools: flowList('allowed_tools'), maxTurns, graders };
+  // `start_dir` (runner only, under `context:`): the directory inside the workspace the session
+  // starts in, for cases about a session opened in a subdirectory. The scaffold still runs at
+  // the workspace root, and the graders still read the workspace.
+  const startDirRaw = text.slice(0, text.search(/^graders:/m)).match(/^\s+start_dir:\s*(.+)$/m)?.[1];
+  const startDir = startDirRaw === undefined ? null : String(scalar(startDirRaw));
+  return { plugins: flowList('plugins'), tools: flowList('allowed_tools'), maxTurns, startDir, graders };
+}
+
+// The directory a run starts in: the workspace, or the case's `start_dir` inside it. Throws when
+// `start_dir` is absolute, leaves the workspace, or is not a directory the scaffold made.
+export function startDirOf(workspace, startDir) {
+  if (startDir === null || startDir === undefined || startDir === '' || startDir === '.') return workspace;
+  const parts = String(startDir).split(/[\\/]+/).filter(Boolean);
+  if (isAbsolute(startDir) || /^[A-Za-z]:/.test(startDir) || parts.includes('..')) {
+    throw new Error(`start_dir ${JSON.stringify(startDir)} must be a relative path inside the workspace`);
+  }
+  const dir = join(workspace, ...parts);
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    throw new Error(`start_dir ${JSON.stringify(startDir)} is not a directory in the workspace after the scaffold ran`);
+  }
+  return dir;
 }
 
 // The paths under `cwd` (files and directories, `/`-separated, sorted, `.git` left out) that
@@ -385,7 +405,7 @@ function main() {
         // Your own user settings (and the plugins they enable) stay out; the case names its plugins.
         '--setting-sources', 'project,local', '--strict-mcp-config',
         ...spec.plugins.flatMap((p) => ['--plugin-dir', p])];
-      const child = spawnSync(claudeBin, claudeArgs, { cwd: workspace, input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+      const child = spawnSync(claudeBin, claudeArgs, { cwd: startDirOf(workspace, spec.startDir), input: prompt, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
       const { calls, answer, cost, overage, models, claudeCodeVersion } = readTrace(child.stdout);
       console.log(`\n== ${label} run ${run}/${runs}  cost(list price) $${cost?.toFixed(2) ?? '?'}  using overage: ${overage}`);
       let passed = 0;
