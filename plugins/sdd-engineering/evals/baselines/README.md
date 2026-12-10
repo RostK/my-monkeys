@@ -14,6 +14,7 @@ Three runs each of:
 |---|---|
 | Cases `00`–`12` | `run-outside-harness.mjs` |
 | The skill evals of `frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security` (since SPEC-05 R2: `plugins/react-next-pack/…`, `plugins/node-backend-pack/…`, `plugins/engineering-core/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>`, plus each eval's own named graders |
+| The `engineering-core` cases `01`–`07` (since SPEC-06: `plugins/engineering-core/evals/`), recorded as `engineering-core/<case>` | `run-outside-harness.mjs`, with `ENGINEERING_SETUP_FIXTURES` set as `plugins/engineering-core/evals/README.md` says |
 
 **The whole set goes through one runner.** Baselines are recorded on the maintainer's Windows
 machine, where `claude plugin eval` refuses any case that grants Bash: it needs an OS sandbox, and
@@ -107,6 +108,9 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget
   plugins/engineering-core/skills/pr-self-review/evals/evals.json \
   plugins/engineering-core/skills/security/evals/evals.json
 ```
+
+The `engineering-core` cases have their own command, in `plugins/engineering-core/evals/README.md`: they
+need a prepared copy of the fixture seam.
 
 The golden case must produce a full matrix (a result for every grader) in 3 of 3 runs. If a run
 ends without a report, fix the run, not the baseline.

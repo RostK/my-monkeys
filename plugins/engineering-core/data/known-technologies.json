@@ -1,0 +1,152 @@
+{
+  "$comment": "Technology catalogue of engineering-core. Hand-maintained; schema: schemas/known-technologies.schema.json in the marketplace repository. `dependencies` are package names as declared in a manifest; `files` are globs or directory names (ending in /) relative to a manifest directory or the project root. Adding an entry is a core release.",
+  "technologies": [
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "dependencies": ["typescript"],
+      "files": ["tsconfig*.json"]
+    },
+    {
+      "id": "zod",
+      "name": "Zod",
+      "category": "validation",
+      "dependencies": ["zod"],
+      "files": []
+    },
+    {
+      "id": "react",
+      "name": "React",
+      "category": "frontend-framework",
+      "dependencies": ["react", "react-dom"],
+      "files": []
+    },
+    {
+      "id": "next",
+      "name": "Next.js",
+      "category": "frontend-framework",
+      "dependencies": ["next"],
+      "files": ["next.config.*"]
+    },
+    {
+      "id": "react-testing-library",
+      "name": "React Testing Library",
+      "category": "testing",
+      "dependencies": ["@testing-library/react"],
+      "files": []
+    },
+    {
+      "id": "fastify",
+      "name": "Fastify",
+      "category": "backend-framework",
+      "dependencies": ["fastify"],
+      "files": []
+    },
+    {
+      "id": "drizzle",
+      "name": "Drizzle ORM",
+      "category": "data-access",
+      "dependencies": ["drizzle-orm", "drizzle-kit"],
+      "files": ["drizzle.config.*"]
+    },
+    {
+      "id": "postgres",
+      "name": "PostgreSQL",
+      "category": "database",
+      "dependencies": ["pg", "postgres"],
+      "files": []
+    },
+    {
+      "id": "express",
+      "name": "Express",
+      "category": "backend-framework",
+      "dependencies": ["express"],
+      "files": []
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "database",
+      "dependencies": ["mongodb", "mongoose"],
+      "files": []
+    },
+    {
+      "id": "storybook",
+      "name": "Storybook",
+      "category": "ui-tooling",
+      "dependencies": ["storybook", "@storybook/react", "@storybook/nextjs", "@storybook/react-vite"],
+      "files": [".storybook/"]
+    },
+    {
+      "id": "msw",
+      "name": "Mock Service Worker",
+      "category": "testing",
+      "dependencies": ["msw"],
+      "files": []
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "category": "testing",
+      "dependencies": ["@playwright/test", "playwright"],
+      "files": ["playwright.config.*"]
+    },
+    {
+      "id": "cypress",
+      "name": "Cypress",
+      "category": "testing",
+      "dependencies": ["cypress"],
+      "files": ["cypress.config.*"]
+    },
+    {
+      "id": "vitest",
+      "name": "Vitest",
+      "category": "testing",
+      "dependencies": ["vitest"],
+      "files": ["vitest.config.*", "vitest.workspace.*"]
+    },
+    {
+      "id": "jest",
+      "name": "Jest",
+      "category": "testing",
+      "dependencies": ["jest"],
+      "files": ["jest.config.*"]
+    },
+    {
+      "id": "graphql-codegen",
+      "name": "GraphQL Code Generator",
+      "category": "codegen",
+      "dependencies": ["@graphql-codegen/cli"],
+      "files": ["codegen.{ts,yml,yaml}"]
+    },
+    {
+      "id": "react-hook-form",
+      "name": "React Hook Form",
+      "category": "forms",
+      "dependencies": ["react-hook-form"],
+      "files": []
+    },
+    {
+      "id": "prisma",
+      "name": "Prisma",
+      "category": "data-access",
+      "dependencies": ["prisma", "@prisma/client"],
+      "files": ["schema.prisma", "prisma/schema.prisma"]
+    },
+    {
+      "id": "tanstack-query",
+      "name": "TanStack Query",
+      "category": "data-fetching",
+      "dependencies": ["@tanstack/react-query", "@tanstack/query-core"],
+      "files": []
+    },
+    {
+      "id": "tailwindcss",
+      "name": "Tailwind CSS",
+      "category": "styling",
+      "dependencies": ["tailwindcss"],
+      "files": ["tailwind.config.*"]
+    }
+  ]
+}

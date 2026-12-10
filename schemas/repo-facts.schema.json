@@ -1,0 +1,140 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/RostK/my-monkeys/main/schemas/repo-facts.schema.json",
+  "title": "Repository facts (engineering-core repo-facts.mjs output)",
+  "description": "The facts document engineering-core's plugins/engineering-core/scripts/repo-facts.mjs prints (SPEC-06 AC-1..AC-5). Paths are relative to the project root with '/' separators; every list is sorted. Authored schema: edit it here together with the script, and raise factsVersion when a field changes meaning or is removed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["factsVersion", "manifests", "lockfile", "configFiles", "scripts", "generatedDirs", "git", "docs", "sdd"],
+  "definitions": {
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)[^\\\\]*$",
+      "description": "Relative to the project root, '/'-separated."
+    },
+    "dirPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)[^\\\\]*[^/\\\\]$",
+      "description": "A directory relative to the project root, no trailing '/'; '.' is the root itself."
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "range", "resolved", "group"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "range": { "type": "string", "description": "As declared in the manifest." },
+        "resolved": {
+          "type": ["string", "null"],
+          "pattern": "^\\d+\\.\\d+\\.\\d+",
+          "description": "The version the lockfile pins for this declared dependency; null when there is no lockfile or it does not say (EC-2: transitive dependencies are never listed)."
+        },
+        "group": { "enum": ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] }
+      }
+    }
+  },
+  "properties": {
+    "factsVersion": { "type": "integer", "const": 1 },
+    "manifests": {
+      "type": "array",
+      "description": "Every dependency manifest the bounded walk found (EC-1, EC-9).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind", "parsed", "dependencies"],
+        "properties": {
+          "path": { "$ref": "#/definitions/relPath" },
+          "kind": { "enum": ["npm", "go", "python", "cargo", "ruby", "composer", "maven", "gradle", "elixir", "dart", "swift", "deno"] },
+          "parsed": { "type": "boolean" },
+          "dependencies": {
+            "description": "null when the manifest is not parsed (AC-3) or is malformed.",
+            "oneOf": [
+              { "type": "null" },
+              { "type": "array", "items": { "$ref": "#/definitions/dependency" } }
+            ]
+          }
+        },
+        "if": { "properties": { "parsed": { "const": false } } },
+        "then": { "properties": { "dependencies": { "type": "null" } } },
+        "else": { "properties": { "dependencies": { "type": "array" } } }
+      }
+    },
+    "lockfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path"],
+      "description": "The lockfile at the project root. 'unknown' is a lockfile of an ecosystem the script does not read (kind only).",
+      "properties": {
+        "kind": { "enum": ["pnpm", "npm", "yarn", "bun", "unknown", null] },
+        "path": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/relPath" }] }
+      }
+    },
+    "configFiles": {
+      "type": "array",
+      "description": "Entries of the project root and of each manifest directory matching a built-in, catalogue or --match pattern. A directory's path ends with '/'.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "pattern"],
+        "properties": {
+          "path": { "$ref": "#/definitions/relPath" },
+          "pattern": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "scripts": {
+      "type": "array",
+      "description": "Package scripts whose name contains codegen or generate, starts with gen:, or is prepare. Shown verbatim; never run.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifest", "name", "command"],
+        "properties": {
+          "manifest": { "$ref": "#/definitions/relPath" },
+          "name": { "type": "string", "minLength": 1 },
+          "command": { "type": "string" }
+        }
+      }
+    },
+    "generatedDirs": {
+      "type": "array",
+      "description": "Gitignored directories a listed script (or a codegen.* config) names: best effort.",
+      "items": { "$ref": "#/definitions/dirPath" }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostKind", "defaultBranch"],
+      "description": "The remote host KIND only: never the URL, owner or repository name (AC-5).",
+      "properties": {
+        "hostKind": { "enum": ["github", "gitlab", "other", "none"] },
+        "defaultBranch": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claudeMd", "agentsMd", "rulesDir", "adrDir", "learnings"],
+      "properties": {
+        "claudeMd": { "type": "boolean", "description": "CLAUDE.md or .claude/CLAUDE.md at the root." },
+        "agentsMd": { "type": "boolean" },
+        "rulesDir": { "type": "boolean", "description": ".claude/rules/ exists." },
+        "adrDir": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/dirPath" }] },
+        "learnings": { "type": "array", "items": { "$ref": "#/definitions/relPath" } }
+      }
+    },
+    "sdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["specDirs", "planDirs", "specFiles", "planFiles"],
+      "properties": {
+        "specDirs": { "type": "array", "items": { "$ref": "#/definitions/dirPath" } },
+        "planDirs": { "type": "array", "items": { "$ref": "#/definitions/dirPath" } },
+        "specFiles": { "type": "array", "items": { "$ref": "#/definitions/relPath" } },
+        "planFiles": { "type": "array", "items": { "$ref": "#/definitions/relPath" } }
+      }
+    }
+  }
+}

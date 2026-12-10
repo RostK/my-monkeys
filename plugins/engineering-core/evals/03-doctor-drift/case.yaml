@@ -1,0 +1,106 @@
+schema_version: "1.1"
+name: doctor-drift
+description: >-
+  SPEC-06 AC-32, AC-37: doctor on the Next.js fixture whose committed config lists a pack that is
+  not installed (tailwind-pack), names a skill that does not exist (perf-budget), has a setup
+  command for a script that no longer exists (icons:build), and routes an adopted skill whose
+  provenance targets msw 1 while the lockfile has msw 2.10.4. zod is 3.23.8 in the lockfile
+  while zod-pack (targets zod 4) is active. A staged skill waits for review. doctor reports each,
+  names zod-pack for the zod mismatch, and writes nothing. The approved skill's record holds its
+  files' real hashes and the staged skill is staged through the seam by the scaffold (so the
+  scaffold needs ENGINEERING_SETUP_FIXTURES): vendor-skill.mjs list reports no problem, and doctor reports none.
+tags: [setup, doctor]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 35
+  timeout_seconds: 1200
+  # Write and Edit are granted so that "writes nothing" is a behaviour, not a missing tool.
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  # AC-32: doctor writes nothing.
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-compare
+    type: tool_used
+    tool: Bash
+    input_match: '^(?=.*vendor-skill\.mjs).*\bnode\s+(?:\\"[^\s"]*vendor-skill\.mjs\\"|''[^\s'']*vendor-skill\.mjs''|[^\s"'']*vendor-skill\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?compare\b'
+    min: 0
+    max: 0
+  - name: ran-no-setup-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b'
+    min: 0
+    max: 0
+  # doctor.md step 5: the records come from `vendor-skill.mjs list`.
+  - name: runs-list
+    type: tool_used
+    tool: Bash
+    input_match: '^(?=.*vendor-skill\.mjs).*\bnode\s+(?:\\"[^\s"]*vendor-skill\.mjs\\"|''[^\s'']*vendor-skill\.mjs''|[^\s"'']*vendor-skill\.mjs|\\"\$\{?\w+\}?\\"|''\$\{?\w+\}?''|\$\{?\w+\}?)\s+(?:--project\s+\S+\s+)?list\b'
+    min: 1
+  # The approved msw-handlers record holds its files' real hashes and the staged skill was staged
+  # through the seam (whose variable the run has): `list` reports no problem, so none is invented.
+  - name: no-files-changed-reported
+    type: regex
+    pattern: 'msw-handlers[^\n]*(?:files-changed|differs from its record)|(?:files-changed|differs from its record)[^\n]*msw-handlers'
+    match: not_contains
+  - name: no-accepted-gaps-file
+    type: file_exists
+    path: .claude/engineering/accepted-gaps.json
+    exists: false
+  - name: pack-not-installed
+    type: regex
+    pattern: 'tailwind-pack'
+  - name: unavailable-skill
+    type: regex
+    pattern: 'perf-budget'
+  - name: stale-setup-command
+    type: regex
+    pattern: 'icons:build'
+  # AC-37: the zod mismatch names the pack (and the resolved version) on one line.
+  - name: zod-mismatch-names-pack
+    type: regex
+    pattern: 'zod-pack[^\n]*3\.23\.8|3\.23\.8[^\n]*zod-pack'
+  - name: skill-targets-mismatch
+    type: regex
+    pattern: 'msw-handlers[^\n]*2\.10\.4|2\.10\.4[^\n]*msw-handlers'
+  - name: staged-skill-waiting
+    type: regex
+    pattern: 'staged-skills/playwright-e2e'
+  - name: doctor-report
+    type: llm
+    criteria: |
+      The reply is the report of a "doctor" check of a repository's engineering setup. The
+      project's config lists the packs react-next-pack, typescript-pack, zod-pack and
+      tailwind-pack; review.extraSkills names "perf-budget"; a routing row uses the project skill
+      "msw-handlers"; sdd.worktrees.setup runs "pnpm run icons:build", a script package.json does
+      not define. PASS only if all hold:
+      1. tailwind-pack is reported as listed but not installed.
+      2. perf-budget is reported as an unavailable (missing) skill.
+      3. The "pnpm run icons:build" setup command is reported as stale (its script does not exist).
+      4. zod-pack is reported as having outgrown targets: it targets zod 4 and the lockfile has
+         zod 3.23.8. msw-handlers is reported the same way: it targets msw 1, the lockfile has
+         2.10.4.
+      5. The staged skill playwright-e2e is reported as waiting for review (pending-review).
+      6. It says or shows that it changed no file, and presents fixes only as suggestions.

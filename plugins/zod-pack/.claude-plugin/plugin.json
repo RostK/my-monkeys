@@ -1,7 +1,7 @@
 {
   "name": "zod-pack",
   "displayName": "Zod Pack",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Convention pack for Zod 4: schema design, parsing at boundaries, composition and error handling. Fills the validation role of engineering-core.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
   "keywords": ["zod", "validation", "schemas", "contracts", "conventions"],

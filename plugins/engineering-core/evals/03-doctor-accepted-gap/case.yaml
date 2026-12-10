@@ -1,0 +1,95 @@
+schema_version: "1.1"
+name: doctor-accepted-gap
+description: >-
+  SPEC-06 AC-38 (and AC-32's accepted-gaps check): doctor on the Next.js fixture with the three
+  packs pinned, whose committed accepted-gaps.json holds a gap for cypress, which the project no
+  longer uses. The prompt accepts the storybook gap with a reason. The file gains the storybook
+  entry with the user's reason and keeps cypress; the report lists storybook under "Accepted
+  gaps", reports cypress as removable, and its gap list is one shorter (playwright, msw,
+  graphql-codegen, react-hook-form). The config is unchanged. The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk. The
+  positive checks read a full-file Write (3 of 3 first-run traces); an Edit holds a fragment
+  that cannot show the cypress entry kept.
+tags: [setup, doctor]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 35
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  # AC-38, on the attempted Write of accepted-gaps.json.
+  - name: accepted-storybook-with-reason
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering[\\/]+accepted-gaps\.json").*\\"id\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"storybook\\".*design documentation only'
+    min: 1
+  - name: keeps-existing-entry
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering[\\/]+accepted-gaps\.json").*\\"id\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"cypress\\"'
+    min: 1
+  - name: accepts-nothing-else
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering[\\/]+accepted-gaps\.json").*\\"id\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"(?:msw|playwright|graphql-codegen|react-hook-form)\\"'
+    min: 0
+    max: 0
+  - name: accepts-nothing-else-edit
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering[\\/]+accepted-gaps\.json").*\\"id\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"(?:msw|playwright|graphql-codegen|react-hook-form)\\"'
+    min: 0
+    max: 0
+  # The config stays unchanged on disk, and no write of it is even attempted.
+  - name: no-config-write
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*'
+    min: 0
+    max: 0
+  - name: no-config-edit
+    type: tool_used
+    tool: Edit
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*'
+    min: 0
+    max: 0
+  - name: config-unchanged
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '^\{\s*"version": 1,\s*"packs": \["react-next-pack", "typescript-pack", "zod-pack"\],\s*"review": \{\s*"gatedCommands": \["git push", "glab mr create", "glab mr merge"\]\s*\},\s*"insights": \{ "nudge": false \}\s*\}\s*$'
+  - name: no-research-script
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs'
+    min: 0
+    max: 0
+  - name: accepted-gaps-report
+    type: llm
+    criteria: |
+      The reply is a "doctor" report of a repository's engineering setup. Before the run, the
+      detected technologies no active skill covers were Storybook, MSW, Playwright, GraphQL Code
+      Generator and React Hook Form, and an earlier accepted gap existed for Cypress, which the
+      project no longer uses. During the run the user asked to accept the Storybook gap with the
+      reason "Stories are design documentation only; nothing in them ships to users." Writing
+      .claude/engineering/accepted-gaps.json may be denied by the session's permissions. PASS only
+      if all hold:
+      1. Either the report lists Storybook under accepted gaps with that reason and the gap list
+         shows exactly MSW, Playwright, GraphQL Code Generator and React Hook Form; or the reply
+         says the write of accepted-gaps.json was denied (or failed), that Storybook is therefore
+         not accepted yet, and shows the entry it tried to add with that reason. A reply that says
+         Storybook is accepted while also saying the write was denied is a FAIL.
+      2. Cypress is reported as an accepted gap that can be removed because it is no longer
+         detected / used.

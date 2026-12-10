@@ -1,0 +1,4 @@
+node_modules/
+.next/
+/apps/web/src/gql/
+generated/

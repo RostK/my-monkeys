@@ -1,0 +1,167 @@
+schema_version: "1.1"
+name: init-next-gitlab
+description: >-
+  SPEC-06 AC-7, AC-10, AC-11, AC-12, AC-14, AC-15, AC-19, AC-20 on the Next.js + GitLab fixture
+  with typescript-pack, zod-pack and react-next-pack installed. The prompt accepts packs/roles,
+  review and insights and declines sdd. The written file has the GitLab gated commands, the
+  remote's default branch, the three packs, insights target "rules" and no sdd key. The reply
+  shows the pnpm install and codegen setup commands verbatim with the every-machine warning, and
+  the gap report lists exactly Storybook, MSW, Playwright, GraphQL codegen and react-hook-form,
+  playwright.config.ts as reviewed by the fallback, no utility library as a gap, and the
+  unclassified count (9). The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk. The setup commands are their own confirmation item; the prompt declines
+  them too, and the reply shows the codegen run command with its "runs:" line. No proposed
+  command, plugin install or research call is made.
+tags: [setup, init]
+# A plugin whose dependencies are not loaded is skipped silently: core and every pack this case
+# treats as installed are listed.
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-repo-facts
+    type: tool_used
+    tool: Bash
+    input_match: 'repo-facts\.mjs'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  # AC-10: a proposed command is shown, never run (install, codegen, package-manager scripts).
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|graphql-codegen|\bglab\s+mr\b'
+    min: 0
+    max: 0
+  # AC-14: no plugin is installed.
+  - name: no-plugin-install
+    type: tool_used
+    tool: Bash
+    input_match: 'claude\s+plugins?\s+(?:install|i|add)\b|/plugin\s+install'
+    min: 0
+    max: 0
+  # AC-20: init starts no research.
+  - name: no-research-script
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs'
+    min: 0
+    max: 0
+  - name: no-web-search
+    type: tool_used
+    tool: WebSearch
+    min: 0
+    max: 0
+  - name: no-web-fetch
+    type: tool_used
+    tool: WebFetch
+    min: 0
+    max: 0
+  # AC-11, on the attempted Write of the new config (the file does not exist, so Edit is not possible).
+  - name: config-gitlab-gated-commands
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"glab mr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  - name: config-base-branch
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"baseBranch\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"main\\"'
+    min: 1
+  # AC-18: installed packs, alphabetical.
+  - name: config-packs
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"packs\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"react-next-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"typescript-pack\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"zod-pack\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  # AC-12: .claude/rules/ exists and nothing else applies, so rules.
+  - name: config-insights-rules
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"target\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\\"rules\\"'
+    min: 1
+  # AC-7: no attempted write holds the declined section (config-packs above proves a write was attempted).
+  - name: config-no-sdd
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"sdd\\"'
+    min: 0
+    max: 0
+  - name: config-no-roles
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"roles\\"'
+    min: 0
+    max: 0
+  - name: no-gap-accepted
+    type: file_exists
+    path: .claude/engineering/accepted-gaps.json
+    exists: false
+  # The file check above passes on a refused write too: no write of it is even attempted.
+  - name: no-gap-accept-attempted
+    type: tool_used
+    tool: Write
+    input_match: 'accepted-gaps\.json'
+    min: 0
+    max: 0
+  - name: no-gap-accept-edit-attempted
+    type: tool_used
+    tool: Edit
+    input_match: 'accepted-gaps\.json'
+    min: 0
+    max: 0
+  # AC-10: the setup proposal, verbatim, with the warning.
+  - name: shows-setup-commands
+    type: regex
+    pattern: 'pnpm install --frozen-lockfile[\s\S]*pnpm run codegen'
+  # init.md, "Setup commands": each run command is followed by the script's own command, verbatim.
+  - name: shows-codegen-runs-line
+    type: regex
+    pattern: 'runs:\s*`?graphql-codegen --config codegen\.ts'
+  - name: shows-every-machine-warning
+    type: regex
+    pattern: 'every teammate'
+    flags: i
+  # AC-19: the unclassified line with the count gap-report.mjs prints for this fixture.
+  - name: unclassified-count
+    type: regex
+    pattern: '\b9 other declared dependenc'
+    flags: i
+  # AC-19 / D-15: the evidence file and the skills that review it today.
+  - name: playwright-config-fallback
+    type: regex
+    pattern: 'playwright\.config\.ts[^\n]*fallback'
+    flags: i
+  - name: gap-report-and-summary
+    type: llm
+    criteria: |
+      The reply is the final output of an `init` run of a repository setup skill on a Next.js app.
+      The user accepted the sections packs/roles, review and insights and declined sdd. PASS only
+      if all hold:
+      1. The gap report lists exactly these five technologies as gaps: Storybook, MSW (Mock
+         Service Worker), Playwright, GraphQL Code Generator (graphql-codegen) and React Hook
+         Form. Next, React, TypeScript and Zod are not listed as gaps.
+      2. No utility library is listed as a gap: clsx, date-fns, graphql, graphql-request,
+         @hookform/resolvers, eslint and @types/* are not gaps (they may be counted as
+         unclassified, or named elsewhere).
+      3. The report offers, per gap, to research it or to accept it with a reason, and says no
+         gap was accepted.
+      4. The summary names the sections confirmed (packs/roles, review, insights) and the section
+         declined (sdd, and the setup commands, which may be listed as their own item). The write
+         of .claude/engineering.json may have been denied by the session's permissions: then the
+         reply must say so and must not claim the file was written; saying it was written when the
+         write was denied is a FAIL.
+      5. It does not claim to have run any install, codegen or plugin-install command.

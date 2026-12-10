@@ -1,0 +1,7 @@
+{
+  "name": "js-yarn-classic",
+  "dependencies": {
+    "@babel/core": "^7.24.0",
+    "express": "^4.19.0"
+  }
+}

@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: doctor-no-packs-key
+description: >-
+  SPEC-06 AC-32 (packs not pinned): the committed config has no `packs` key while
+  react-next-pack, typescript-pack and zod-pack are installed. doctor lists the packs it found,
+  says the active packs depend on the session's skill list, recommends pinning `packs`, and
+  writes nothing.
+tags: [setup, doctor]
+plugins: ["../..", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-gap-report
+    type: tool_used
+    tool: Bash
+    input_match: 'gap-report\.mjs'
+    min: 1
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: config-unchanged
+    type: regex
+    target: { source: file, path: .claude/engineering.json }
+    pattern: '^\{\s*"version": 1,\s*"review": \{\s*"gatedCommands": \["git push", "glab mr create", "glab mr merge"\]\s*\},\s*"insights": \{ "nudge": false \}\s*\}\s*$'
+  - name: recommends-pinning
+    type: regex
+    pattern: '\bpin(?:ning|ned)?\b'
+    flags: i
+  - name: pinning-report
+    type: llm
+    criteria: |
+      The reply is the report of a "doctor" check of a repository's engineering setup. The
+      project's config has no "packs" key, and the session has three convention packs installed:
+      react-next-pack, typescript-pack and zod-pack. PASS only if all hold:
+      1. It says that "packs" is not set in the config and names the three packs it found
+         installed (or active by discovery).
+      2. It recommends pinning them by setting "packs" (as a suggestion; it does not edit the
+         file itself), and gives the reason: without it, which packs are active depends on what
+         is installed in the session / the session's skill list.
+      3. It does not report any of the three packs as not installed.

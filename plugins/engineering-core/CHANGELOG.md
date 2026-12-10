@@ -4,6 +4,19 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+- `setup` skill (SPEC-06) with three modes. `init` reads the repository and proposes `.claude/engineering.json` one section at a time, as a diff you confirm, recommends convention packs and prints their install commands. `doctor` checks the config against the repository without changing it (missing packs or skills, setup commands that no longer fit, `targets` the lockfile has outgrown, unapproved skills, accepted gaps). `research <technology>` finds vendor skills, official guidance and lint rules for one gap and, on your confirmation, stages, approves and attaches a pinned copy. It never installs anything and never runs a command it proposes.
+- Scripts: `repo-facts.mjs` (repository facts, with a schema), `gap-report.mjs` (the technologies no installed skill covers), `vendor-skill.mjs` (pinned, hash-checked skill vendoring: stage, approve, list, compare) and `research-source.mjs` (an eval-only seam that replays recorded research results offline).
+- Data: `data/known-technologies.json` (the technology catalogue the gap report is scoped by) and the generated `data/known-packs.json` (what each published pack covers; `npm run gen:known-packs`, checked by `npm run check:known-packs`).
+- `roles` documents the registry keys `detect`, `covers` and `targets`.
+- An eval suite under `evals/` for `setup`, run offline against recorded fixtures.
+
+### Changed
+- `pr-self-review` reports a candidate critical rule (one a research run proposed and nobody has approved) as `major`, so it is never silently dropped; a candidate cannot reuse a reserved rule id, or suppress a finding, and each candidate id takes one `major` line.
+- README: "Generate the config with `engineering-core:setup`".
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed

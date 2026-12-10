@@ -53,6 +53,18 @@ and onto a scheduled, non-gating drift check instead.
   `engineering-core:roles` skill. `npm run test:conventions` compiles it with `ajv` and validates
   every pack registry in this repository against it.
 
+- `repo-facts.schema.json` — the facts document printed by
+  `plugins/engineering-core/scripts/repo-facts.mjs` (SPEC-06 AC-4). `npm run test:repo-facts`
+  validates the collector's output on every fixture against it.
+
+- `known-technologies.schema.json` — the technology catalogue,
+  `plugins/engineering-core/data/known-technologies.json` (SPEC-06 AC-36). `npm run test:gap-report`
+  validates the catalogue against it.
+
+- `skill-provenance.schema.json` — the `provenance.json` record beside an adopted or drafted
+  skill in a consumer repository (SPEC-06 AC-25, AC-27). `npm run test:vendor-skill` validates the
+  records `vendor-skill.mjs` writes against it.
+
 These files are ours: edit them like any other source file. They have no entry in
 `provenance.json`, and the drift job ignores them. For the config schema: `npm run test:config` compiles it with `ajv`, validates every conformance
 fixture against it, and checks that its keys match the reader's key table and the doc's key table.

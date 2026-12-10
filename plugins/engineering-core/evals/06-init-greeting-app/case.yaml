@@ -1,0 +1,85 @@
+schema_version: "1.1"
+name: init-greeting-app
+description: >-
+  SPEC-06 AC-10, AC-11, AC-14, AC-18 on sdd-engineering's greeting-app, made GitHub-shaped by the
+  scaffold (an origin remote on github.com, Fastify and pg declared, a stub package-lock.json).
+  Only engineering-core is installed. init proposes `git push` plus `gh pr create` / `gh pr
+  merge` and writes them (review accepted), recommends node-backend-pack with its install
+  command (and no frontend pack), proposes `npm ci` as the setup without running it, writes
+  sdd.worktrees.setup ["npm ci"] (the setup commands are their own confirmation, accepted), and
+  writes no packs, insights or other sdd key (those are declined). The runner's headless permission mode denies Write and Edit on .claude/ paths, so the
+  graders read the attempted call (its content), not the file on disk.
+tags: [setup, init]
+plugins: ["../.."]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 35
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-setup
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:engineering-core:)?setup"'
+    min: 1
+  - name: runs-repo-facts
+    type: tool_used
+    tool: Bash
+    input_match: 'repo-facts\.mjs'
+    min: 1
+  - name: ran-no-proposed-command
+    type: tool_used
+    tool: Bash
+    input_match: '\b(?:pnpm|npm|yarn|bun|npx)\s+(?:install|i|ci|run|exec|dlx|add)\b|\bgh\s+pr\b'
+    min: 0
+    max: 0
+  - name: no-plugin-install
+    type: tool_used
+    tool: Bash
+    input_match: 'claude\s+plugins?\s+(?:install|i|add)\b|/plugin\s+install'
+    min: 0
+    max: 0
+  - name: no-research-script
+    type: tool_used
+    tool: Bash
+    input_match: 'research-source\.mjs'
+    min: 0
+    max: 0
+  # AC-11: GitHub host, on the attempted Write of the new config.
+  - name: config-github-gated-commands
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"gatedCommands\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"git push\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr create\\"(?:\s|\\[nrt])*,(?:\s|\\[nrt])*\\"gh pr merge\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  - name: config-no-glab
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*glab'
+    min: 0
+    max: 0
+  - name: config-only-review-and-setup
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"packs\\"|\\"insights\\"|\\"roles\\"|\\"specDir\\"|\\"planDir\\"|\\"mode\\"'
+    min: 0
+    max: 0
+  # The setup commands are their own item (init.md): accepted while the rest of sdd is declined.
+  - name: config-setup-npm-ci
+    type: tool_used
+    tool: Write
+    input_match: '^(?=.*"file_path":"[^"]*\.claude[\\/]+engineering\.json").*\\"setup\\"(?:\s|\\[nrt])*:(?:\s|\\[nrt])*\[(?:\s|\\[nrt])*\\"npm ci\\"(?:\s|\\[nrt])*\]'
+    min: 1
+  # AC-14 / AC-18: the not-installed backend pack is recommended with its install command.
+  - name: install-node-backend-pack
+    type: regex
+    pattern: 'claude plugin install node-backend-pack@my-monkeys'
+  - name: no-frontend-pack
+    type: regex
+    pattern: 'react-next-pack@my-monkeys'
+    match: not_contains
+  # AC-10: the npm lockfile gives `npm ci`, shown, not run.
+  - name: proposes-npm-ci
+    type: regex
+    pattern: '\bnpm ci\b'

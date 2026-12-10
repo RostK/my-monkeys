@@ -4,6 +4,11 @@ All notable changes to **typescript-pack** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+- Registry: `detect` (the dependencies and files that show the repository uses this pack's technologies), `covers` (the technologies the pack's skills cover, so `engineering-core:setup` does not report them as gaps). Routing, roles and critical rules are unchanged. Needs `engineering-core` 1.1.0 for `setup` to read them; older cores ignore the new keys.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

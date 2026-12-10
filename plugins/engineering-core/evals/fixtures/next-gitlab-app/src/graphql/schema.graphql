@@ -1,0 +1,10 @@
+type Invoice {
+  id: ID!
+  customer: String!
+  amountCents: Int!
+  dueOn: String!
+}
+
+type Query {
+  invoices: [Invoice!]!
+}

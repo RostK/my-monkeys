@@ -337,6 +337,26 @@
       "contentHash": "sha256:fea36a2afb62f9f2ebf34f5c6ec198ff24a77acd674e1d1d596b6ae2f78d66cc",
       "generatedAt": "2026-12-07T00:00:00.000Z"
     },
+    "engineering-core/skill/setup": {
+      "keywords": [
+        "set up engineering config",
+        "generate engineering.json",
+        "repo setup",
+        "gap report",
+        "missing skills for my stack",
+        "what does review not cover",
+        "check my engineering setup",
+        "stale config check",
+        "find a skill for a technology",
+        "adopt a vendor skill",
+        "research best practices",
+        "recommend convention packs",
+        "onboard a repository",
+        "pinned skill with provenance"
+      ],
+      "contentHash": "sha256:7bf08d98e169ef739f2b67ea7ce268ef53218d3c01a6d5229ea5c5a662a7d84d",
+      "generatedAt": "2026-12-09T00:00:00.000Z"
+    },
     "typescript-pack/plugin/typescript-pack": {
       "keywords": [
         "typescript conventions",

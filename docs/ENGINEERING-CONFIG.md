@@ -182,6 +182,30 @@ much as the repository's own scripts, and no more:
 Environment values are trusted as the local user's own choice. `match` globs and skill ids are data
 and never run.
 
+## Generate it with `engineering-core:setup`
+
+You do not have to write the file by hand. `engineering-core:setup init` reads the repository
+(dependency manifests and lockfile, config files, the git remote's host kind, instruction and
+learnings files, spec and plan directories) and proposes values for `packs` and `roles`, `review`,
+`sdd` and `insights`. Each section is shown as a diff against the current file and applied only
+when you confirm it; a declined section is left as it was, and keys you set yourself are kept.
+It never installs a plugin, and it never runs a command it proposes (for example the
+`sdd.worktrees.setup` commands): they are written to the file as text, and the trust rules above
+apply when they later run.
+
+`engineering-core:setup doctor` compares the file with the repository and the active packs: a pack
+that is listed but not installed, a skill a role names that is missing, a technology no active skill
+covers, and a pack whose `targets` no longer admit the major version in the lockfile. It changes
+nothing without confirmation.
+
+The skill keeps two things beside the config. They are not config keys, the readers do not read
+them, and they are not in the table above:
+
+- `.claude/engineering/accepted-gaps.json`: gaps you chose to accept, each with an id, a reason and
+  a date. `doctor` lists them instead of reporting them again.
+- `.claude/engineering/staged-skills/`: third-party skills fetched by `research` mode, held here
+  with a `provenance.json` until you approve them. Claude Code loads no skill from this directory.
+
 ## Example: a pnpm monorepo on GitLab
 
 ```json

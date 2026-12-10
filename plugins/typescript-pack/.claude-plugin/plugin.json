@@ -1,7 +1,7 @@
 {
   "name": "typescript-pack",
   "displayName": "TypeScript Pack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Convention pack for TypeScript: strict typing, utility types and diagnostics. Fills the language role of engineering-core.",
   "author": { "name": "RostK", "email": "rkaniuchenko@gmail.com" },
   "keywords": ["typescript", "types", "language", "conventions"],
