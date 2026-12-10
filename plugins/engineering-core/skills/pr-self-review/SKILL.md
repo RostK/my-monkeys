@@ -193,9 +193,13 @@ specific exception (rule, files, reason), and tell them it will show as a `major
 next review.
 
 **Gate-weakening config changes are `major`.** When the diff changes `.claude/engineering.json`
-and lowers `review.gate`, removes an entry from `review.gatedCommands`, adds a `replace` row
-with an empty skill list, adds a `review.waivers` entry, or adds a `review.critical` row with
-`disable`, report each such change under **MAJOR**. A `major` finding is shown prominently and never blocks, so a team's deliberate
+and lowers `review.gate`, leaves `review.gatedCommands` without a command that was gated before
+(an entry removed, the list emptied, or the key **newly set** to a list that lacks one of the
+defaults `git push`, `gh pr create`, `gh pr merge`: setting the key replaces the default list),
+adds a `replace` row or turns a row into one (with skills: the pack rows' skills no longer
+review its files; with an empty list: nothing does), adds a `review.waivers` entry, or adds a
+`review.critical` row with `disable`, report each such change under **MAJOR**. Compare the
+effective values before and after the diff, not only the lines it removes. A `major` finding is shown prominently and never blocks, so a team's deliberate
 decision can still land.
 
 **Candidate critical rules are `major` too.** A project skill (one under the project's

@@ -3,7 +3,7 @@
 - **Spec ID:** SPEC-03
 - **Module:** `engineering-paved-path` (touches `docs/PLUGIN-GUIDELINES.md`, `.github/workflows/`, root `package.json`)
 - **Date:** 2026-12-03
-- **Status:** approved (NC-1, NC-2 resolved by the maintainer, 2026-12-03)
+- **Status:** implemented by PLAN-03 (wave A in pull request 19, 2026-12-04; released as engineering-paved-path 2.0.0 in pull request 26, 2026-12-06). Approved (NC-1, NC-2 resolved by the maintainer, 2026-12-03)
 - **Revised:** 2026-12-03, after review. Added AC-32…AC-35 (gate state file and base-branch
   resolution; §1.1 last bullet; D-8), rewrote US-2 to agree with D-6, and corrected two
   cross-references (NG-6, AC-12). Existing AC numbers are unchanged, so the new ones sit out of

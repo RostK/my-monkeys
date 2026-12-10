@@ -82,6 +82,6 @@ the project or from a pack. The review goes on without it and it is never counte
 
 **Always reviewed:** `.claude/engineering.json`. No routing row and no skip rule above (it is a
 `*.json` file) removes it from review. A change to it that weakens the gate (lowers
-`review.gate`, removes a gated command, adds a `replace` row with no skills, adds a
+`review.gate`, leaves a command ungated that was gated before, adds a `replace` row, adds a
 `review.waivers` entry, or disables a critical rule through `review.critical`) is a `major`
 finding, as `references/severity-rubric.md` defines it.
