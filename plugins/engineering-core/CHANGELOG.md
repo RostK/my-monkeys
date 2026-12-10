@@ -4,6 +4,11 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-10
+
+### Fixed
+- `setup` works from a subdirectory before a config file exists (SPEC-06 D-22). The config reader now also reports `repoRoot`, the nearest directory with a `.git` entry whether or not `.claude/engineering.json` exists, and `repo-facts.mjs`, `gap-report.mjs`, `vendor-skill.mjs` and the skill use it. Before, with no file yet, they took the session directory, so `init` started in `apps/web` would have described and written to `apps/web`. `projectRoot` is unchanged.
+
 ## [1.1.1] - 2026-12-10
 
 ### Fixed

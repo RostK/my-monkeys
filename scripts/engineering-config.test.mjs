@@ -130,6 +130,9 @@ for (const reader of readers) {
         assert.equal(got.readerVersion, SNAPSHOT.readerVersion);
         assert.equal(got.configFile, exp.configFile, "configFile");
         assert.equal(got.projectRoot, exp.projectRoot, "projectRoot");
+        // repoRoot is the nearest directory with .git, or the session directory without one,
+        // whether or not a config file exists.
+        assert.equal(got.repoRoot, existsSync(join(repo, ".git")) ? repo : session, "repoRoot");
         assert.deepEqual(got.ignoredFiles, exp.ignoredFiles || [], "ignoredFiles");
         assert.deepEqual(got.values, { ...defaultValues(exp.projectRoot), ...(exp.values || {}) }, "values");
         const allDefault = Object.fromEntries(Object.keys(got.values).map((k) => [k, "default"]));

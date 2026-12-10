@@ -25,10 +25,13 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/engineering-config.mjs" resolve
 `configFile: null` → `init`; otherwise → `doctor`. `research` runs only when the user asks for it,
 for one gap or one technology they name.
 
-**Project root.** Every script takes the project root from the reader (`projectRoot`). With no
-`.claude/engineering.json` yet, that can be the session directory: run `setup` from the
-repository root, or pass `--project '<root>'` to each script. If `projectRoot` is not the
-directory that holds `.git`, say so and stop before writing anything.
+**Project root.** Every script, and every path this skill writes, uses the reader's `repoRoot`:
+the nearest directory with a `.git` entry above the session directory, which is where
+`.claude/engineering.json` is read from, whether or not the file exists yet. (The reader's
+`projectRoot` is the session directory while there is no file; do not use it here.) So `setup`
+works from a subdirectory. If `repoRoot` holds no `.git` entry (no repository above the session
+directory), say so and stop before writing anything; `--project '<root>'` on each script names
+another starting directory.
 
 Records of adopted and drafted skills, where they live, who writes what:
 [references/provenance.md](references/provenance.md).

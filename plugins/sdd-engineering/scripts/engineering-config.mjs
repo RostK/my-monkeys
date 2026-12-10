@@ -18,7 +18,7 @@
 //
 // Library:  import { resolveConfig, KEYS, READER_VERSION } from "./engineering-config.mjs";
 //           resolveConfig({ projectDir?, env? }) -> { readerVersion, configFile, projectRoot,
-//             ignoredFiles, values, source, outsideProject, diagnostics }
+//             repoRoot, ignoredFiles, values, source, outsideProject, diagnostics }
 // CLI:      node engineering-config.mjs resolve [--project <dir>]
 //           prints that object as JSON; the exit code is always 0, so callers read
 //           `diagnostics`, not the exit code.
@@ -456,6 +456,10 @@ export function resolveConfig(options = {}) {
     readerVersion: READER_VERSION,
     configFile,
     projectRoot,
+    // Where the config file is read from, and so where a new one belongs: the nearest directory
+    // with a `.git` entry, or the session directory when there is none. Unlike `projectRoot`
+    // it does not depend on whether the file exists yet (SPEC-06 D-22).
+    repoRoot,
     ignoredFiles,
     values,
     source,
