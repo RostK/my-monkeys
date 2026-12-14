@@ -1,0 +1,37 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": false,
+  "diagnostics": [
+    {
+      "level": "error",
+      "key": "sdd.specFileName"
+    },
+    {
+      "level": "error",
+      "key": "sdd.specIndex"
+    },
+    {
+      "level": "error",
+      "key": "sdd.specApproval"
+    },
+    {
+      "level": "error",
+      "key": "agents"
+    },
+    {
+      "level": "error",
+      "key": "agents"
+    }
+  ],
+  "values": {
+    "agents": {
+      "architecture-reviewer": {
+        "model": "opus"
+      }
+    }
+  },
+  "source": {
+    "agents": "file"
+  }
+}

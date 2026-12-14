@@ -18,7 +18,7 @@
 //
 // CLI:  node resolve-conventions.mjs [--project <dir>] [--pack <name>=<abs path>]...
 //                                    [--file <repo-relative path>]...
-//       Prints { packs, roles, unfilledRoles, routing, critical, files?, diagnostics } as
+//       Prints { packs, roles, unfilledRoles, notApplicableRoles, routing, critical, files?, diagnostics } as
 //       JSON. The exit code is always 0: callers read `diagnostics`, not the exit code.
 // Library: import { CORE_ROLES, CORE_CRITICAL, parseRegistry, mergeConventions,
 //                   skillsForFile, rowMatches, globToRegExp } from "./resolve-conventions.mjs";
@@ -227,7 +227,8 @@ export function mergeConventions({ packs = [], project = {} } = {}) {
       diag("warning", "unknown-role", `unknown role \`${role}\` from \`.claude/engineering.json\`; ignored`, { role });
       continue;
     }
-    roles[role] = { skills: [...skills], source: "project" };
+    // An empty list in the project file says the role does not apply to this repository.
+    roles[role] = skills.length === 0 ? { skills: [], source: "project", notApplicable: true } : { skills: [...skills], source: "project" };
   }
   for (const row of project.routing || []) {
     routing.push({ match: [...row.match], skills: [...row.skills], mode: row.mode || "add", source: "project" });
@@ -266,8 +267,10 @@ export function mergeConventions({ packs = [], project = {} } = {}) {
     row.skills = unique([...row.skills, ...fromRoles]);
   }
 
-  const unfilledRoles = CORE_ROLES.filter((role) => roles[role].skills.length === 0);
-  return { packs: active, roles, unfilledRoles, routing, critical, diagnostics };
+  // Unfilled: no skill, and nobody said why (report it). Not applicable: the project emptied it (stay quiet).
+  const notApplicableRoles = CORE_ROLES.filter((role) => roles[role].notApplicable === true);
+  const unfilledRoles = CORE_ROLES.filter((role) => roles[role].skills.length === 0 && !roles[role].notApplicable);
+  return { packs: active, roles, unfilledRoles, notApplicableRoles, routing, critical, diagnostics };
 }
 
 // ---- routing one file ----
@@ -419,6 +422,7 @@ async function run(argv) {
     packs: merged.packs,
     roles: merged.roles,
     unfilledRoles: merged.unfilledRoles,
+    notApplicableRoles: merged.notApplicableRoles,
     routing: merged.routing,
     critical: merged.critical,
   };

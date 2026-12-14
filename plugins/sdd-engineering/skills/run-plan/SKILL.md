@@ -41,7 +41,8 @@ spend. The ratios between them hold.)*
   copy), and the gold-plating backward pass — none of which depend on tests. If the project runs a
   dedicated test-authoring phase before BUILD, add it there to close the test-hinted ACs.
 - **Model tier.** `architecture-reviewer` and `plan-verifier` MAY run on a cheaper model tier to
-  save cost; their prompts are heavily grounding-constrained, so this is a sanctioned downgrade.
+  save cost (a project sets the model of either in `agents.<name>.model`, Phase 0 step 0, and that
+  setting wins); their prompts are heavily grounding-constrained, so this is a sanctioned downgrade.
   The same goes for **any read-only review agent you launch as `general-purpose`** — the
   line-level review's finders, the test-quality gate, `pr-self-review`'s bucket reviewers: a
   `general-purpose` agent **inherits your model** unless the launch names one, so pass an explicit
@@ -116,6 +117,14 @@ spend. The ratios between them hold.)*
    - **Setup commands are repository content that runs on this machine.** They are shown in the
      step-6 line before anything runs. Never infer, add or change a setup command yourself.
    Also take `values["review.extraSkills"]` (a list of skill ids, possibly empty) for step 4.
+   - **Agent models.** Take `values.agents` (agent name → `{ model }`, possibly empty). For
+     every launch of `implementer`, `plan-verifier` or `architecture-reviewer` in this run,
+     when the agent has an entry with a `model`, pass that value as the launch's `model`; an
+     agent with no entry runs on its definition's model. This is the project's choice and it
+     wins over the Model-tier note above, which covers only agents the project did not list.
+     Name each configured model in the step-6 line ("plan-verifier on opus, from
+     `agents.plan-verifier.model`"). If a launch refuses the model, say so and launch the agent
+     without it. Never set or change a model here on your own for these three agents.
    - **Isolated mode, empty setup:** if the project root holds a dependency manifest or lockfile
      (`package.json`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`,
      `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile` and the like), add one line to the step-6
@@ -137,7 +146,7 @@ spend. The ratios between them hold.)*
    "Resolving, for an orchestrating skill" procedure: find the active packs, take each
    `<pack>:conventions` skill's registry path, and run `resolve-conventions.mjs` **once**, with a
    `--file` argument for every file the plan's task units name. Keep from its JSON the
-   **role → skill-id map** (`roles`), `unfilledRoles`, and `files` (per file, the skills the
+   **role → skill-id map** (`roles`), `unfilledRoles`, `notApplicableRoles`, and `files` (per file, the skills the
    effective routing assigns). Run it **even when `packs` is `[]` or no pack is found** (then with
    no `--pack`): the project's own `roles`, `review.routing` and `review.critical` still apply, and
    the map still says which roles are unfilled. **The resolver's JSON is the only source** of the
@@ -145,7 +154,7 @@ spend. The ratios between them hold.)*
    your own reading of it, however obvious the answer looks (an empty `packs` list included). If
    you have not run `resolve-conventions.mjs` in this run, you have no map to brief. Agents never resolve again: every brief carries the
    map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
-   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
+   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A role under `notApplicableRoles` (the project set it to `[]`) gets no such line, here or in any brief. A `conventions` skill is a registry: never name it in a brief.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,
    skills, DoD, known pitfalls), the **parallelization graph**, the **acceptance criteria**
    (`AC-N` + `Verify:` hints), and the **non-functional** requirements. Keep this structure; each
@@ -161,7 +170,7 @@ spend. The ratios between them hold.)*
 4. **Context pack** — write one short **brief per task unit** (one shared pack is enough for a
    small plan) holding exactly: the unit's plan excerpt verbatim (files, DoD, named skills,
    pitfalls, its `AC`s); the **role → skill-id map** from step 1, with each unfilled role the unit's track uses written
-   "no skill for role `<role>`" (the implementer repeats that line in its summary);
+   "no skill for role `<role>`" (the implementer repeats that line in its summary) and each not-applicable role left out;
    **added skills**: every skill the resolver's `files` assigns to the unit's files and every
    `review.extraSkills` entry, minus any the unit already names, each marked **[name-only]** (named
    for the unit; the implementer loads it when its work touches that concern), so a skill that will

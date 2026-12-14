@@ -1,0 +1,23 @@
+{
+  "configFile": "<root>/.claude/engineering.json",
+  "projectRoot": "<root>",
+  "schemaValid": true,
+  "diagnostics": [],
+  "values": {
+    "sdd.specFileName": "T{id}-{slug}.md",
+    "sdd.specIndex": false,
+    "sdd.specApproval": "user",
+    "agents": {
+      "plan-verifier": {
+        "model": "opus"
+      },
+      "implementer": {}
+    }
+  },
+  "source": {
+    "sdd.specFileName": "file",
+    "sdd.specIndex": "file",
+    "sdd.specApproval": "file",
+    "agents": "file"
+  }
+}

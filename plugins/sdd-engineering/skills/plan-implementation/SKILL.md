@@ -41,6 +41,11 @@ From its JSON read `values["sdd.specDir"]`, `values["sdd.planDir"]` (absolute pa
 Pass both absolute paths into every `implementation-planner` brief as `Spec directory: <path>` and
 `Plan directory: <path>`.
 
+Also read `values.agents`. When it has an entry with a `model` for `implementation-planner` or
+`researcher`, pass that value as the `model` of every launch of that agent, and name it in your
+report. If the launch refuses the model, say so and launch the agent without it. An agent with
+no entry runs on its definition's model.
+
 ## Conventions — resolve them once, too
 
 The planner names skills by **role** (`engineering-core:roles`). At INTAKE, load
@@ -49,7 +54,7 @@ which is inside the `engineering-core` plugin; never guess it from the directory
 follow its "Resolving, for an orchestrating skill" procedure once:
 find the active packs, take each `<pack>:conventions` skill's registry path, and run
 `resolve-conventions.mjs` (also when `packs` is `[]` or no pack is found: then with no `--pack`,
-so the project's own `roles` still apply). Put its **role → skill-id map** (`roles`) and `unfilledRoles` into
+so the project's own `roles` still apply). Put its **role → skill-id map** (`roles`), `unfilledRoles` and `notApplicableRoles` into
 every `implementation-planner` brief as `Role map: <JSON>`; the planner names skills from it and
 does not resolve again. Tell the user the active packs and each `error`/`warning` diagnostic. If
 `engineering-core` cannot be loaded, say so and brief the planner without a map (it then resolves
@@ -72,7 +77,7 @@ you persist.
 
 ```
 - [ ] 1. INTAKE — resolve the project config and the conventions (above); stop and ask on an `error` diagnostic. Take the
-         approved spec path (a SPEC-*.md in the effective spec directory). If it is
+         approved spec path (a spec file in the effective spec directory, named by `sdd.specFileName`, by default SPEC-*.md). If it is
          still `draft` or has open [NEEDS CLARIFICATION], STOP and route the user to sdd-engineering:write-spec
          to finish it first — do not plan against an unapproved spec.
 - [ ] 2. PLAN — invoke the `implementation-planner` agent (Task) with the approved spec path + the spec and
@@ -88,7 +93,7 @@ you persist.
            and pass the confirmed mode in the brief of any follow-up pass).
          Loop 2–3 until the plan has no blocking gap.
 - [ ] 4. PERSIST — write the plan to `PLAN-<SPEC-ID>-<slug>.md` in the effective plan directory (you
-         do this — the planner is read-only), and say which directory it went to. Reuse the spec's SPEC-NN id + slug so spec ↔ plan ↔ code stay traceable.
+         do this — the planner is read-only), and say which directory it went to. Reuse the spec's id (SPEC-NN by default; with `sdd.specFileName` set, the id in the spec's file name) + slug so spec ↔ plan ↔ code stay traceable.
 - [ ] 5. GATE — plan approval: show the plan summary (task units + tracks + parallel groups, scope, contract/
          schema changes, risks) and ask the user Approve / Adjust before any build. Do not hand off an unapproved plan.
 - [ ] 6. (OPTIONAL) RETRO — if this phase fanned out several agents (planner re-invocations, researchers), offer

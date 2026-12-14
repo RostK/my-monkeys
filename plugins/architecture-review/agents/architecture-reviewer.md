@@ -36,7 +36,7 @@ review, the skills that fill `backend-architecture`, `frontend-architecture`, `v
   active packs. Resolving yourself means running `resolve-conventions.mjs` as that procedure
   shows, never merging the registries by hand.
 - A role with no skill: say "no skill for role `<role>`" and review that side against
-  `engineering-core:architecture-principles` alone. Never invent a skill id. A
+  `engineering-core:architecture-principles` alone. A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it. Never invent a skill id. A
   `<pack>:conventions` skill is a registry, not a work skill: never review against it or list it
   under "Role skills loaded". The one time you load it is when you resolve yourself, to read its
   `Registry file:` path (step 2 of the procedure).

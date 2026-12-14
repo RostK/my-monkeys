@@ -4,6 +4,12 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-14
+
+### Added
+- `roles`: a role the project sets to `[]` in `.claude/engineering.json` is **not applicable** to the repository (`"backend-architecture": []` where there is no server). The resolver marks it `notApplicable: true`, lists it under the new `notApplicableRoles` and leaves it out of `unfilledRoles`; `pr-self-review` and the agents no longer write "no skill for role" for it. A role that is only absent is still reported. Before, an emptied role was reported on every launch, the same as an unfilled one.
+- Config reader version 3: four keys, `sdd.specFileName`, `sdd.specIndex`, `sdd.specApproval` and `agents`. This plugin checks and prints them; `sdd-engineering` 2.1.0 acts on them. With none set, nothing changes. Reference: `docs/ENGINEERING-CONFIG.md`.
+
 ## [1.1.3] - 2026-12-14
 
 ### Fixed

@@ -61,7 +61,8 @@ A project steers this in `.claude/engineering.json`:
 ```
 
 - `packs`: the active packs, in order. Unset, every installed pack is active.
-- `roles`: the project's own filler for a role, replacing the packs'.
+- `roles`: the project's own filler for a role, replacing the packs'. `[]` says the role does
+  not apply to this repository, and it is then not reported as unfilled.
 - `review.critical`: the project's own critical rules, or `{ "disable": "<id>" }` to remove a
   pack's. The two core rules (`core.leaked-secret`, `core.missing-authz`) cannot be disabled.
 

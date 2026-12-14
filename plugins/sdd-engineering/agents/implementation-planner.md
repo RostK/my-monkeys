@@ -166,6 +166,7 @@ names; never write a skill id the map does not contain, and do not resolve again
 no map (you were called directly), load `engineering-core:roles`, resolve by its "Resolving"
 procedure yourself, and say in your output that you did. A role the map leaves empty has no skill:
 write "no skill for role `<role>`" where its skill would go and carry on (never invent an id).
+A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it.
 
 Planning needs skills for exactly one thing: to get the **structure** right — which ring code
 lands in, where a UI file/hook lives, whether a migration / contract change / authz unit is even

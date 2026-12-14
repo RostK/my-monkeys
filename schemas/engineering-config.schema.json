@@ -28,6 +28,17 @@
         "items": { "$ref": "#/definitions/skillId" }
       }
     },
+    "agents": {
+      "description": "Per-agent settings, by agent name (spec-creator, implementation-planner, implementer, plan-verifier, architecture-reviewer, researcher). \"model\" is the model the orchestrating skill passes when it launches that agent, in place of the model in the agent's definition: an alias the Agent tool accepts, such as \"opus\", \"sonnet\" or \"haiku\". An agent not listed runs on its definition's model.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model": { "description": "Model alias passed on the launch of this agent.", "type": "string", "pattern": "\\S" }
+        }
+      }
+    },
     "sdd": {
       "description": "Where the spec-driven workflow (sdd-engineering) writes, and how run-plan runs implementers.",
       "type": "object",
@@ -48,6 +59,19 @@
         "telemetryLedger": {
           "description": "Telemetry ledger file. Unset: <retroDir>/ledger.jsonl, only when retroDir exists. Env: SDD_TELEMETRY_LEDGER.",
           "$ref": "#/definitions/path"
+        },
+        "specFileName": {
+          "description": "File name of a new spec: a pattern with {id} (the spec's number, exactly once) and optionally {date} (YYYY-MM-DD) and {slug}. A file name, not a path. Default \"SPEC-{id}-{date}-{slug}.md\". Example: \"T{id}-{slug}.md\".",
+          "type": "string",
+          "pattern": "^(?!.*[\\\\/])(?=[^{}]*(\\{(date|slug)\\}[^{}]*)*\\{id\\}[^{}]*(\\{(date|slug)\\}[^{}]*)*$).*\\S"
+        },
+        "specIndex": {
+          "description": "Whether spec-creator keeps INDEX.md in the spec directory. false: no index is read or written, and the next spec number comes from the file names. Default true.",
+          "type": "boolean"
+        },
+        "specApproval": {
+          "description": "Who approves a spec. \"auto\": it becomes approved once no open question is left (default). \"user\": it stays draft until the user says it is approved.",
+          "enum": ["auto", "user"]
         },
         "worktrees": {
           "description": "How run-plan isolates implementer units.",

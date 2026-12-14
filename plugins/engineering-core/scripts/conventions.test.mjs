@@ -333,9 +333,11 @@ test("AC-10: three layers give the documented effective result", () => {
   assert.deepEqual(out.roles.language, { skills: ["ts-conventions:typescript"], source: "ts-conventions" });
   assert.deepEqual(out.roles["frontend-architecture"], { skills: ["house-conventions:ui-rules"], source: "house-conventions" });
   assert.deepEqual(out.roles["ui-testing"], { skills: ["proj:test-style"], source: "project" });
-  assert.deepEqual(out.roles["data-access"], { skills: [], source: "project" });
+  // An empty list from the project says the role does not apply: it is not reported as unfilled.
+  assert.deepEqual(out.roles["data-access"], { skills: [], source: "project", notApplicable: true });
   assert.deepEqual(out.roles.validation, { skills: [], source: "core" });
-  assert.ok(out.unfilledRoles.includes("validation") && out.unfilledRoles.includes("data-access"));
+  assert.ok(out.unfilledRoles.includes("validation") && !out.unfilledRoles.includes("data-access"));
+  assert.deepEqual(out.notApplicableRoles, ["data-access"]);
   assert.ok(!out.unfilledRoles.includes("language"));
   // routing: pack rows appended in pack order, project rows last with their mode.
   assert.deepEqual(out.routing.map((r) => [r.source, r.mode, r.skills.join(",")]), [

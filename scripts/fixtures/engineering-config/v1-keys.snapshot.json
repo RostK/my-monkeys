@@ -1,6 +1,6 @@
 {
-  "description": "SPEC-04 AC-39: the v1 key table as released. A key may never be removed or change its type, default or env name. A new key is allowed only together with a higher readerVersion, and this snapshot is updated in the same change. readerVersion 2 (SPEC-05 AC-32) added packs, roles and review.critical.",
-  "readerVersion": 2,
+  "description": "SPEC-04 AC-39: the v1 key table as released. A key may never be removed or change its type, default or env name. A new key is allowed only together with a higher readerVersion, and this snapshot is updated in the same change. readerVersion 2 (SPEC-05 AC-32) added packs, roles and review.critical. readerVersion 3 added sdd.specFileName, sdd.specIndex, sdd.specApproval and agents.",
+  "readerVersion": 3,
   "keys": [
     { "key": "sdd.specDir", "type": "path", "default": "specs", "env": "SDD_SPEC_DIR" },
     { "key": "sdd.planDir", "type": "path", "default": "plans", "env": "SDD_PLAN_DIR" },
@@ -19,6 +19,10 @@
     { "key": "insights.path", "type": "path", "default": null, "env": "INSIGHTS_FILE" },
     { "key": "packs", "type": "string[]", "default": null, "env": null },
     { "key": "roles", "type": "roles", "default": {}, "env": null },
-    { "key": "review.critical", "type": "critical[]", "default": [], "env": null }
+    { "key": "review.critical", "type": "critical[]", "default": [], "env": null },
+    { "key": "sdd.specFileName", "type": "namePattern", "default": "SPEC-{id}-{date}-{slug}.md", "env": null },
+    { "key": "sdd.specIndex", "type": "boolean", "default": true, "env": null },
+    { "key": "sdd.specApproval", "type": "enum:auto|user", "default": "auto", "env": null },
+    { "key": "agents", "type": "agents", "default": {}, "env": null }
   ]
 }

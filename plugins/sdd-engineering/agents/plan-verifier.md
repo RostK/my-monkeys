@@ -30,7 +30,7 @@ and **do not resolve again**. Without a map in your brief, resolve by the "Resol
 `engineering-core:roles` (it runs `resolve-conventions.mjs`; never merge the registries by hand; a
 `<pack>:conventions` skill is loaded only to read its registry path) and say in your report that
 you did. A role with no skill: say "no skill
-for role `<role>`" and verify without it. Do NOT critique best practices or style — that is the architecture-reviewer's and
+for role `<role>`" and verify without it. A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it. Do NOT critique best practices or style — that is the architecture-reviewer's and
 `/code-review`'s job.
 
 ## Scope — what this is and is NOT

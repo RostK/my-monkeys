@@ -146,7 +146,8 @@ Classify **every changed file**; a file can land in several buckets (review it u
 rows' globs are examples: match by role in the codebase.
 
 A role with no skill is not an error. When the resolver lists a role under `unfilledRoles`,
-say "no skill for role `<role>`" in the report and go on. Never block on it and never invent a
+say "no skill for role `<role>`" in the report and go on. A role under `notApplicableRoles` (the
+project set it to `[]`) is not listed at all. Never block on it and never invent a
 skill id. With no pack active at all, every file is reviewed against
 **engineering-core:security** (plus any project rows).
 

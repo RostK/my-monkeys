@@ -9,8 +9,8 @@ version: 0.2.0
 
 You **orchestrate** SDD spec authoring — you do NOT ground, analyze, or write the file yourself.
 The autonomous **`spec-creator`** agent does that heavy work (it grounds on the codebase, analyzes
-the design, drafts from the project's spec template if it has one, and writes `SPEC-*.md` files
-under the **spec directory**: the effective `sdd.specDir`, whose default is `specs/`). Your job is
+the design, drafts from the project's spec template if it has one, and writes spec files (named
+by `sdd.specFileName`, by default `SPEC-*.md`) under the **spec directory**: the effective `sdd.specDir`, whose default is `specs/`). Your job is
 the one thing a subagent cannot do: **talk to the user**. You run in the main thread, so you
 surface the agent's open questions and feed the answers back until the spec is clean.
 
@@ -41,6 +41,31 @@ It prints JSON. Read `values["sdd.specDir"]` (an absolute path), `outsideProject
   folder with `SPEC-*.md` exists, mention those existing specs (they are not migrated).
 
 Pass the absolute spec directory into **every** `spec-creator` brief as `Spec directory: <path>`.
+
+Read four more values from the same output and pass the first three into every `spec-creator`
+brief too, as written here:
+
+- `values["sdd.specFileName"]` → `Spec file name: <pattern>` (default
+  `SPEC-{id}-{date}-{slug}.md`). The agent fills `{id}`, `{date}` and `{slug}`.
+- `values["sdd.specIndex"]` → `Spec index: yes` or `Spec index: no`. With `no` there is no
+  `INDEX.md`; do not ask for one and do not report one.
+- `values["sdd.specApproval"]` → `Spec approval: auto` or `Spec approval: user`. See "Who
+  approves" below.
+- `values.agents`: when it has an entry with a `model` for `spec-creator` or `researcher`, pass
+  that value as the `model` of every launch of that agent, and name it in the REPORT. If the
+  launch refuses the model, say so and launch the agent without it. An agent with no entry runs
+  on its definition's model.
+
+## Who approves
+
+- **`auto`** (the default): the spec becomes `approved` once no `[NEEDS CLARIFICATION]` remains,
+  and you ask for that in the last RESOLVE brief.
+- **`user`**: approval is the user's word alone. Never ask `spec-creator` to raise the Status on
+  your own. When no blocking `NC-n` remains, the spec is still `draft`: say so in the REPORT and
+  ask the user whether they approve it (AskUserQuestion: Approve / Not yet). Only on an explicit
+  Approve, run one more RESOLVE pass whose brief says `Approved by the user: yes` and carries no
+  other change. An answer to an `NC-n`, "looks good" about one section, or silence is not an
+  approval.
 
 ## Hard boundaries
 1. **You never write files.** All writes go through the `spec-creator` agent (Task tool); its scope
@@ -82,13 +107,15 @@ Pass the absolute spec directory into **every** `spec-creator` brief as `Spec di
          verbatim**. Without the
          pack the fresh agent re-grounds from zero, and that re-grounding — not the reasoning — is
          what makes each pass cost more than the last even as its scope shrinks. It folds answers in,
-         deletes resolved markers, re-runs self-check, raises Status per the approval gate, and
+         deletes resolved markers, re-runs self-check, raises Status per the approval gate (with
+         `Spec approval: user`, only when the brief says `Approved by the user: yes`), and
          returns the pack again (carry it into the next pass too).
 - [ ] 6. LOOP — repeat 4–5 until no blocking `NC-n` remains OR the user chooses to stop / defer. If a
          round does not reduce the open `NC-n`, STOP and report — do not loop forever.
 - [ ] 7. REPORT — show the spec directory used (and whether it came from the config file, env or
          the default), the final spec path, Spec ID, current Status, the Proposed improvements,
          and any `NC-n` the user chose to leave open (spec stays `draft` while any remain).
+         With `Spec approval: user`, ask for the approval here ("Who approves").
 - [ ] 8. (OPTIONAL) RETRO — if this loop fanned out several agents (multiple spec-creator passes,
          researchers), offer **`sdd-engineering:retro`** while the per-agent telemetry is still fresh
          in context, before it scrolls out.
@@ -109,7 +136,8 @@ Pass the absolute spec directory into **every** `spec-creator` brief as `Spec di
   impact** is grounded in repo-intel / blast-radius.
 - **Non-functional** requirements (perf, security/authz, a11y, i18n, privacy, tenancy,
   observability) are specified where relevant — not left implicit, since the plan and tests inherit them.
-- **Approval gate** — never mark a spec `approved` while any `[NEEDS CLARIFICATION]` remains.
+- **Approval gate** — never mark a spec `approved` while any `[NEEDS CLARIFICATION]` remains, and
+  with `sdd.specApproval: "user"` never without the user's explicit approval.
 
 ## Language
 Converse in the language of the request; the spec **body is English** with EARS keywords and

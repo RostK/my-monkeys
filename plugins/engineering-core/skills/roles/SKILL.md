@@ -40,10 +40,15 @@ It is a reference, not a rubric. It never appears in a "skills applied" list.
 
 ## When a role has no skill
 
-A role that resolves to no skill is normal: no pack for that concern is installed, or the
-project emptied it on purpose.
+A role that resolves to no skill is normal. There are two cases, and the resolver tells them
+apart:
 
-- Continue without one, and say **"no skill for role `<role>`"** in your output.
+- **Unfilled** (`unfilledRoles`): no active pack fills the role and the project says nothing
+  about it. Continue without one, and say **"no skill for role `<role>`"** in your output.
+- **Not applicable** (`notApplicableRoles`; `notApplicable: true` in `roles`): the project set
+  the role to `[]` in `.claude/engineering.json`, which says the concern does not exist in this
+  repository (`"backend-architecture": []` where there is no server). Continue without one and
+  **say nothing**: no "no skill for role" line, in a brief, a summary or a report.
 - In review, a file that no routing row matches is reviewed against the `language` role's
   skills (if it is filled) plus `engineering-core:security`. A project `review.routing` row
   with `mode: "add"` adds its skills to that fallback; a pack row that matches the file, or a
@@ -201,7 +206,8 @@ agents). The merge is done by a script, never by hand.
    | `packs` | The active packs, in the order applied. |
    | `packsSetBy` | `project` when `packs` came from the file, `discovery` when you found them. |
    | `roles` | Every role → `{ skills, source }`, where `source` is `core`, a pack name, or `project`; for `security-examples` filled by several packs, their names joined with `, `. |
-   | `unfilledRoles` | The roles with no skill. |
+   | `unfilledRoles` | The roles with no skill that the project did not mark as not applicable. |
+   | `notApplicableRoles` | The roles the project set to `[]`: no skill, and not reported. |
    | `routing` | The merged rows, each with its `source` (and `mode` for project rows). |
    | `critical` | The merged critical rules, each with its `source`. |
    | `files` | With `--file`: per file, the review `skills`, `skipped`, `unmatched`. |
@@ -209,7 +215,7 @@ agents). The merge is done by a script, never by hand.
 
 4. **Report.** Name the active packs (and that they were discovered, when `packs` is not set),
    every diagnostic of level `error` or `warning`, and each unfilled role that the work at hand
-   would have used, written "no skill for role `<role>`".
+   would have used, written "no skill for role `<role>`". Do not list a not-applicable role.
 5. **Pass it on.** Put the role → skill-id map (and, for a review, the critical list) into every
    agent brief. An agent that is given a map loads the named skills with the Skill tool and
    **does not resolve again**. An agent called without a map resolves by this same procedure
