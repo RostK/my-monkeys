@@ -593,6 +593,31 @@ test('the same master-only repo with PR_SELF_REVIEW_BASE=master behaves normally
   assert.match(s.hook('git push').reason, /base not found/);
 });
 
+test('a review recorded against another base is not accepted, and the reason names both bases', (t) => {
+  const s = setup(t);
+  // A stacked branch: `child` sits on `parent`, which sits on main.
+  s.git(['switch', '-q', '-c', 'parent']);
+  s.write('app.js', 'export const a = 2;\n');
+  s.git(['commit', '-q', '-am', 'parent work']);
+  s.git(['switch', '-q', '-c', 'child']);
+  s.write('app.js', 'export const a = 3;\n');
+  s.git(['commit', '-q', '-am', 'child work']);
+  // The base is passed to the record command only.
+  const rec = s.record([], { base: 'parent' });
+  assert.equal(rec.status, 0, rec.stderr);
+  assert.match(rec.stdout, /base=parent /);
+  const run = s.hook('git push');
+  assert.equal(run.decision, 'deny');
+  assert.match(run.reason, /recorded against the base "parent"/);
+  assert.match(run.reason, /compares against "main"/);
+  assert.match(run.reason, /PR_SELF_REVIEW_BASE/);
+  // With the variable where the gate can see it, the same record is fresh.
+  assert.equal(s.hook('git push', { base: 'parent' }).decision, 'allow');
+  // A change after the review is plain staleness, whatever the base.
+  s.write('app.js', 'export const a = 4;\n');
+  assert.match(s.hook('git push', { base: 'parent' }).reason, /stale/);
+});
+
 test('PR_SELF_REVIEW_BASE set to something that does not resolve is named in the reason, even where main exists', (t) => {
   const s = setup(t);
   s.feature();

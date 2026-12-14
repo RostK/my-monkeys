@@ -4,6 +4,14 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-14
+
+### Added
+- `vendor-skill.mjs record-draft --local-sources <json array of repository paths>`: a drafted skill can name the repository's own files as sources (an ADR, a rules file, existing code). Each is recorded as `{ path, sha256 }` under `localSources`, with the file's hash when the draft was recorded. `--sources` is no longer required when local sources are given; a draft with neither is still refused. `schemas/skill-provenance.schema.json` gains `localSources`. Before, a draft's pointers to the repository were in its text and in no record.
+
+### Changed
+- Push gate: when the review on record was made against another base than the gate's (a stacked branch reviewed with `PR_SELF_REVIEW_BASE` on the `record` command alone), the gate's message names both bases and says where to set the variable. It said only that the review was stale. The gate still uses its own base: a record does not choose it.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

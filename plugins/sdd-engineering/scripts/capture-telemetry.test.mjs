@@ -274,6 +274,43 @@ test('a slice after a watermark with no prompt in it is timed from its first ent
   );
   const rows = fire(dir, subagentStop(transcript));
   assert.equal(rows[1].durationMs, 9_000);
+  // No prompt in the slice: the row is the tail of the step before, not a launch.
+  assert.equal(rows[1].tail, true);
+  assert.equal('tail' in rows[0], false);
+});
+
+test('a second SubagentStop with nothing new writes no row; one with only the late answer is a tail', (t) => {
+  const dir = workdir(t);
+  const transcript = join(dir, 'agent.jsonl');
+  const first = threeCalls();
+  const closing = first.pop();
+  writeFileSync(transcript, jsonl(first));
+  assert.equal(fire(dir, subagentStop(transcript)).length, 1);
+  // The harness fires again three seconds later and nothing was written in between.
+  assert.equal(fire(dir, subagentStop(transcript)).length, 1);
+  // Then the closing answer lands and a third event sees only that.
+  appendFileSync(transcript, jsonl([closing]));
+  const rows = fire(dir, subagentStop(transcript));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].tail, true);
+  assert.equal(rows[1].modelCalls, 1);
+  assert.equal(rows[1].tokens, 4155);
+  // A real resume after that is a row of its own, with no tail mark.
+  appendFileSync(transcript, jsonl([
+    user('2026-10-12T10:25:00.000Z'),
+    assistant('2026-10-12T10:25:40.000Z', 'msg_4', [1, 10, 900, 0], [text], 'end_turn'),
+  ]));
+  const resumed = fire(dir, subagentStop(transcript));
+  assert.equal(resumed.length, 3);
+  assert.equal('tail' in resumed[2], false);
+});
+
+test('a main-thread Stop with nothing new still writes its row', (t) => {
+  const dir = workdir(t);
+  const transcript = join(dir, 'session.jsonl');
+  writeFileSync(transcript, jsonl(threeCalls()));
+  fire(dir, stop(transcript));
+  assert.equal(fire(dir, stop(transcript)).length, 2);
 });
 
 test('api-request records repeat earlier tool calls and are not counted', (t) => {

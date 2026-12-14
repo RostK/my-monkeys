@@ -57,10 +57,20 @@
  * message id. They are not model output: counting them doubled `toolUses`. Every
  * entry whose `type` starts with `api-request` is skipped.
  *
+ * ONE STOP, TWO EVENTS
+ * The harness can fire `SubagentStop` twice for one stop of an agent, seconds
+ * apart. The second event finds either nothing new behind the watermark, or only
+ * what the harness wrote after the first read (the closing answer, see above).
+ * With nothing new, no row is written: nothing ran, and a row would be an agent
+ * that `retro` counts and that never launched. With entries but no prompt among
+ * them, the row is written, since its usage is real, and carries `tail: true`:
+ * it is the end of the step before, not a launch of its own.
+ *
  * KEYS OF ONE ROW
  *   ts · event · session · agent · agentId · model · status · stopReason ·
  *   coldStart · tokens · inputTokens · outputTokens · cacheReadTokens ·
  *   cacheCreationTokens · toolUses · durationMs · modelCalls · peakContextTokens
+ *   · tail (only when true)
  *
  * `modelCalls` is the number of distinct model calls (message ids) the row
  * covers. `peakContextTokens` is the largest, over those calls, of input +
@@ -362,6 +372,10 @@ function main(ledger) {
   const scoped = isSubagent ? all : all.filter((e) => e.isSidechain !== true);
 
   const fresh = sliceNew(scoped, mark);
+  // A second SubagentStop for the same stop, with nothing written since the first.
+  if (isSubagent && mark !== null && fresh.length === 0) return;
+  // After a watermark, a slice with no prompt in it is the tail of the step before.
+  const tail = isSubagent && mark !== null && !fresh.some(isPrompt);
   const usage = aggregate(fresh, mark?.msgId ?? null, mark !== null);
 
   // agent_type can be blank on a real launch, so fall back to the transcript's
@@ -425,6 +439,7 @@ function main(ledger) {
     // Distinct model calls in this row, and the largest context one of them read.
     modelCalls: usage.modelCalls,
     peakContextTokens: usage.peakContextTokens,
+    ...(tail ? { tail: true } : {}),
   };
 
   try {

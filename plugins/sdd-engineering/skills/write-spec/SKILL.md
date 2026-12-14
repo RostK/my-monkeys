@@ -56,6 +56,15 @@ brief too, as written here:
   launch refuses the model, say so and launch the agent without it. An agent with no entry runs
   on its definition's model.
 
+**Telemetry check.** The same output gives `values["sdd.telemetryLedger"]` and
+`values["sdd.retroDir"]`. The plugin's ledger is opt-in: it is written only when that ledger
+value is not `null` (`SDD_TELEMETRY_LEDGER`, else the key, else `<retroDir>/ledger.jsonl` when the
+retro directory already exists). When it is `null`, this step and every agent it launches leaves no rows for
+`sdd-engineering:retro`: say so at INTAKE, in one line, and offer to create the effective retro
+directory now (name it, and say that its `ledger.jsonl` and `.ledger-state/` are git-ignored
+with it). It is the user's call: create nothing unasked, ask once, and go on either way. On a
+headless run, or when the user has already declined in this session, say the line and do not ask.
+
 ## Who approves
 
 - **`auto`** (the default): the spec becomes `approved` once no `[NEEDS CLARIFICATION]` remains,
@@ -78,7 +87,7 @@ brief too, as written here:
 
 ```
 - [ ] 1. INTAKE — resolve the project config (above) and settle the spec directory; stop and ask
-         on an `error` diagnostic. Identify the input type(s): feature request · design-doc/RFC ·
+         on an `error` diagnostic. Run the telemetry check (above). Identify the input type(s): feature request · design-doc/RFC ·
          code area · UI mockup. If the user gave no concrete target, ask what to spec before
          continuing.
 - [ ] 2. (OPTIONAL) PRE-RESEARCH — only if the feature needs external / domain knowledge the repo

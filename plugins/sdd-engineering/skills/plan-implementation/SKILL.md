@@ -46,6 +46,15 @@ Also read `values.agents`. When it has an entry with a `model` for `implementati
 report. If the launch refuses the model, say so and launch the agent without it. An agent with
 no entry runs on its definition's model.
 
+**Telemetry check.** The same output gives `values["sdd.telemetryLedger"]` and
+`values["sdd.retroDir"]`. The plugin's ledger is opt-in: it is written only when that ledger
+value is not `null` (`SDD_TELEMETRY_LEDGER`, else the key, else `<retroDir>/ledger.jsonl` when the
+retro directory already exists). When it is `null`, this step and its planner passes leaves no rows for
+`sdd-engineering:retro`: say so at INTAKE, in one line, and offer to create the effective retro
+directory now (name it, and say that its `ledger.jsonl` and `.ledger-state/` are git-ignored
+with it). It is the user's call: create nothing unasked, ask once, and go on either way. On a
+headless run, or when the user has already declined in this session, say the line and do not ask.
+
 ## Conventions — resolve them once, too
 
 The planner names skills by **role** (`engineering-core:roles`). At INTAKE, load

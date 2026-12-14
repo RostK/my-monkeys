@@ -399,6 +399,19 @@ function hook(settings) {
   }
 
   if (state.reviewedDiffHash !== scope.hash) {
+    // The review may be fresh and only measured from another base: a stacked branch reviewed
+    // with PR_SELF_REVIEW_BASE on the record command alone. The gate still uses its own base
+    // (a record is not trusted to choose it), and says which is which.
+    if (typeof state.base === "string" && state.base !== "" && state.base !== scope.base) {
+      return decide(
+        mode,
+        `PR Self-Review was recorded against the base "${state.base}", and this gate compares ` +
+          `against "${scope.base}", so the review does not cover what the gate sees. For a stacked ` +
+          "branch, set PR_SELF_REVIEW_BASE in the environment Claude Code is started with (or in a " +
+          "settings file's env), not only on the record command; otherwise re-run /pr-self-review " +
+          `against "${scope.base}". Then retry this command.`,
+      );
+    }
     return decide(
       mode,
       "The diff changed since the last PR Self-Review — the review is stale. " +

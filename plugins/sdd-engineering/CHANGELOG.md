@@ -4,6 +4,15 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-12-14
+
+### Fixed
+- Telemetry: one stop of an agent could be written as two ledger rows when the harness fired `SubagentStop` twice. A second event that finds nothing new behind the watermark now writes no row. One that finds entries but no prompt (the closing answer the harness wrote late) is written with `tail: true`: its usage is real, and `retro` folds it into the row before it and does not count it as a launch.
+
+### Changed
+- `write-spec` and `plan-implementation` run the telemetry check `run-plan` already had: when no ledger is in effect they say so at INTAKE and offer, once, to create the retro directory. Before, the offer came only at `run-plan`, so the spec and plan steps left no rows.
+- `retro` scopes the ledger by session before it sums anything (new step 1b): it groups rows by `session`, takes the sessions of the run it describes, and lists the ones it leaves out. The ledger is one file for every session on a repository.
+
 ## [2.1.0] - 2026-12-14
 
 ### Added

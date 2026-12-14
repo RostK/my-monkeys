@@ -79,6 +79,7 @@ in its final message, and says the row is not appended.
    | `toolUses` · `durationMs` | tool_use blocks, and wall-clock for that step |
    | `modelCalls` | 1.2.0+ · distinct model calls the row covers, counted by message id; `null` = unknown. Its presence marks a row whose token sums are per call |
    | `peakContextTokens` | 1.2.0+ · the largest context one of those calls read: input + cache-read + cache-creation; `null` = unknown |
+   | `tail` | 2.1.1+ · present and `true` only on a `SubagentStop` row that holds the end of the step before (the harness fired twice for one stop). Add its tokens to the row before it with the same `agentId`; **do not count it as a launch** |
 
    **Drop phantom `SubagentStop` rows before you count agents.** The harness fires `SubagentStop` for
    its own internal agents too, not only Task-tool ones — one fires whenever a new user prompt is
@@ -146,8 +147,15 @@ agent count. A retro with three real rows and two "unknown" rows is worth more t
 - [ ] 1. SCOPE — name the run: which workflow (the `sdd-engineering:run-plan` pipeline, the full SDD flow
          across write-spec → plan-implementation → run-plan, or an ad-hoc fan-out), which phases it covered,
          and the rough time window. If several runs are in scope, retro the most recent unless told otherwise.
+- [ ] 1b. SESSIONS — the ledger is one file for every session on the repository, so scope it before
+         anything is summed. Group the rows by `session`; for each, note the first and last `ts`, the
+         row count and the agent labels. Take the sessions of the run named in step 1: those inside
+         its time window whose agents fit the workflow (a run can span several sessions: spec in one,
+         build in another). List every session you leave out, with its span and row count, in the
+         report's Source line, so the user can say "include that one". Never sum a session into the
+         run because it is in the file. If the choice is not clear from the window and the labels, ask.
 - [ ] 2. COLLECT — from the ledger records (or session notifications on the fallback path), build one row per
-         agent launch: order · label · phase · model · status · tokens · tool-uses · duration · retry/blocker
+         agent launch (a `tail` row is not a launch: fold it into the row before it with the same `agentId`): order · label · phase · model · status · tokens · tool-uses · duration · retry/blocker
          note. Include FAILED/KILLED/duplicate launches (they cost tokens too).
 - [ ] 3. METRICS — derive: total agents (and wasted/retried), total subagent tokens (in/out/cache-read;
          by phase / by model tier), **cache-hit %** (cache-read ÷ input — the cost-engineering signal),

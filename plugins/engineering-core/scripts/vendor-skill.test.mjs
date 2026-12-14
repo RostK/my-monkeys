@@ -593,6 +593,51 @@ test("record-draft records a hand-written draft; promote approves it without a h
   assert.equal(notDraft.json.code, "not-a-draft");
 });
 
+test("record-draft takes the repository's own files as local sources, with or without URLs", () => {
+  const project = newProject();
+  writeTree(staged(project, "house-rules"), {
+    "SKILL.md": "---\nname: house-rules\ndescription: Drafted from the ADRs.\n---\n# House rules\n",
+  });
+  mkdirSync(join(project, "docs", "adr"), { recursive: true });
+  writeFileSync(join(project, "docs", "adr", "0003-errors.md"), "# ADR 3\n");
+
+  // Neither kind of source is a usage error; an empty URL list alone is refused.
+  assert.equal(cli(["record-draft", "house-rules"], { project }).json.code, "usage");
+  assert.equal(cli(["record-draft", "house-rules", "--sources", "[]"], { project }).json.code, "bad-json");
+  // A path must be a readable file inside the repository.
+  for (const bad of ["[\"../outside.md\"]", "[\"docs/adr/missing.md\"]", "[\"docs/adr\"]", "[\"/etc/passwd\"]"]) {
+    assert.equal(cli(["record-draft", "house-rules", "--local-sources", bad], { project }).json.code, "bad-local-source", bad);
+  }
+  assert.equal(cli(["record-draft", "house-rules", "--local-sources", "[]"], { project }).json.code, "bad-json");
+
+  // Local sources alone: `sources` is an empty list, each file carries its hash.
+  const alone = cli(["record-draft", "house-rules", "--local-sources", "[\"docs/adr/0003-errors.md\", \"./docs/adr/0003-errors.md\"]"], { project });
+  assert.equal(alone.code, 0, JSON.stringify(alone.json));
+  let record = readJson(staged(project, "house-rules", "provenance.json"));
+  assert.deepEqual(record.sources, []);
+  assert.deepEqual(record.localSources, [{ path: "docs/adr/0003-errors.md", sha256: sha256("# ADR 3\n") }]);
+  assertValid(record);
+
+  // Both kinds together.
+  const both = cli(["record-draft", "house-rules", "--sources", "[\"https://x.example/guide\"]", "--local-sources", "[\"docs/adr/0003-errors.md\"]"], { project });
+  assert.equal(both.code, 0, JSON.stringify(both.json));
+  record = readJson(staged(project, "house-rules", "provenance.json"));
+  assert.deepEqual(record.sources, ["https://x.example/guide"]);
+  assert.equal(record.localSources.length, 1);
+  assertValid(record);
+
+  // The record survives approval.
+  assert.equal(cli(["promote", "house-rules"], { project }).code, 0);
+  const after = readJson(approved(project, "house-rules", "provenance.json"));
+  assert.equal(after.localSources[0].path, "docs/adr/0003-errors.md");
+  assertValid(after);
+
+  // The schema and the hand-written check agree on the edge: no source of either kind.
+  const none = { kind: "drafted", status: "draft", sources: [], targets: {}, draftedAt: "2026-12-14T10:00:00Z", files: [] };
+  assert.equal(validate(none), false);
+  assert.equal(validate({ ...none, localSources: [{ path: "a.md", sha256: "0".repeat(64) }] }), true);
+});
+
 test("usage errors are JSON with a stable code", () => {
   const r = cli(["frobnicate"]);
   assert.equal(r.code, 1);

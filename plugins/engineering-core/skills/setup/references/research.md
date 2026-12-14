@@ -157,6 +157,11 @@ Then record it:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/vendor-skill.mjs" record-draft '<name>' --sources '["<url>", ...]' --targets '{"<dependency>":[<major>]}'
 ```
 
+When the draft also rests on the repository's own files (an ADR, a rules file, existing code),
+name them too, as repository-relative paths, with `--local-sources '["docs/adr/0003-errors.md"]'`.
+The record keeps each path with the file's hash at that moment. A draft that rests only on such
+files takes `--local-sources` alone, with no `--sources`.
+
 The record says `kind: "drafted"`, `status: "draft"`. Show the draft in full and its `flags`.
 After any further edit, run `record-draft` again.
 
