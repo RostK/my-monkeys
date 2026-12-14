@@ -45,7 +45,9 @@ project emptied it on purpose.
 
 - Continue without one, and say **"no skill for role `<role>`"** in your output.
 - In review, a file that no routing row matches is reviewed against the `language` role's
-  skills (if it is filled) plus `engineering-core:security`.
+  skills (if it is filled) plus `engineering-core:security`. A project `review.routing` row
+  with `mode: "add"` adds its skills to that fallback; a pack row that matches the file, or a
+  project row with `mode: "replace"`, takes its place.
 - Never fail, never block, and **never invent a skill id** to fill the gap.
 
 ## The registry a pack ships
@@ -85,7 +87,7 @@ plugins/<pack>/skills/conventions/conventions.json
 |---|---|
 | `format` | Must be `1`. |
 | `roles` | Role name → ordered skill ids that fill it. |
-| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
+| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. A pack row does not match a path under a dot-directory (`.claude/hooks/`, `.github/`) unless its glob names that directory (`.storybook/**`); a project `review.routing` row matches as written. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
 | `critical` | Findings that block the review gate. `id` is `<owner>.<kebab-name>` and is never renamed, because project waivers name it. `rule` is one sentence. `roles` lists the roles whose skills judge it. The owner `core` is reserved. |
 | `detect` | Optional. When `engineering-core:setup` should **recommend** the pack: `{ "dependencies"?: [...], "files"?: [...] }`. It matches when **any** listed package is declared in a project manifest (never a lockfile-only, transitive one) or **any** listed glob matches; a directory ends with `/` (`.storybook/`). Globs are relative to a manifest directory or the project root. |
 | `covers` | Optional. Which technologies the pack's skills **teach**, for the gap report. Each entry is a technology id from core's catalogue (`data/known-technologies.json` in this plugin), or, for a technology the catalogue lacks, an inline entry of the catalogue's shape: `{ "id", "name", "category"?, "dependencies", "files" }` (at least one of the two lists non-empty). An inline entry joins the catalogue for that run while the pack is active. An id found in neither place is reported and ignored. A pack with no `covers` covers nothing the report can see, and the report names it. |

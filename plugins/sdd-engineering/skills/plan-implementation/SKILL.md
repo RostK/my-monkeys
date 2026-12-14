@@ -80,11 +80,12 @@ you persist.
          skills, known pitfalls, test plan) plus its handoff markers.
 - [ ] 3. CLARIFY — act on the planner's markers IN THE MAIN THREAD:
          • "Open questions / clarifications" → ask the user via AskUserQuestion (batch related, recommend a default).
-           (The planner may try to ask directly; if it instead returns questions as markers, you relay them — same
-           graceful degradation as write-spec, since a subagent cannot reliably prompt the user.)
+           (The planner never asks the user itself: `AskUserQuestion` is unavailable to a subagent. It returns
+           its questions as markers and you relay them — the same split as write-spec and `spec-creator`.)
          • [RESEARCH NEEDED: …] → fan out one or more `researcher` agents in parallel (main-thread only — the
            planner cannot); feed their cited findings back by re-invoking the planner for a follow-up pass.
-         • Execution mode → confirm multi- vs single-agent (the planner recommends; you confirm via AskUserQuestion).
+         • Execution mode → confirm multi- vs single-agent (the planner recommends; you confirm via AskUserQuestion,
+           and pass the confirmed mode in the brief of any follow-up pass).
          Loop 2–3 until the plan has no blocking gap.
 - [ ] 4. PERSIST — write the plan to `PLAN-<SPEC-ID>-<slug>.md` in the effective plan directory (you
          do this — the planner is read-only), and say which directory it went to. Reuse the spec's SPEC-NN id + slug so spec ↔ plan ↔ code stay traceable.

@@ -84,6 +84,16 @@ stop and say so ("base not found", set `review.baseBranch` or `PR_SELF_REVIEW_BA
 review an empty scope instead: the gate stops with the same reason, and `record` writes nothing
 and exits non-zero.
 
+**One base for the review and the gate.** The gate works out the base again when it judges a
+gated command, from the same setting. `PR_SELF_REVIEW_BASE` reaches it only from the
+environment Claude Code was started with or the `env` block of a settings file. Passed as a
+prefix to one command (`PR_SELF_REVIEW_BASE=feature-a node … record`), it changes that
+command alone: the record is written against `feature-a`, the gate still compares against the
+configured base and finds the verdict stale. For a stacked branch, whose base is another
+feature branch, set the variable where the session starts (or in
+`.claude/settings.local.json`'s `env`) for as long as you work on that branch;
+`review.baseBranch` is one value for the whole project.
+
 With `<base>` resolved:
 
 - committed branch changes: `git diff <base>...HEAD`

@@ -99,9 +99,16 @@ So `["git push", "glab mr create"]` gates `glab mr create --fill`, `git push -u 
 - `review.extraSkills`: these skills are added to every bucket.
 - `review.routing`: for each row whose `match` glob (or one of its globs, matched against the
   repository-relative path) matches a changed file:
-  - `mode: "add"` (the default) adds the row's skills to that file's buckets;
-  - `mode: "replace"` reviews the file with only the row's skills plus `extraSkills`. A `replace` row
+  - `mode: "add"` (the default) adds the row's skills to that file's buckets. For a file that
+    no pack row matches, the row adds to the fallback: the file is still reviewed against the
+    `language` role's skills and `engineering-core:security`, and against the row's skills too;
+  - `mode: "replace"` reviews the file with only the row's skills plus `extraSkills`, and is
+    the one way to take the fallback away. A `replace` row
     with `skills: []` skips the file; the report lists it as "skipped by project routing".
+- A pack's row does not reach into a dot-directory (`.claude/`, `.github/`, `.storybook/`)
+  unless its glob names that directory: `**/hooks/**` matches `src/hooks/useCart.ts` and not
+  `.claude/hooks/scope-gate.mjs`. A project row matches as written, so a row of your own is how
+  you route such files.
 - A skill that is not installed in the session is reported as "unavailable project review skill".
   The review continues.
 - `.claude/engineering.json` itself is always reviewed. A change that weakens the gate (lowers

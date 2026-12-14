@@ -523,6 +523,69 @@ test("a pack routing row may name roles; they resolve to the effective fillers a
   assert.equal(skillsForFile(alone, "src/contracts/item.js").unmatched, true);
 });
 
+test("a pack row does not reach into a dot-directory its glob does not name; a project row matches as written", () => {
+  const ui = {
+    name: "ui-conventions",
+    registry: reg({
+      roles: { "frontend-architecture": ["ui-conventions:structure"] },
+      routing: [
+        { match: ["**/*.tsx", "**/hooks/**"], roles: ["frontend-architecture"], bucket: "UI" },
+        { match: ".storybook/**", skills: ["ui-conventions:stories"], bucket: "Stories" },
+      ],
+    }),
+  };
+  const effective = mergeConventions({
+    packs: [TS_PACK, ui],
+    project: { packs: null, routing: [{ match: ["**/hooks/*.sh"], skills: ["proj:shell"], mode: "add" }] },
+  });
+  const route = (file) => skillsForFile(effective, file);
+  // Claude Code hook scripts are not React hooks: the file falls back as an unmatched one.
+  assert.deepEqual(route(".claude/hooks/scope-gate.mjs"), {
+    skills: ["ts-conventions:typescript", CORE_SECURITY_SKILL], skipped: false, unmatched: true, sources: [],
+  });
+  assert.equal(route("packages/web/.cache/hooks/x.js").unmatched, true);
+  assert.equal(route(".github/components/Badge.tsx").unmatched, true);
+  // Outside a dot-directory nothing changes, and a dot-file is not a dot-directory.
+  assert.ok(route("apps/web/src/hooks/useCart.ts").skills.includes("ui-conventions:structure"));
+  assert.ok(route("apps/web/src/hooks/.eslintrc.js").skills.includes("ui-conventions:structure"));
+  // A pack glob that names the dot-directory reaches it.
+  assert.ok(route(".storybook/preview.tsx").skills.includes("ui-conventions:stories"));
+  assert.deepEqual(route(".storybook/preview.tsx").skills, ["ui-conventions:stories"], "per glob: **/*.tsx does not name it");
+  // The project's own row is matched as written, and adds to the fallback (no pack row matches).
+  assert.deepEqual(route(".claude/hooks/pre-push.sh"), {
+    skills: ["ts-conventions:typescript", CORE_SECURITY_SKILL, "proj:shell"], skipped: false, unmatched: false, sources: ["project"],
+  });
+});
+
+test("a project `add` row keeps the fallback of a file no pack row matches; a `replace` row ends it", () => {
+  const effective = mergeConventions({
+    packs: [TS_PACK],
+    project: {
+      packs: null,
+      routing: [
+        { match: ["scripts/**"], skills: ["proj:ops"], mode: "add" },
+        { match: ["scripts/vendor/**"], skills: ["proj:vendor"], mode: "replace" },
+        { match: ["**/*.ts"], skills: ["proj:ts-house"], mode: "add" },
+      ],
+    },
+  });
+  const route = (file, extra) => skillsForFile(effective, file, extra);
+  assert.deepEqual(route("scripts/deploy.sh", ["proj:house"]), {
+    skills: ["ts-conventions:typescript", CORE_SECURITY_SKILL, "proj:ops", "proj:house"], skipped: false, unmatched: false, sources: ["project"],
+  });
+  assert.deepEqual(route("scripts/vendor/tool.sh").skills, ["proj:vendor"]);
+  // Where a pack row matches, the pack routes the file and there is no fallback to keep.
+  assert.deepEqual(route("src/a.ts").skills, ["ts-conventions:typescript", "proj:ts-house"]);
+  // With the language role unfilled the fallback is security alone.
+  const bare = mergeConventions({ packs: [], project: { packs: null, routing: [{ match: ["scripts/**"], skills: ["proj:ops"] }] } });
+  assert.deepEqual(skillsForFile(bare, "scripts/deploy.sh").skills, [CORE_SECURITY_SKILL, "proj:ops"]);
+});
+
+test("the react-next pack's UI row does not claim .claude/hooks/", () => {
+  const out = mergeConventions({ packs: FOUR.map(realPack), project: { packs: null } });
+  assert.deepEqual(skillsForFile(out, ".claude/hooks/scope-gate.mjs").skills, [id(TS, "typescript-expert"), "engineering-core:security"]);
+});
+
 test("AC-7: a file no row matches gets the language fillers and core security; with none, security alone", () => {
   const withTs = mergeConventions({ packs: [TS_PACK], project: { packs: null } });
   assert.deepEqual(skillsForFile(withTs, "scripts/deploy.sh"), {

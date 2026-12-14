@@ -4,6 +4,13 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.4] - 2026-12-14
+
+### Fixed
+- Telemetry: a resumed agent's `durationMs` included the time it sat idle. The harness can write an agent's closing answer after the hook has read the transcript, so that entry opened the next row and the row ran from the previous stop (1,437 s logged for about 245 s of work). A row that follows a watermark is now timed from the first prompt in its slice: the message that resumed the agent, or the user's next message on a `Stop` row. Token figures are unchanged.
+- Telemetry: `toolUses` was about twice the real count on transcripts that hold `api-request…` records, which repeat earlier tool calls without a message id. Those records are skipped.
+- `implementation-planner` listed `AskUserQuestion` in its tools and was told to use it, which a subagent cannot. The tool is removed; the agent returns its questions and its recommended execution mode as markers, and `plan-implementation` relays them, as `write-spec` does for `spec-creator`.
+
 ## [2.0.3] - 2026-12-10
 
 ### Changed

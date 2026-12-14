@@ -21,7 +21,7 @@
 //       Prints { packs, roles, unfilledRoles, routing, critical, files?, diagnostics } as
 //       JSON. The exit code is always 0: callers read `diagnostics`, not the exit code.
 // Library: import { CORE_ROLES, CORE_CRITICAL, parseRegistry, mergeConventions,
-//                   skillsForFile, globToRegExp } from "./resolve-conventions.mjs";
+//                   skillsForFile, rowMatches, globToRegExp } from "./resolve-conventions.mjs";
 
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
@@ -301,18 +301,36 @@ export function globToRegExp(glob) {
 
 const CONFIG_FILE = ".claude/engineering.json";
 
+// Whether one routing row matches a path. A pack row describes a stack's source layout (a
+// "hooks" or "components" folder at any depth), and a dot-directory is tooling, not that
+// layout: .claude/hooks/ holds Claude Code hook scripts, not React hooks. So a pack row's glob
+// matches a path under a dot-directory only when the glob names that directory itself (a
+// ".storybook" segment). A project row is the project's own statement and matches as written.
+export function rowMatches(row, path) {
+  const hidden = row.source === "project" ? [] : path.split("/").slice(0, -1).filter((dir) => dir.startsWith("."));
+  return row.match.some((glob) => {
+    if (hidden.length > 0) {
+      const named = String(glob).replace(/\\/g, "/").split("/");
+      if (!hidden.every((dir) => named.includes(dir))) return false;
+    }
+    return globToRegExp(glob).test(path);
+  });
+}
+
 /**
  * The review skills for one changed file (AC-10 routing, SPEC-04 AC-25).
  * Pack rows and project `add` rows add up. A matching project `replace` row leaves only
- * the `replace` rows' skills; with none, the file is skipped. A file no row matches gets
- * the `language` fillers and the core security skill (AC-7). `extraSkills` join every
- * reviewed file. The project config file is never skipped.
+ * the `replace` rows' skills; with none, the file is skipped. A file no pack row matches gets
+ * the `language` fillers and the core security skill (AC-7), and a project `add` row adds to
+ * those: only a `replace` row takes them away. `unmatched` is true when no row at all matches.
+ * `extraSkills` join every reviewed file. The project config file is never skipped. A pack row does not reach into a
+ * dot-directory its glob does not name (see rowMatches).
  */
 export function skillsForFile(effective, file, extraSkills = []) {
   const path = String(file).replace(/\\/g, "/").replace(/^\.\//, "");
   // A pack row whose roles are all unfilled and that has no skills of its own reviews nothing.
   const matched = effective.routing.filter(
-    (row) => (row.skills.length > 0 || row.mode === "replace") && row.match.some((glob) => globToRegExp(glob).test(path)),
+    (row) => (row.skills.length > 0 || row.mode === "replace") && rowMatches(row, path),
   );
   const replace = matched.filter((row) => row.mode === "replace");
   const sources = unique(matched.map((row) => row.source));
@@ -321,8 +339,9 @@ export function skillsForFile(effective, file, extraSkills = []) {
     if (skills.length === 0 && path !== CONFIG_FILE) return { skills: [], skipped: true, unmatched: false, sources };
     return { skills: unique([...skills, ...extraSkills]), skipped: false, unmatched: false, sources };
   }
-  if (matched.length === 0) {
-    return { skills: unique([...effective.roles.language.skills, CORE_SECURITY_SKILL, ...extraSkills]), skipped: false, unmatched: true, sources };
+  if (matched.every((row) => row.source === "project")) {
+    const skills = [...effective.roles.language.skills, CORE_SECURITY_SKILL, ...matched.flatMap((row) => row.skills), ...extraSkills];
+    return { skills: unique(skills), skipped: false, unmatched: matched.length === 0, sources };
   }
   return { skills: unique([...matched.flatMap((row) => row.skills), ...extraSkills]), skipped: false, unmatched: false, sources };
 }

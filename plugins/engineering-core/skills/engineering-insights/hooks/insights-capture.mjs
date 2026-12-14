@@ -29,10 +29,14 @@
 // With no config file and no env vars the nudge names each touched module's LEARNINGS.md.
 // If the reader cannot be loaded, INSIGHTS_FILE and the defaults apply.
 //
+// Every run appends one line to engineering-insights-<session>.log in the temp directory:
+// the time and what the hook did (off, loop, already-nudged, unchanged, nudged). When a
+// session seems to be nudged more than once, that file says whether the hook did it.
+//
 // Registered as a Stop hook (via the plugin's hooks/hooks.json). Never breaks the
 // session: every path exits 0.
 
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -158,18 +162,31 @@ function changedSince(cwd, start) {
 
 try {
   const input = JSON.parse(readFileSync(0, "utf8") || "{}");
-  const settings = await readSettings(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
-  if (!settings.nudge) process.exit(0); // insights.nudge: false
-  if (input.stop_hook_active === true) process.exit(0); // anti-loop
-
   const safe = String(input.session_id || "unknown").replace(/[^a-zA-Z0-9_-]/g, "_");
+  /** Records what this run did, then leaves quietly. The log is a diagnostic: it never fails the hook. */
+  const note = (outcome) => {
+    try {
+      appendFileSync(join(tmpdir(), `engineering-insights-${safe}.log`), `${new Date().toISOString()} ${outcome}\n`);
+    } catch {
+      // no log, same behaviour
+    }
+  };
+  const quiet = (outcome) => {
+    note(outcome);
+    process.exit(0);
+  };
+  const settings = await readSettings(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+  if (!settings.nudge) quiet("off"); // insights.nudge: false
+  if (input.stop_hook_active === true) quiet("loop"); // anti-loop
+
   const marker = join(tmpdir(), `engineering-insights-${safe}.nudged`);
-  if (existsSync(marker)) process.exit(0); // already nudged this session
+  if (existsSync(marker)) quiet("already-nudged"); // already nudged this session
 
   const start = sessionStart(input.transcript_path);
   const changed = start === null ? null : changedSince(input.cwd || process.cwd(), start);
-  if (changed === false) process.exit(0); // nothing to capture yet; the nudge stays available
+  if (changed === false) quiet("unchanged"); // nothing to capture yet; the nudge stays available
   writeFileSync(marker, "1");
+  note("nudged");
 
   process.stdout.write(
     JSON.stringify({

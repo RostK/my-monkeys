@@ -230,6 +230,70 @@ test('a second event on the same transcript counts only the calls written since 
   assert.equal(rows[1].tokens, 960);
 });
 
+test('a resumed agent is timed from the message that resumed it, not from its previous stop', (t) => {
+  const dir = workdir(t);
+  const transcript = join(dir, 'agent.jsonl');
+  // The hook reads the transcript before the closing answer (msg_3) is written.
+  const first = threeCalls();
+  const closing = first.pop();
+  writeFileSync(transcript, jsonl(first));
+  const [before] = fire(dir, subagentStop(transcript));
+  assert.equal(before.durationMs, 21_000); // 10:00:00 → 10:00:21
+
+  // The closing answer lands, the agent idles for 24 minutes, then works for 40 seconds.
+  appendFileSync(
+    transcript,
+    jsonl([
+      closing,
+      user('2026-10-12T10:25:00.000Z'),
+      assistant('2026-10-12T10:25:10.000Z', 'msg_4', [7, 60, 800, 93], [toolUse], 'tool_use'),
+      user('2026-10-12T10:25:11.000Z', { message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tool-1' }] } }),
+      assistant('2026-10-12T10:25:40.000Z', 'msg_5', [1, 10, 900, 0], [text], 'end_turn'),
+    ]),
+  );
+  const rows = fire(dir, subagentStop(transcript));
+
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].durationMs, 40_000); // 10:25:00 → 10:25:40, not from 10:01:30
+  // The late closing answer is still billed, on this row: msg_3 + msg_4 + msg_5.
+  assert.equal(rows[1].modelCalls, 3);
+  assert.equal(rows[1].tokens, 4155 + 960 + 911);
+});
+
+test('a slice after a watermark with no prompt in it is timed from its first entry', (t) => {
+  const dir = workdir(t);
+  const transcript = join(dir, 'agent.jsonl');
+  writeFileSync(transcript, jsonl(threeCalls()));
+  fire(dir, subagentStop(transcript));
+  appendFileSync(
+    transcript,
+    jsonl([
+      assistant('2026-10-12T10:05:00.000Z', 'msg_4', [7, 60, 800, 93], [toolUse], 'tool_use'),
+      assistant('2026-10-12T10:05:09.000Z', 'msg_5', [1, 10, 900, 0], [text], 'end_turn'),
+    ]),
+  );
+  const rows = fire(dir, subagentStop(transcript));
+  assert.equal(rows[1].durationMs, 9_000);
+});
+
+test('api-request records repeat earlier tool calls and are not counted', (t) => {
+  const dir = workdir(t);
+  const transcript = join(dir, 'agent.jsonl');
+  const entries = threeCalls();
+  // What the harness writes before the next call: the request, with the turns so far.
+  entries.splice(
+    2,
+    0,
+    { type: 'api-request-blob', hash: 'h1', message: { role: 'assistant', content: [toolUse] } },
+    { type: 'api-request', timestamp: '2026-10-12T10:00:05.500Z' },
+  );
+  writeFileSync(transcript, jsonl(entries));
+  const [row] = fire(dir, subagentStop(transcript));
+  assert.equal(row.toolUses, 2); // msg_1 and msg_2, as without the request records
+  assert.equal(row.modelCalls, 3);
+  assert.equal(row.tokens, 8285);
+});
+
 for (const [kind, payload, agent, agentId] of [
   ['an agent', subagentStop, 'implementer', 'agent-1'],
   ['the main thread', stop, 'main', null],

@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,6 +107,12 @@ function setup(t, { repo = true, transcript = true } = {}) {
     },
     /** One stop; true when the hook blocked it with the nudge. */
     stop: (extra = {}) => nudge(extra) !== null,
+    /** What each run so far recorded in the session's log, in order. */
+    log: () =>
+      readFileSync(join(temp, 'engineering-insights-session-1.log'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => line.split(' ')[1]),
   };
 }
 
@@ -128,6 +134,16 @@ test('a tracked file changed in the session: the first stop is nudged, and only 
   s.write('app.js', 'export const a = 2;\n', { now: true });
   assert.equal(s.stop(), true);
   assert.equal(s.stop(), false);
+});
+
+test('every run records what it did in the session log', (t) => {
+  const s = setup(t);
+  assert.equal(s.stop(), false);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  assert.equal(s.stop(), true);
+  assert.equal(s.stop({ stop_hook_active: true }), false);
+  assert.equal(s.stop(), false);
+  assert.deepEqual(s.log(), ['unchanged', 'nudged', 'loop', 'already-nudged']);
 });
 
 test('a new file is a change, though git does not track it yet', (t) => {

@@ -4,6 +4,19 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-14
+
+### Fixed
+- Review routing: a pack's row no longer matches a path under a dot-directory unless its glob names that directory. `react-next-pack`'s UI row lists `**/hooks/**`, so Claude Code hook scripts in `.claude/hooks/` (plain Node) were reviewed against the React skills; they are now unmatched files and get the `language` skills and `engineering-core:security`. The same holds for the other packs' folder globs (`**/components/**`, `**/routes/**`, `**/core/**`) and for `.github/`, `.storybook/` and the like. A project `review.routing` row matches as written, so a row of your own still routes such files. The resolver exports `rowMatches`.
+- Review routing: a project `review.routing` row with `mode: "add"` no longer takes away the fallback of a file no pack row matches. Such a file is reviewed against the `language` skills, `engineering-core:security` and the row's skills; before, it got the row's skills alone, so adding a house-rules row to `scripts/**` silently dropped the security review of those files. A `mode: "replace"` row still leaves only its own skills. The resolver reports such a file with `unmatched: false` and `sources: ["project"]`, and the gap report's `reviewedBy` lists the fallback skills for it. A row that already names the language and security skills gives the same result as before.
+
+### Added
+- `engineering-insights`: the Stop hook appends one line per run to `engineering-insights-<session>.log` in the temp directory, with the time and what it did (`off`, `loop`, `already-nudged`, `unchanged`, `nudged`). It is there to tell a second nudge by the hook from a session that repeats the learnings pass on its own.
+
+### Changed
+- `pr-self-review`: the skill says that `PR_SELF_REVIEW_BASE` must be set where Claude Code starts (or in a settings file's `env`) for the push gate to see it, and what that means for a stacked branch. Before, only the README did.
+- `setup`: `doctor` no longer calls a project's own skill "foreign". The `list` key keeps its name; the report says "not recorded by this tool".
+
 ## [1.1.2] - 2026-12-10
 
 ### Fixed

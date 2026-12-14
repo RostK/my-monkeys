@@ -136,7 +136,10 @@ test("D-15: a routing row that reviews the evidence file is reported, not the fa
   const out = report({ config: { "review.routing": [{ match: ["playwright.config.*"], skills: ["e2e-review"], mode: "add" }], "review.extraSkills": ["house-style"] } });
   const file = out.gaps.find((g) => g.id === "playwright").evidence.files[0];
   assert.equal(file.fallback, false);
-  assert.deepEqual(file.reviewedBy, ["e2e-review", "house-style"]);
+  // A project `add` row adds to the fallback's skills; it does not take them away.
+  assert.ok(file.reviewedBy.includes("engineering-core:security"));
+  assert.ok(file.reviewedBy.some((s) => s.startsWith("typescript-pack" + ":")), JSON.stringify(file.reviewedBy));
+  assert.deepEqual(file.reviewedBy.slice(-2), ["e2e-review", "house-style"]);
   // Neither project skill has a provenance record.
   assert.deepEqual(out.routedWithoutProvenance, ["e2e-review", "house-style"]);
   assert.equal(out.gaps.length, 5, "a routed skill without a record covers nothing");
