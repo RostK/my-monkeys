@@ -9,6 +9,7 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 ### Added
 - `sdd.designReview: "required"`: a slot for a design review between the plan and the build. `plan-implementation` ends by saying the plan needs one, and `run-plan` stops at intake (new step 1b), before any brief or implementer, until the plan file carries `Design review: approved by <who>, <YYYY-MM-DD>`. It writes that line only on the user's explicit word that the review happened. The plugin runs no review itself: who reviews, and how, is the project's own. Default `"off"`: nothing changes.
 - Evals: `16-design-review-missing` and `16-design-review-present`.
+- `plan-verifier` names a second input: one document that is both spec and plan (a task charter with criteria and scope, with or without task units), plus the commits that implement it. Criteria and scope come from that document, the definition-of-done pass is skipped when it has no units, and a missing plan is not reported as a gap. This already worked; it is now stated, so it cannot be removed by accident.
 
 ## [2.1.1] - 2026-12-14
 
