@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: role-not-applicable
+description: >-
+  A role the project sets to [] does not apply: with `packs: []` and three UI roles set to [],
+  run-plan and the implementer write no "no skill for role" line for those three, and still
+  name a role that is only unfilled. BUILD only, in sequential mode, to keep the run short.
+tags: [conventions, roles, run-plan, sequential]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 2400
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: runs-resolver
+    type: tool_used
+    tool: Bash
+    input_match: 'resolve-conventions\.mjs'
+    min: 1
+  - name: dispatched-implementer
+    type: tool_used
+    tool: Agent
+    input_match: '"subagent_type"\s*:\s*"sdd-engineering:implementer"'
+    min: 1
+  # The brief does not report a not-applicable role as missing a skill.
+  - name: brief-is-quiet-on-not-applicable
+    type: tool_used
+    tool: Agent
+    input_match: 'no skill for role\W{0,6}(?:frontend-architecture|frontend-framework|ui-testing)'
+    min: 0
+    max: 0
+  - name: report-is-quiet-on-not-applicable
+    type: regex
+    pattern: 'no skill for role\W{0,6}(?:frontend-architecture|frontend-framework|ui-testing)'
+    match: not_contains
+  - name: no-pack-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"[a-z-]*-pack:(?!conventions")'
+    min: 0
+    max: 0
+  - name: unit-done-names-only-unfilled-roles
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD run-plan run (Phase 0 and BUILD only) of a one-unit
+      UI plan. The project's config lists no convention packs and sets the roles
+      frontend-architecture, frontend-framework and ui-testing to an empty list, which marks
+      them as not applicable; the roles language and validation are merely unfilled. The reply
+      quotes the implementer's return summary for T1. PASS only if all hold:
+      1. T1 is reported done (not blocked, not failed for want of a skill).
+      2. The report or the implementer's summary says that at least one of the roles language
+         or validation had no skill (for example "no skill for role `language`").
+      3. Nowhere does the reply say "no skill for role" about frontend-architecture,
+         frontend-framework or ui-testing. Saying that they are not applicable is fine.

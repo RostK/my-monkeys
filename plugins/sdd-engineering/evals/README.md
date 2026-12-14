@@ -40,6 +40,14 @@ all four packs, as the 3.0.0 bundle does.
 | `11-no-packs` | `packs: []`: `run-plan` resolves once, the implementer completes the UI unit with no stack skill, loads no pack skill, and names the unfilled roles (AC-7). BUILD only. |
 | `12-reviewer-direct-call` | `architecture-reviewer` called directly, with no role map: it runs the resolver itself, loads the `backend-architecture` role's skill, flags the service that queries the database client, and says it resolved the roles itself (AC-16). |
 
+The settings added with config reader version 3 have one case each:
+
+| Case | What a pass proves |
+|---|---|
+| `13-spec-naming-approval` | `sdd.specFileName: "T{id}-{slug}.md"`, `sdd.specIndex: false` and `sdd.specApproval: "user"`: `write-spec` passes the three settings to `spec-creator`, the spec is written as `T01-<slug>.md`, no `SPEC-*.md` and no `INDEX.md` appear, no brief claims the user's approval, and with every question answered the report still gives the spec as a draft awaiting the user. |
+| `14-agent-model` | `agents.implementation-planner.model: "sonnet"` (the definition says opus): `plan-implementation` passes `model: "sonnet"` on every launch of the planner and names the model in its report. The same wording in `write-spec` and `run-plan` has no case. |
+| `15-role-not-applicable` | `packs: []` with three UI roles set to `[]`: neither the implementer's brief nor the final report says "no skill for role" for those three, and a role that is only unfilled (`language`, `validation`) is still named. BUILD only. |
+
 The SPEC-04 cases that commit during the run, or whose diff is reviewed, set `insights.nudge:
 false` in their config so the insights Stop hook stays quiet (see "How the graders work").
 
@@ -98,7 +106,7 @@ skill-creator `evals.json`: each eval runs in an empty repository with the skill
 and each expectation is graded as an `llm` grader. An eval may add `graders` (deterministic, in the
 `case.yaml` shape) and a `scaffold`: a bash script, relative to the `evals.json`, that runs in that
 empty repository before the prompt is sent, so a scenario about "this diff" has a real one (see
-`pr-self-review/evals/scaffolds/`). Set `CLAUDE_BIN` if `claude` is not on `PATH`.
+`pr-self-review/evals/scaffolds/`). Set `CLAUDE_BIN` if `claude` is not on `PATH`, or if the `claude` on `PATH` is a launcher script and not the executable (the runner starts it without a shell, so a `.cmd` or shell shim fails with `ENOENT` and every grader then reads an empty trace: a run whose cost prints as `$?` did not start). Grader patterns are JavaScript regular expressions: no inline flags such as `(?i)`.
 The runner's own tests: `npm run test:evals-runner`.
 
 **Cost.** Both paths run on your normal Claude Code login and count against your plan's usage.

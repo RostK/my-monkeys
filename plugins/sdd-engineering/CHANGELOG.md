@@ -11,6 +11,7 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 - `sdd.specIndex: false`: no `INDEX.md`. `spec-creator` neither reads nor writes one and takes the next number from the file names.
 - `sdd.specApproval: "user"`: a spec stays `draft` until the user approves it. `write-spec` asks at the end and passes `Approved by the user: yes`; `spec-creator` writes `approved` only with that line, so a headless call never approves. The default `"auto"` keeps today's rule.
 - `agents.<name>.model`: the model an agent is launched on. `write-spec` (`spec-creator`, `researcher`), `plan-implementation` (`implementation-planner`, `researcher`) and `run-plan` (`implementer`, `plan-verifier`, `architecture-reviewer`) pass it on the launch and name it in their report. An agent that is not listed runs on its definition's model. The models in the agent definitions are unchanged.
+- Evals: `13-spec-naming-approval`, `14-agent-model` and `15-role-not-applicable`, one case per new setting.
 - A role the project set to `[]` is not applicable: the orchestrating skills and the agents write no "no skill for role" line for it (needs `engineering-core` 1.2.0; with an older one nothing changes).
 
 ## [2.0.4] - 2026-12-14
