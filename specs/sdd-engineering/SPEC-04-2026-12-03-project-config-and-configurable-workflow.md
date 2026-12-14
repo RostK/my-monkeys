@@ -4,6 +4,14 @@
 - **Module:** `sdd-engineering` (cross-cutting: `engineering-paved-path` hooks + skills, `schemas/`, `docs/`)
 - **Date:** 2026-12-03
 - **Status:** implemented by PLAN-04 (pull request 30, 2026-12-06). Approved (NC-1 … NC-5 resolved by the maintainer, 2026-12-03)
+- **Amended:** 2026-12-14, after the first full use of the plugins in another repository (pull
+  request 55). Config reader version 3 adds four keys under AC-39's rule (keys are only added):
+  `sdd.specFileName`, `sdd.specIndex`, `sdd.specApproval` and `agents`. They are specified in
+  `docs/ENGINEERING-CONFIG.md` ("Spec naming, index and approval", "Agent models"), not by an
+  AC here; with none set, every AC below holds as written. Where an AC says `SPEC-*.md` or
+  `INDEX.md`, read the effective file name and "when the index is kept". AC-25 is unchanged, and
+  the resolver now does what it says for a file no pack row matches: an `add` row adds to that
+  file's fallback skills (SPEC-05 AC-7) and no longer takes their place.
 - **Revised:** 2026-12-03, after review. Added AC-36 (config lookup walks up to the repository
   root), AC-37 (`sdd.retroDir`), AC-38 (sequential-mode checkpoints), AC-39 (v1 key stability and
   `readerVersion`), and eval case 09 (AC-33). `review.baseBranch` now defaults to SPEC-03 AC-35's

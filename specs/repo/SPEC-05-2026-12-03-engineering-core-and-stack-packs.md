@@ -5,6 +5,11 @@
   `plugins/architecture-review`, four new plugins, `.claude-plugin/marketplace.json`, `site/data`, `docs/`)
 - **Date:** 2026-12-03
 - **Status:** implemented by PLAN-05 (R1 merged 2026-12-07; R2, the cut-over, in its own pull request). NC-1 … NC-4 resolved 2026-12-03; T0 ran 2026-12-07 (D-4).
+- **Amended:** 2026-12-14, after the first full use of the plugins in another repository (pull
+  request 55). Three changes to AC-7 and AC-10, marked "Amended" where they apply: a role the
+  project sets to `[]` is *not applicable* and is not reported; a pack routing row does not match
+  under a dot-directory its glob does not name; a project `add` row keeps the fallback of a file
+  no pack row matches. Existing AC numbers are unchanged.
 - **Revised:** 2026-12-03, after review. Role resolution now happens once, on the main thread, through
   a script (AC-29; AC-16 and D-4 rewritten to match SPEC-04 AC-13). Added AC-30 (no cross-pack skill
   IDs in core or packs), AC-31 (unit briefs carry routed skills), EC-9 and an uninstall note in the
@@ -221,7 +226,13 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   stating "no skill for role `<role>`" in its output. In review, a file that no routing row matches
   is reviewed against `language` (if it is filled) plus `engineering-core:security`. A consumer shall
   not fail, block or invent a skill ID.
+  *Amended 2026-12-14:* a role the project sets to `[]` in `.claude/engineering.json` is **not
+  applicable**. The resolver marks it `notApplicable`, lists it under `notApplicableRoles` and not
+  under `unfilledRoles`, and no consumer states "no skill for role" for it. The review fallback of
+  the second sentence also applies to a file matched only by project rows with `mode: "add"`,
+  whose skills are added to it; a project `replace` row is the one way to take it away.
   *Verify:* eval case with `packs: []` → implementer completes and its summary names the unfilled roles.
+  Eval case `15-role-not-applicable` → no such line for a role set to `[]`.
 
 ### 5.3 Pack registry (D-1)
 
@@ -252,6 +263,8 @@ restructure must add new plugins. It can't rename `engineering-paved-path` (→ 
   `review.waivers` entry (SPEC-04 AC-40). For `review.routing`, pack
   rows are always appended; project rows keep SPEC-04 AC-25 semantics, so a project row with
   `mode: "replace"` overrides every pack row for the files it matches (and `skills: []` skips them).
+  *Amended 2026-12-14:* a pack row matches a path under a dot-directory (`.claude/`, `.github/`)
+  only when its glob names that directory; a project row matches as written.
   *Verify:* table-driven fixture of three layers → documented effective result, including one project
   `replace` row shadowing a pack row.
 - **AC-11.** `.claude/engineering.json` (SPEC-04) shall gain three optional keys: `packs` (ordered array
