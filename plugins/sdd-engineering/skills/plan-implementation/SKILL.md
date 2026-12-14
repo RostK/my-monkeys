@@ -108,7 +108,12 @@ you persist.
 - [ ] 6. (OPTIONAL) RETRO — if this phase fanned out several agents (planner re-invocations, researchers), offer
          **`sdd-engineering:retro`** while the per-agent telemetry is still fresh in context, before it scrolls out.
 - [ ] 7. HANDOFF — point the user to `sdd-engineering:run-plan` on the persisted `PLAN-<SPEC-ID>-<slug>.md`
-         for build → review → fix → gate.
+         for build → review → fix → gate. When `values["sdd.designReview"]` (from the config
+         output above) is `required`, say first that this project requires a **design review of
+         the plan before it is built**, that the review is the project's own (you do not run
+         one, and approving the plan at step 5 is not it), and that `run-plan` will start BUILD
+         only once the plan file carries the line
+         `Design review: approved by <who>, <YYYY-MM-DD>`. Do not write that line yourself.
 ```
 
 ## Quality bar for a plan

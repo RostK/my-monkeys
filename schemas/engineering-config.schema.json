@@ -73,6 +73,10 @@
           "description": "Who approves a spec. \"auto\": it becomes approved once no open question is left (default). \"user\": it stays draft until the user says it is approved.",
           "enum": ["auto", "user"]
         },
+        "designReview": {
+          "description": "Whether a plan needs a design review before run-plan builds it. \"off\": no (default). \"required\": run-plan starts BUILD only when the plan file carries a `Design review:` line naming who approved it and when; the review itself is the project's own.",
+          "enum": ["off", "required"]
+        },
         "worktrees": {
           "description": "How run-plan isolates implementer units.",
           "type": "object",

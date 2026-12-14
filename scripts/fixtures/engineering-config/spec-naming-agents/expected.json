@@ -12,12 +12,14 @@
         "model": "opus"
       },
       "implementer": {}
-    }
+    },
+    "sdd.designReview": "required"
   },
   "source": {
     "sdd.specFileName": "file",
     "sdd.specIndex": "file",
     "sdd.specApproval": "file",
-    "agents": "file"
+    "agents": "file",
+    "sdd.designReview": "file"
   }
 }

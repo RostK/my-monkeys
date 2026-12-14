@@ -55,6 +55,7 @@ not reach the hook that judges that command.
 | `sdd.specDir` | path | `specs` | `SDD_SPEC_DIR` | Where `spec-creator` writes specs and the spec `INDEX.md`. |
 | `sdd.specFileName` | file-name pattern | `SPEC-{id}-{date}-{slug}.md` | none | The file name of a new spec; see "Spec naming, index and approval". |
 | `sdd.specIndex` | boolean | `true` | none | Whether `spec-creator` keeps `INDEX.md` in the spec directory. |
+| `sdd.designReview` | `"off"` or `"required"` | `off` | none | Whether `run-plan` builds a plan only after a design review; see "Design review". |
 | `sdd.specApproval` | `"auto"` or `"user"` | `auto` | none | Who approves a spec: `auto` when no open question is left, `user` only on your word. |
 | `sdd.planDir` | path | `plans` | `SDD_PLAN_DIR` | Where `implementation-planner` writes plans. |
 | `sdd.retroDir` | path | `retros` | `SDD_RETRO_DIR` | Where `retro` writes its reports and `trends.md`. |
@@ -101,6 +102,21 @@ keeping specs. With none of them set, nothing changes.
   `approved` once no `[NEEDS CLARIFICATION]` marker is left and the brief asks for it.
 
 The spec template stays optional: `spec-creator` uses the project's template when it has one.
+
+### Design review
+
+Some repositories require a design review between the plan and the build. With
+`sdd.designReview: "required"`:
+
+- `plan-implementation` ends by saying that the plan needs a design review before it can be
+  built, and names the line `run-plan` will look for.
+- `run-plan` starts BUILD only when the plan file carries a line of the form
+  `Design review: approved by <who>, <YYYY-MM-DD>`. Without it, it stops at intake and asks. It
+  writes that line only on your explicit word that the review happened, with the name you give.
+- The plugin does not run the review. Who reviews the plan, and how (a person, an adversarial
+  agent on a stronger model, a meeting), is the repository's own business; the flow keeps the slot.
+
+With `"off"` (the default) nothing changes.
 
 ### Agent models
 

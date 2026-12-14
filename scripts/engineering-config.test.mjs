@@ -67,6 +67,7 @@ function defaultValues(projectRoot) {
     "sdd.specFileName": "SPEC-{id}-{date}-{slug}.md",
     "sdd.specIndex": true,
     "sdd.specApproval": "auto",
+    "sdd.designReview": "off",
     "agents": {},
   };
 }

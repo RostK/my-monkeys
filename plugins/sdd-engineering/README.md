@@ -83,7 +83,8 @@ A project can commit `.claude/engineering.json` at its repository root to move t
 retro directories (for example under `docs/sdd/`), give `run-plan` worktree setup commands (installs,
 codegen) or run its units one at a time in the main tree (`sdd.worktrees.mode: "sequential"`), and
 set the telemetry ledger. It can also fit the spec step to its own habits (`sdd.specFileName`,
-`sdd.specIndex`, and `sdd.specApproval: "user"` so that only your word approves a spec) and choose
+`sdd.specIndex`, `sdd.specApproval: "user"` so that only your word approves a spec, and
+`sdd.designReview: "required"` so that `run-plan` waits for a design review of the plan) and choose
 the model an agent runs on (`agents.plan-verifier.model`). Every key, its default and its environment override are in
 [`docs/ENGINEERING-CONFIG.md`](../../docs/ENGINEERING-CONFIG.md). Without the file nothing changes.
 

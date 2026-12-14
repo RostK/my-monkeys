@@ -6,7 +6,7 @@
 - **Status:** implemented by PLAN-04 (pull request 30, 2026-12-06). Approved (NC-1 … NC-5 resolved by the maintainer, 2026-12-03)
 - **Amended:** 2026-12-14, after the first full use of the plugins in another repository (pull
   request 55). Config reader version 3 adds four keys under AC-39's rule (keys are only added):
-  `sdd.specFileName`, `sdd.specIndex`, `sdd.specApproval` and `agents`. They are specified in
+  `sdd.specFileName`, `sdd.specIndex`, `sdd.specApproval`, `sdd.designReview` and `agents`. They are specified in
   `docs/ENGINEERING-CONFIG.md` ("Spec naming, index and approval", "Agent models"), not by an
   AC here; with none set, every AC below holds as written. Where an AC says `SPEC-*.md` or
   `INDEX.md`, read the effective file name and "when the index is kept". AC-25 is unchanged, and

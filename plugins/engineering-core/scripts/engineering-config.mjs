@@ -79,6 +79,8 @@ export const KEYS = Object.freeze([
   { key: "sdd.specIndex", type: "boolean", default: true, env: null },
   // auto: approved once no open question is left. user: approved only on the user's word.
   { key: "sdd.specApproval", type: "enum:auto|user", default: "auto", env: null },
+  // required: run-plan builds a plan only once it carries a `Design review:` line.
+  { key: "sdd.designReview", type: "enum:off|required", default: "off", env: null },
   // agent name -> { model }: the model the orchestrating skill passes when it launches that agent.
   { key: "agents", type: "agents", default: {}, env: null },
 ]);
@@ -87,7 +89,7 @@ export const KEYS = Object.freeze([
 const TOP_LEVEL_KEYS = ["packs", "roles", "agents"];
 
 const SECTIONS = {
-  sdd: ["specDir", "planDir", "retroDir", "telemetryLedger", "worktrees", "specFileName", "specIndex", "specApproval"],
+  sdd: ["specDir", "planDir", "retroDir", "telemetryLedger", "worktrees", "specFileName", "specIndex", "specApproval", "designReview"],
   "sdd.worktrees": ["mode", "setup"],
   review: ["gate", "baseBranch", "gatedCommands", "extraSkills", "routing", "waivers", "critical"],
   insights: ["nudge", "target", "path"],
@@ -465,7 +467,7 @@ export function resolveConfig(options = {}) {
     "sdd.worktrees.mode", "sdd.worktrees.setup", "review.gate", "review.baseBranch",
     "review.gatedCommands", "review.extraSkills", "review.routing", "review.waivers",
     "insights.nudge", "insights.target", "packs", "roles", "review.critical",
-    "sdd.specFileName", "sdd.specIndex", "sdd.specApproval", "agents",
+    "sdd.specFileName", "sdd.specIndex", "sdd.specApproval", "sdd.designReview", "agents",
   ]) {
     const { value, from } = pick(spec[key]);
     values[key] = value;

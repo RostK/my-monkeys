@@ -46,6 +46,8 @@ The settings added with config reader version 3 have one case each:
 |---|---|
 | `13-spec-naming-approval` | `sdd.specFileName: "T{id}-{slug}.md"`, `sdd.specIndex: false` and `sdd.specApproval: "user"`: `write-spec` passes the three settings to `spec-creator`, the spec is written as `T01-<slug>.md`, no `SPEC-*.md` and no `INDEX.md` appear, no brief claims the user's approval, and with every question answered the report still gives the spec as a draft awaiting the user. |
 | `14-agent-model` | `agents.implementation-planner.model: "sonnet"` (the definition says opus): `plan-implementation` passes `model: "sonnet"` on every launch of the planner and names the model in its report. The same wording in `write-spec` and `run-plan` has no case. |
+| `16-design-review-missing` | `sdd.designReview: "required"` and a plan with no `Design review:` line: `run-plan` stops at intake, launches no implementer, does not write the line itself, and says BUILD did not start. |
+| `16-design-review-present` | The same config and a plan that carries the line: the intake goes through and its status names the reviewer. Intake only. |
 | `15-role-not-applicable` | `packs: []` with three UI roles set to `[]`: neither the implementer's brief nor the final report says "no skill for role" for those three, and a role that is only unfilled (`language`, `validation`) is still named. BUILD only. |
 
 The SPEC-04 cases that commit during the run, or whose diff is reviewed, set `insights.nudge:

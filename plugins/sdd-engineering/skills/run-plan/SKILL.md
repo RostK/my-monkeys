@@ -78,7 +78,7 @@ spend. The ratios between them hold.)*
 
 ## Hard boundaries
 1. **You never write code.** All edits go through `implementer`. You orchestrate, ask, and integrate.
-2. **A plan is required.** If no `PLAN-*.md` is provided or found, stop and tell the user to
+2. **A plan is required**, and with `sdd.designReview: "required"` a reviewed one (Phase 0 step 1b). If no `PLAN-*.md` is provided or found, stop and tell the user to
    run `sdd-engineering:plan-implementation` first (and `sdd-engineering:write-spec` before that). Do
    not invent a plan.
 3. **Never proceed on red.** A build wave hands off only when its tests + typecheck are green; a
@@ -155,6 +155,18 @@ spend. The ratios between them hold.)*
    you have not run `resolve-conventions.mjs` in this run, you have no map to brief. Agents never resolve again: every brief carries the
    map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
    unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A role under `notApplicableRoles` (the project set it to `[]`) gets no such line, here or in any brief. A `conventions` skill is a registry: never name it in a brief.
+1b. **Design review gate.** Take `values["sdd.designReview"]` from step 0. When it is
+   `required`, look in the plan file for a line of the form
+   `Design review: approved by <who>, <YYYY-MM-DD>`. With it: go on, and name the reviewer and
+   the date in the step-6 line. Without it: **stop here, before the drift sweep, any brief and
+   any implementer.** Tell the user that this project requires a design review of the plan
+   before BUILD (`sdd.designReview`), that the review is the project's own and this skill does
+   not run one, and ask (`AskUserQuestion`): the review has happened (then ask who approved it,
+   write the line into the plan with that name and today's date, and go on), or stop until it
+   has. Write the line only on the user's explicit word that the review happened: never infer
+   it from the plan's approval, from a spec's status or from an agent's report, and never
+   write your own name. On a headless run, or when the user does not confirm, end with a report
+   that says BUILD did not start and why. With `off` (the default) this step does nothing.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,
    skills, DoD, known pitfalls), the **parallelization graph**, the **acceptance criteria**
    (`AC-N` + `Verify:` hints), and the **non-functional** requirements. Keep this structure; each

@@ -7,6 +7,7 @@ All notable changes to **engineering-core** are documented here. The format foll
 ## [1.3.0] - 2026-12-14
 
 ### Added
+- Config reader: `sdd.designReview` (`"off"` or `"required"`), added to reader version 3 before its first release; `sdd-engineering` 2.2.0 acts on it. `setup init` proposes `"required"` when the repository's own instructions say a plan or design must be reviewed before it is implemented, quoting the sentence and its file; otherwise it only names the key.
 - `vendor-skill.mjs record-draft --local-sources <json array of repository paths>`: a drafted skill can name the repository's own files as sources (an ADR, a rules file, existing code). Each is recorded as `{ path, sha256 }` under `localSources`, with the file's hash when the draft was recorded. `--sources` is no longer required when local sources are given; a draft with neither is still refused. `schemas/skill-provenance.schema.json` gains `localSources`. Before, a draft's pointers to the repository were in its text and in no record.
 
 ### Changed

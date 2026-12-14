@@ -3,7 +3,8 @@
   "sdd": {
     "specFileName": "T{id}-{slug}.md",
     "specIndex": false,
-    "specApproval": "user"
+    "specApproval": "user",
+    "designReview": "required"
   },
   "agents": {
     "plan-verifier": {

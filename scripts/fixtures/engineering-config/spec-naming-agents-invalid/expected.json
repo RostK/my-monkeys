@@ -22,6 +22,10 @@
     {
       "level": "error",
       "key": "agents"
+    },
+    {
+      "level": "error",
+      "key": "sdd.designReview"
     }
   ],
   "values": {
