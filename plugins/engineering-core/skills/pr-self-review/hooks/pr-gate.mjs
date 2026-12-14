@@ -286,6 +286,28 @@ function currentScope(repo, settings) {
   return { hash: hash.digest("hex"), base };
 }
 
+/**
+ * A review recorded against another base than the gate's: `{ below }` when that base is a
+ * commit that contains the gate's base, is not HEAD itself, and the recorded hash is the
+ * current scope against it and is not empty; otherwise null. `below` is the number of commits
+ * between the gate's base and the record's base, which the review did not cover.
+ */
+function stackedScope(repo, settings, state, gateBase) {
+  try {
+    if (!isCommit(repo, state.base)) return null;
+    const sha = (ref) => repo.git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).trim();
+    if (sha(state.base) === sha("HEAD")) return null;
+    // Throws (exit 1) when the gate's base is not an ancestor of the record's base.
+    repo.git(["merge-base", "--is-ancestor", gateBase, state.base]);
+    const scope = currentScope(repo, { ...settings, base: state.base, baseSource: "the review record" });
+    if (scope.reason || scope.hash === "" || scope.hash !== state.reviewedDiffHash) return null;
+    const below = parseInt(repo.git(["rev-list", "--count", `${gateBase}..${state.base}`]).trim(), 10);
+    return { below: Number.isFinite(below) ? below : 0 };
+  } catch {
+    return null;
+  }
+}
+
 // ---- record mode: the skill persists its verdict here (single source of the hash) ----
 function record(argv, settings) {
   const repo = locateRepo();
@@ -400,9 +422,30 @@ function hook(settings) {
 
   if (state.reviewedDiffHash !== scope.hash) {
     // The review may be fresh and only measured from another base: a stacked branch reviewed
-    // with PR_SELF_REVIEW_BASE on the record command alone. The gate still uses its own base
-    // (a record is not trusted to choose it), and says which is which.
+    // with PR_SELF_REVIEW_BASE on the record command alone. A record is not trusted to choose
+    // the base (one made against HEAD would hide every commit), so the gate never allows on it.
+    // When the record's base sits on top of the gate's base, the review is fresh against it
+    // and it covers something, the gate hands the choice to the user: it asks, in every mode.
     if (typeof state.base === "string" && state.base !== "" && state.base !== scope.base) {
+      const stacked = stackedScope(repo, settings, state, scope.base);
+      if (stacked) {
+        if (state.verdict === "blocked") {
+          return decide(
+            mode,
+            `PR Self-Review (against the base "${state.base}") found ${state.criticalCount} critical ` +
+              "finding(s). Resolve every critical and re-run /pr-self-review before shipping.",
+          );
+        }
+        return decide(
+          "ask",
+          `PR Self-Review is clean and fresh, but it was made against the base "${state.base}", ` +
+            `not against this gate's base "${scope.base}". It covers the changes since ` +
+            `"${state.base}" only: the ${stacked.below} commit(s) between "${scope.base}" and ` +
+            `"${state.base}" were not part of it. Approve only if this is a stacked branch and ` +
+            `"${state.base}" is the branch it merges into. To stop being asked, set ` +
+            "PR_SELF_REVIEW_BASE in the environment Claude Code is started with.",
+        );
+      }
       return decide(
         mode,
         `PR Self-Review was recorded against the base "${state.base}", and this gate compares ` +

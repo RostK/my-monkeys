@@ -88,8 +88,12 @@ and exits non-zero.
 gated command, from the same setting. `PR_SELF_REVIEW_BASE` reaches it only from the
 environment Claude Code was started with or the `env` block of a settings file. Passed as a
 prefix to one command (`PR_SELF_REVIEW_BASE=feature-a node … record`), it changes that
-command alone: the record is written against `feature-a`, the gate still compares against the
-configured base and finds the verdict stale. For a stacked branch, whose base is another
+command alone: the record is written against `feature-a`, and the gate still compares against the
+configured base. It does not take the record's word for the base. When `feature-a` contains the
+gate's base and the review is clean and fresh against it, the gate **asks the user** to confirm,
+naming `feature-a` and how many commits below it the review did not cover; never tell the user
+to approve, and never answer the question yourself. In any other case it denies and names both
+bases. For a stacked branch, whose base is another
 feature branch, set the variable where the session starts (or in
 `.claude/settings.local.json`'s `env`) for as long as you work on that branch;
 `review.baseBranch` is one value for the whole project.
@@ -265,6 +269,15 @@ When invoked, copy this checklist and work through it:
          - One bucket, or a diff of a few files → no subagents. Invoke the skills yourself,
            in this thread, then review. Only the fan-out is skipped, never the skills.
          Findings: [{ file, line, severity, rule (critical only), skill, title, why, fix }].
+         **An earlier test review, when the caller hands one over** (run-plan does, from its
+         test-quality pass): it names a commit, the test files it read, the skills it applied
+         and its findings. For each of those files, run
+         `git diff --quiet <commit> -- <file>` (the working tree against that commit). Exit 0,
+         the file unchanged: do not review it again against the skills that pass applied;
+         carry its open findings over, and still review it against every other skill its
+         bucket has (engineering-core:security and the critical rules always). Changed, or
+         the commit does not resolve: review it in full. Without such a record nothing is
+         reused. List the reused files in the report.
 - [ ] 4. Merge findings; dedup the same issue reported by two skills; apply the project
          instructions (merge rules below), then the severity rubric with the merged
          `critical` list from step 2, then review.waivers.
@@ -310,6 +323,7 @@ Project config: <configFile, or "none (defaults)">; gate <mode>; gated: <effecti
 Packs: <active packs, in order> (<"from packs" | "found installed; packs is not set">)
   <each resolver diagnostic of level error or warning, one line each>
 Roles without a skill: <"no skill for role <role>" per unfilled role, or "none">
+Test review reused: <files unchanged since <commit>, not re-read against <skills> | "none">
 Skills loaded, one line per non-empty bucket:
 - <bucket>: <its changed files> → <every skill invoked for them, project skills included>
 Skipped by project routing: <files, or "none">

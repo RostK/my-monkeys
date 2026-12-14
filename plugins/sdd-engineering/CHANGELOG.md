@@ -12,6 +12,10 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 ### Changed
 - `write-spec` and `plan-implementation` run the telemetry check `run-plan` already had: when no ledger is in effect they say so at INTAKE and offer, once, to create the retro directory. Before, the offer came only at `run-plan`, so the spec and plan steps left no rows.
 - `retro` scopes the ledger by session before it sums anything (new step 1b): it groups rows by `session`, takes the sessions of the run it describes, and lists the ones it leaves out. The ledger is one file for every session on a repository.
+- `implementer`: two standing rules. It runs every test file that imports a module it changed, found by its own search, never from the brief's list alone. It uses no library API newer than the project's build target (a bundler lowers syntax, not library calls).
+- `run-plan`, review phase: every reviewer gets a named commit in its brief and confirms the SHA it is on; one given a worktree first checks that commit out, since agent worktrees are cut from the default branch. A report that states another SHA is discarded and the reviewer run again.
+- `run-plan`, fix loop: a finding is checked against the plan's criteria before it is declined, and is blocking when leaving it breaks one. A project's own triage rule decides what is declined, except for a critical, an unmet criterion and a finding that fails that check.
+- `run-plan` hands its test-quality record to `pr-self-review`, which does not read an unchanged test file against the same skills twice (needs `engineering-core` 1.3.0).
 
 ## [2.1.0] - 2026-12-14
 

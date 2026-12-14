@@ -304,6 +304,19 @@ resolve again:
   became a fix round of their own each time — about 16M tokens in one; raised here they join
   round 1.)
 
+**Every reviewer reviews a named commit.** Before the fan-out, record `git rev-parse HEAD` of
+the working branch (commit or stash nothing for this: when the tree is dirty, say so in the
+brief and name the files). Put that SHA in every reviewer's brief with the instruction to run
+`git rev-parse HEAD` first and stop, reporting the mismatch, if it differs. A reviewer you give
+a worktree (`isolation: "worktree"`) is **not** on the branch: the harness cuts agent worktrees
+from the default branch, so its brief starts with `git checkout --detach <sha>` and the same
+check. Each report's first line states the SHA it reviewed; discard a report that states another
+or none, and run that reviewer again. (Motivating case: two reviewers given worktrees were on
+`main`, not the branch, and noticed only because the brief asked them to read back the SHA.)
+
+**Keep the test-quality pass's record** for Phase 4: the SHA it reviewed, the test files it
+read, the skills it applied and its findings.
+
 Collect the four reports by reference.
 
 ## Phase 3 — FIX LOOP  (bounded — the post-review iterations)
@@ -314,6 +327,18 @@ Collect the four reports by reference.
      `NOT FOUND`/`PARTIAL` on a required `AC`/DoD (excluding the expected test-evidence gaps above)
      + a test-quality finding (assertion that cannot fail · untested new branch · real-time sleep).
    - **Discuss** = `SMELL` / `UNPLANNED` / low-confidence / nit → surface to the user; don't auto-fix.
+   - **Before a finding is declined, check it against the criteria.** A finding of any
+     severity, a low or a nit included, that you or the user are about to decline ("no live
+     harm", "out of scope", "style") is first read against every `AC` and DoD line of the plan:
+     does leaving it as it is break one? If it does, it is blocking, whatever its label. Say in
+     the round report which criteria you checked it against. (Motivating case: a low finding
+     was declined and later shown to break an acceptance criterion.)
+   - **Where the project's own rule takes over.** The split above is this skill's default. When
+     the project's instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) state their own
+     triage rule (for example "decline a finding with no live harm"), that rule decides what is
+     declined, **except** for: a critical from `pr-self-review`, an unmet `AC`/DoD, and a finding
+     that fails the criteria check above. Those stay blocking. Name the project rule, with its
+     file, each time it changes a finding's class.
    - **Sensory** = a finding about what a human **perceives** (screen-reader speech, visual
      judgement, motion, sound) → **human gate before any fix.** A reviewer can measure the DOM, not
      the experience, so its prescribed fix is a hypothesis. As soon as a first version runs: clear
@@ -382,7 +407,10 @@ source has one — drive it.
   vouches for the entire diff being pushed, against rubrics the Phase 2 gates do not apply. Keep
   its cost down instead — its bucket reviewers are `general-purpose`, so give them an explicit
   cheaper `model` (Cost notes), and hand them the gaps the user already accepted in Phase 3 so
-  those are not re-raised (a critical is reported regardless). A finding you act on is
+  those are not re-raised (a critical is reported regardless). Hand it the Phase 2 test-quality
+  record too (SHA, test files, skills applied, findings and what became of them), as its
+  "earlier test review": the skill then does not read an unchanged test file against the same
+  skills a second time. A finding you act on is
   **dispatched** (Phase 3 step 4), and the skill re-run last so its verdict matches the tree you
   push.
 - **◆ GATE — ship decision.** Ask the user (`AskUserQuestion`) whether to push / open a PR, or
