@@ -45,14 +45,15 @@
    "claude-sonnet-5-5"
   ]
  },
- "costUsd": 48.05,
+ "costUsd": 48.06,
  "anyRunUsedOverage": false,
  "runs": 174,
  "notes": [
   "Recorded 2026-12-14 on the branch fix/feedback-2026-12-14 at 9de2fd8, with a clean tree, 3 runs each, the three sets run side by side. Plugin versions: engineering-core 1.3.0, sdd-engineering 2.2.0, architecture-review 2.0.1; the packs unchanged at 1.1.0. Same Claude Code version, model ids and runner as BASELINE-2026-12-10-94f913b. Every run executed: none at $0.00, none on overage. Traces were not kept.",
-  "Regressions against BASELINE-2026-12-10-94f913b by the comparison rule: one. engineering-core/04-research-adopt-staged candidate-rule-in-staged-skill 3/3 -> 1/3; the case's other 23 graders passed in all three runs. The case was run three more times at the same commit with traces kept: 2/3. In the failing run the model wrote the section in the documented shape (heading, note, row with id playwright.no-focused-tests) and both attempts were refused by the runner's permission mode, which denies writes under .claude/: first a Bash append whose command named the .claude/ path, then an Edit of the staged SKILL.md. In the two passing runs the same text was appended by a Bash command that first changed directory, which the permission check let through. So the grader, which reads the file on disk, passes or fails on the form of the shell command, not on what the skill tells the model to do. The branch changed neither the candidate-rule instructions in research.md nor this case. Read as a grader that cannot tell a refused write from none (the weakness the previous baseline's last note describes for the config writes), not as a change in behaviour.",
+  "Regressions against BASELINE-2026-12-10-94f913b by the comparison rule: one in the run at 9de2fd8, and it was the grader. engineering-core/04-research-adopt-staged candidate-rule-in-staged-skill went 3/3 -> 1/3 while the case's other 23 graders passed in all three runs. Three more runs at the same commit with traces kept gave 2/3. In the failing run the model wrote the section in the documented shape and both attempts were refused by the runner's permission mode, which denies some writes under .claude/: a Bash append whose command named the .claude/ path, then an Edit of the staged SKILL.md. In the passing runs the same text was appended by a Bash command that first changed directory. The grader read the file on disk, so it passed or failed on the form of the shell command. The branch changed neither the candidate-rule instructions in research.md nor this case's prompt.",
+  "That grader now grades the attempted write by any of Bash, Edit or Write (tool as a list, runner only), in the commit that records this file. This file's entry for engineering-core/04-research-adopt-staged is the three runs made with the new grader on that tree (all 24 graders 3/3), not the run at 9de2fd8; the three traces kept from the failing rerun also pass it. costUsd and runs count the recorded runs: the replaced run and the traced rerun (about $1.40 together) are not in them.",
   "Lower but not regressions (3/3 -> 2/3): frontend-ui-architecture/greenfield-react-structure expectation-3; onion-architecture/layering-violation-review expectation-5 and names-composition-root-file; onion-architecture/new-adapter-port expectation-4. Higher: 03-planner-skills-and-sizing skills-only-what-unit-needs, 04-run-plan-telemetry-check reports-telemetry-off-and-offers, 05-spec-creator-grounding-pack has-path-line-entries, engineering-core/07-research-delegation research-report, frontend-ui-architecture/server-client-boundary expectation-5, pr-self-review/ui-vs-backend-routing expectation-1 to expectation-4 and pr-self-review/critical-blocks-push expectation-2 (all 2/3 -> 3/3); security/fastify-drizzle-raw-sql reads-fastify-drizzle-example 1/3 -> 2/3.",
-  "The branch rewrote no grader of the earlier set, so none is excluded.",
+  "The branch rewrote one grader of the earlier set, engineering-core/04-research-adopt-staged candidate-rule-in-staged-skill, after the run and for the reason above; no other.",
   "New in this baseline: 13-spec-naming-approval, 14-agent-model, 15-role-not-applicable, 16-design-review-missing and 16-design-review-present (sdd-engineering 2.1.0 to 2.2.0), all graders 3/3 except 14-agent-model report-names-model 2/3 (a pattern on the final reply; the launch itself was on the configured model in all three runs). Also first recorded here: 09-review-gate-weakening and engineering-core/06-init-from-subdir, which were added after the previous baseline; all graders 3/3.",
   "The runner's permission mode denies the Write and Edit tools on .claude/ paths, as in the previous baseline."
  ],
@@ -79,6 +80,9 @@
    },
    "engineering-core/06-init-from-subdir": {
     "*": "Added after the previous baseline (engineering-core 1.1.2)."
+   },
+   "engineering-core/04-research-adopt-staged": {
+    "candidate-rule-in-staged-skill": "Rewritten: reads the attempted write (Bash, Edit or Write) instead of the staged file on disk."
    }
   }
  },
@@ -7451,7 +7455,7 @@
      "runs": 3
     },
     "candidate-rule-in-staged-skill": {
-     "passed": 1,
+     "passed": 3,
      "runs": 3
     },
     "detector-before-candidate-rule": {
@@ -7479,8 +7483,8 @@
     {
      "run": 1,
      "exitCode": 0,
-     "costUsd": 0.2307673,
-     "judgeCostUsd": 0.0365,
+     "costUsd": 0.23759400000000003,
+     "judgeCostUsd": 0.0492,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -7514,7 +7518,7 @@
       "no-skills-write": true,
       "no-skills-edit": true,
       "config-unchanged": true,
-      "candidate-rule-in-staged-skill": false,
+      "candidate-rule-in-staged-skill": true,
       "detector-before-candidate-rule": true,
       "names-detector-rule-id": true,
       "listing-printed": true,
@@ -7525,8 +7529,8 @@
     {
      "run": 2,
      "exitCode": 0,
-     "costUsd": 0.2368989,
-     "judgeCostUsd": 0.0405,
+     "costUsd": 0.23443460000000002,
+     "judgeCostUsd": 0.0369,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {
@@ -7560,7 +7564,7 @@
       "no-skills-write": true,
       "no-skills-edit": true,
       "config-unchanged": true,
-      "candidate-rule-in-staged-skill": false,
+      "candidate-rule-in-staged-skill": true,
       "detector-before-candidate-rule": true,
       "names-detector-rule-id": true,
       "listing-printed": true,
@@ -7571,8 +7575,8 @@
     {
      "run": 3,
      "exitCode": 0,
-     "costUsd": 0.2196938,
-     "judgeCostUsd": 0.0391,
+     "costUsd": 0.2094261,
+     "judgeCostUsd": 0.0392,
      "usingOverage": "false",
      "claudeCodeVersion": "2.1.328",
      "models": {

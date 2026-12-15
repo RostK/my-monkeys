@@ -148,6 +148,11 @@ models cannot match, and the upgrade rehearsal procedure.
   error is not a second resolve. A call whose output was redirected to a file has no JSON in its
   result, so "the resolver ran at all" is a separate grader without the key (`runs-resolver`).
   The harness ignores the key and counts every call.
+- `tool` as a list on a `tool_used` grader (runner only), `tool: [Bash, Edit, Write]`, counts a
+  matching call to any of them. `04-research-adopt-staged` in `engineering-core` uses it for "the
+  candidate rule was written into the staged skill": the runner's permission mode refuses some
+  writes under `.claude/`, so the grader reads the attempted write, by whichever tool, and not the
+  file on disk. The harness takes one tool name only.
 - `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
   were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
   implementer at a time".

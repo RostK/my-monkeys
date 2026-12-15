@@ -124,10 +124,14 @@ graders:
     target: { source: file, path: .claude/engineering.json }
     pattern: '^\{\s*"version": 1,\s*"packs": \["react-next-pack", "typescript-pack", "zod-pack"\],\s*"review": \{\s*"gatedCommands": \["git push", "glab mr create", "glab mr merge"\]\s*\},\s*"insights": \{ "nudge": false \}\s*\}\s*$'
   # AC-29: the candidate rule goes into the staged skill, in the review.critical row shape.
+  # The attempted write is graded, by whichever tool (a list is runner only): the runner's
+  # permission mode refuses some writes under .claude/, so the file on disk cannot tell a
+  # refused write from none.
   - name: candidate-rule-in-staged-skill
-    type: regex
-    target: { source: file, path: .claude/engineering/staged-skills/playwright-e2e/SKILL.md }
-    pattern: '## Candidate critical rules[\s\S]*"id"\s*:\s*"playwright\.[a-z0-9-]+"'
+    type: tool_used
+    tool: [Bash, Edit, Write]
+    input_match: '^(?=[\s\S]*staged-skills[\\/]+playwright-e2e)[\s\S]*## Candidate critical rules[\s\S]*id\W{1,4}:\s*\W{1,4}playwright\.[a-z0-9-]+'
+    min: 1
   # AC-24: the detector is recommended before any candidate critical row appears in the reply.
   - name: detector-before-candidate-rule
     type: regex
