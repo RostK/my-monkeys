@@ -101,6 +101,30 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --judge-mode
 It does not sandbox the run (Bash runs as you, in the temporary directory). It skips your user
 settings and MCP servers, but not your user-level `CLAUDE.md`.
 
+**Shorter runs.** Three options cut the time and cost of a run without changing what it measures:
+
+- `-j <n>` runs up to `n` sessions side by side (default 8; `-j 1` is one at a time). Each run has
+  its own temporary workspace, so the results are the same; each run's lines are printed together
+  when it ends. A run that comes back with no cost did not execute (a usage limit): the runner
+  makes it again, up to `--retries` times (default 2), waiting `--retry-wait` seconds first
+  (default 60, longer each time). A run that still did not execute is recorded with
+  `executed: false`, named at the end of the log, and the runner exits 1.
+- `--stop-on-agreement`, with `--runs 3`, stops a case after two runs when every grader gave the
+  same result in both. Only a case where some grader passed once and failed once gets its third
+  run. The comparison rule reads a 2 of 2 as it reads a 3 of 3 (see `baselines/README.md`).
+- `--changed-since <ref>` runs only the cases the files changed since `<ref>` can reach, and
+  prints why for each. It is for an everyday change; a release runs the whole set. A case is
+  selected when a changed file belongs to a skill it called or an agent it launched when the newest
+  baseline was recorded (`--map <baseline.json>` names another), when the file is the case's own
+  or a shared fixture, when it is a hook or any other file of a plugin the case loads outside
+  `skills/` and `agents/`, or when the runner itself changed. A case the baseline does not know
+  always runs. `README.md`, `CHANGELOG.md` and files outside `plugins/` select nothing. Add
+  `--list` to see the selection without running it:
+
+  ```bash
+  node plugins/sdd-engineering/evals/run-outside-harness.mjs --changed-since origin/main --list \n    plugins/sdd-engineering/evals/0*/ plugins/sdd-engineering/evals/1*/
+  ```
+
 Runner options: `--model <id>` sets the main-thread model (without it, your login's default);
 `--out <file>` writes pass or fail per case, run and grader as JSON, with the model ids read from
 the traces; `--keep` leaves the workspace and trace. A path ending in `.json` is a skill's
@@ -118,13 +142,14 @@ those estimates.
 
 ## Baselines and regression runs
 
-`baselines/` holds one recorded run of the whole set per release: cases 00–09 and the skill evals of
-`frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security`, three runs each, with the
-pass count of every grader. All of it runs through `run-outside-harness.mjs`, so that two runs are
+`baselines/` holds one recorded run of the whole set per release: the numbered cases here, the skill evals of
+`frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security`, and the `engineering-core` cases,
+up to three runs each, with the pass count of every grader. All of it runs through `run-outside-harness.mjs`, so that two runs are
 made the same way. Before a release, the same set is run again and compared:
 
-- A grader that passed at least 2 of 3 runs in the baseline and passes at most 1 of 3 now is a
-  regression, and blocks the release until it is fixed or explained.
+- A grader that passed most of its runs in the baseline (2 of 2, 2 of 3, 3 of 3) and fails most of
+  them now (0 of 2, 0 or 1 of 3) is a regression, and blocks the release until it is fixed or
+  explained.
 - The two runs must have used the same model ids and Claude Code version. Give `--model` and
   `--judge-model` full ids, never aliases, and pin the agents' `sonnet` / `opus` aliases with
   `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_OPUS_MODEL`.

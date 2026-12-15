@@ -1,14 +1,14 @@
 # Eval baselines
 
 A baseline is a recorded run of the eval set at one commit: which graders passed, in how many of
-three runs, with which models. Each release is compared with the baseline before it, so a change
+its runs (three, or two when both agreed), with which models. Each release is compared with the baseline before it, so a change
 that makes the review or the SDD agents worse is seen before it ships.
 
 Files are named `BASELINE-<date>-<short sha>.json`. The sha is the commit the run was made on.
 
 ## What a baseline covers
 
-Three runs each of:
+Up to three runs each (see "How many runs") of:
 
 | Set | How it runs |
 |---|---|
@@ -23,6 +23,18 @@ same case files with the same grader types, so every case runs through it, and a
 between two runs made the same way. A harness run (Linux, macOS or WSL) is a different path: do not
 compare its results with a baseline recorded here. The runner does not sandbox the run; Bash runs as
 you, in a temporary directory.
+
+## How many runs
+
+A case is run three times, or twice when the two runs agree on every grader
+(`--stop-on-agreement`). The rule below asks one thing of a grader: does it pass most of its runs.
+Two passes or two fails answer that whatever a third run would say, so the third run is made only
+for a case where some grader passed once and failed once. A grader's entry is then `2/2`, `0/2` or
+`x/3`. Baselines up to `BASELINE-2026-12-14-9de2fd8` were recorded with three runs of every case.
+
+The runs of the whole set go side by side (`-j`, default 8). A run that did not execute (no cost:
+a usage limit) is made again by the runner; a baseline is not recorded while the log names a run
+that did not execute.
 
 A baseline file records:
 
@@ -70,16 +82,17 @@ only between two runs whose recorded model ids and Claude Code version are ident
 
 Applied at every plan's release gate.
 
-1. Re-run the same set on the integrated tree, three runs each, with the model ids and Claude Code
+1. Re-run the same set on the integrated tree, with the model ids and Claude Code
    version the baseline recorded (or against a baseline re-run, as above).
-2. A grader that passed **at least 2 of 3** runs in the baseline and passes **at most 1 of 3** now is
-   a regression. It blocks the release until it is fixed or explained in the pull request.
+2. A grader that passed **most of its runs** in the baseline (2 of 2, 2 of 3 or 3 of 3) and fails
+   **most of its runs** now (0 of 2, 0 of 3 or 1 of 3) is a regression. For three runs on both
+   sides this is the earlier wording: at least 2 of 3 before, at most 1 of 3 now. It blocks the release until it is fixed or explained in the pull request.
 3. A grader whose expectation the plan itself rewrites is excluded for that run. Each plan names
    those graders up front, before the run.
 4. Each plan commits its own run here as the next baseline.
 
 A baseline does not have to be all-pass. It records what the review and the agents actually do at
-that commit; a grader that fails 3 of 3 in the baseline cannot regress, only improve.
+that commit; a grader that fails every run in the baseline cannot regress, only improve.
 
 The golden case's patch and `fixtures/golden-review/expected.json` are frozen. A later plan may
 change the case's plugin list and add rule ids to `expected.json`, never the planted problems.
@@ -96,12 +109,12 @@ list-price estimate; the judge's calls are outside that cap.
 export ANTHROPIC_DEFAULT_SONNET_MODEL=<sonnet> ANTHROPIC_DEFAULT_OPUS_MODEL=<opus>
 
 # Cases 00–16 (the globs take every numbered case directory).
-node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 5 \
+node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --stop-on-agreement --max-budget-usd 5 \
   --model <main> --judge-model <judge> --out cases.json \
   plugins/sdd-engineering/evals/0*/ plugins/sdd-engineering/evals/1*/
 
 # The four skill evals.
-node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 2 \
+node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --stop-on-agreement --max-budget-usd 2 \
   --model <main> --judge-model <judge> --out skills.json \
   plugins/react-next-pack/skills/frontend-ui-architecture/evals/evals.json \
   plugins/node-backend-pack/skills/onion-architecture/evals/evals.json \
@@ -112,7 +125,7 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget
 The `engineering-core` cases have their own command, in `plugins/engineering-core/evals/README.md`: they
 need a prepared copy of the fixture seam.
 
-The golden case must produce a full matrix (a result for every grader) in 3 of 3 runs. If a run
+The golden case must produce a full matrix (a result for every grader) in every run made. If a run
 ends without a report, fix the run, not the baseline.
 
 ## Upgrade rehearsal
