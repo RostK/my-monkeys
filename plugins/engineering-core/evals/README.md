@@ -124,6 +124,6 @@ node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --stop-on-ag
   plugins/engineering-core/evals/0*/
 ```
 
-Up to three runs of each case, four sessions side by side by default. The runner compiles every grader pattern before the first run, so
+Up to three runs of each case, eight sessions side by side by default. The runner compiles every grader pattern before the first run, so
 a bad pattern fails before anything is spent. While debugging one case, use `--runs 1 --keep`.
 The runner does not sandbox a run: Bash runs as you, in a temporary directory.

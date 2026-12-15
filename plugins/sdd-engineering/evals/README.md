@@ -103,7 +103,7 @@ settings and MCP servers, but not your user-level `CLAUDE.md`.
 
 **Shorter runs.** Three options cut the time and cost of a run without changing what it measures:
 
-- `-j <n>` runs up to `n` sessions side by side (default 4; `-j 1` is one at a time). Each run has
+- `-j <n>` runs up to `n` sessions side by side (default 8; `-j 1` is one at a time). Each run has
   its own temporary workspace, so the results are the same; each run's lines are printed together
   when it ends. A run that comes back with no cost did not execute (a usage limit): the runner
   makes it again, up to `--retries` times (default 2), waiting `--retry-wait` seconds first

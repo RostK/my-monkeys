@@ -16,7 +16,7 @@
 //          [-j N] [--retries N] [--retry-wait SECONDS] [--changed-since REF [--map BASELINE.json] [--list]]
 //          [--max-budget-usd USD] [--model ID] [--judge-model MODEL] [--out FILE] [--keep]
 //          <case-dir | skill evals.json>...
-// -j N runs up to N sessions side by side (default 4). Each run is in its own temporary
+// -j N runs up to N sessions side by side (default 8). Each run is in its own temporary
 //   workspace, so the results are those of -j 1; each run's lines are printed together.
 // --stop-on-agreement, with --runs 3 or more, stops a case after two runs when every grader
 //   gave the same result in both.
@@ -452,7 +452,7 @@ async function main() {
   const model = opt('--model', null);
   const judgeModel = opt('--judge-model', 'haiku');
   const outFile = opt('--out', null);
-  const jobs = Math.max(1, Number(opt('-j', '4')) || 1);
+  const jobs = Math.max(1, Number(opt('-j', '8')) || 1);
   const retries = Number(opt('--retries', '2'));
   const retryWait = Number(opt('--retry-wait', '60'));
   const changedSince = opt('--changed-since', null);

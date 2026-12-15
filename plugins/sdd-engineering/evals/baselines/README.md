@@ -32,7 +32,7 @@ Two passes or two fails answer that whatever a third run would say, so the third
 for a case where some grader passed once and failed once. A grader's entry is then `2/2`, `0/2` or
 `x/3`. Baselines up to `BASELINE-2026-12-14-9de2fd8` were recorded with three runs of every case.
 
-The runs of the whole set go side by side (`-j`, default 4). A run that did not execute (no cost:
+The runs of the whole set go side by side (`-j`, default 8). A run that did not execute (no cost:
 a usage limit) is made again by the runner; a baseline is not recorded while the log names a run
 that did not execute.
 
