@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,6 +107,14 @@ function setup(t, { repo = true, transcript = true } = {}) {
     },
     /** One stop; true when the hook blocked it with the nudge. */
     stop: (extra = {}) => nudge(extra) !== null,
+    /** Append entries to the session transcript, one JSON line each. */
+    transcript: (...entries) => appendFileSync(transcriptPath, entries.map((e) => JSON.stringify(e) + '\n').join('')),
+    /** What each run so far recorded in the session's log, in order. */
+    log: () =>
+      readFileSync(join(temp, 'engineering-insights-session-1.log'), 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => line.split(' ')[1]),
   };
 }
 
@@ -128,6 +136,69 @@ test('a tracked file changed in the session: the first stop is nudged, and only 
   s.write('app.js', 'export const a = 2;\n', { now: true });
   assert.equal(s.stop(), true);
   assert.equal(s.stop(), false);
+});
+
+test('every run records what it did in the session log', (t) => {
+  const s = setup(t);
+  assert.equal(s.stop(), false);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  assert.equal(s.stop(), true);
+  assert.equal(s.stop({ stop_hook_active: true }), false);
+  assert.equal(s.stop(), false);
+  assert.deepEqual(s.log(), ['unchanged', 'nudged', 'loop', 'already-nudged']);
+});
+
+// A background agent launch as the harness writes it, and the notice that ends it.
+const launch = (toolUseId, at = Date.now()) => ({
+  type: 'user',
+  timestamp: new Date(at).toISOString(),
+  message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Async agent launched successfully.' }] },
+  toolUseResult: { isAsync: true, status: 'async_launched', agentId: `agent-${toolUseId}` },
+});
+const notice = (toolUseId) => ({
+  type: 'user',
+  timestamp: new Date().toISOString(),
+  message: {
+    role: 'user',
+    content: `<task-notification>\n<task-id>agent-${toolUseId}</task-id>\n<tool-use-id>${toolUseId}</tool-use-id>\n<status>completed</status>\n</task-notification>`,
+  },
+});
+
+test('while a background agent has no result the hook stays quiet and keeps the nudge', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  s.transcript(launch('toolu_1'), launch('toolu_2'));
+  assert.equal(s.stop(), false);
+  // One of the two is back: still a wait.
+  s.transcript(notice('toolu_1'));
+  assert.equal(s.stop(), false);
+  // Both are back: this stop is the end of the work, and it gets the one nudge.
+  s.transcript(notice('toolu_2'));
+  assert.equal(s.stop(), true);
+  assert.equal(s.stop(), false);
+  assert.deepEqual(s.log(), ['agents-running', 'agents-running', 'nudged', 'already-nudged']);
+});
+
+test('an agent that never reported back does not silence the nudge for good, and a request copy is not a launch', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  // Launched four hours ago with no notice since: killed, not running.
+  s.transcript(launch('toolu_old', Date.now() - 4 * 3_600_000));
+  // An api-request record repeats a launch that the session never made itself.
+  s.transcript({ ...launch('toolu_copy'), type: 'api-request-blob' });
+  assert.equal(s.stop(), true);
+});
+
+test('a foreground agent call is not waited for', (t) => {
+  const s = setup(t);
+  s.write('app.js', 'export const a = 2;\n', { now: true });
+  s.transcript({
+    type: 'user',
+    timestamp: new Date().toISOString(),
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_fg', content: 'the report' }] },
+    toolUseResult: { agentId: 'agent-fg', status: 'completed' },
+  });
+  assert.equal(s.stop(), true);
 });
 
 test('a new file is a change, though git does not track it yet', (t) => {

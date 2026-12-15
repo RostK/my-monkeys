@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "sdd": {
+    "specFileName": "T{id}-{slug}.md",
+    "specIndex": false,
+    "specApproval": "user",
+    "designReview": "required"
+  },
+  "agents": {
+    "plan-verifier": {
+      "model": "opus"
+    },
+    "implementer": {}
+  }
+}

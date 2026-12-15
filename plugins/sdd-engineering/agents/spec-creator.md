@@ -38,6 +38,22 @@ a non-empty string, write nothing: return the problem (name the key) as a blocki
 return, state the directory you used and, in the direct-call case, that environment overrides
 (`SDD_SPEC_DIR`) were not applied. The spec index is `INDEX.md` in that directory.
 
+**Name, index and approval.** Three lines of the brief set them; do not re-resolve a line the
+brief gives. When the brief has none (a direct call), read the keys from the same
+`.claude/engineering.json`, and use the default for a key that is absent.
+
+| Brief line | Config key | Default | Meaning |
+|---|---|---|---|
+| `Spec file name: <pattern>` | `sdd.specFileName` | `SPEC-{id}-{date}-{slug}.md` | The new file's name. `{id}` is the spec's number, zero-padded to two digits; `{date}` is today as YYYY-MM-DD; `{slug}` is the feature's slug. |
+| `Spec index: yes \| no` | `sdd.specIndex` | `yes` (`true`) | With `no` there is no `INDEX.md`: never read, create or update one. |
+| `Spec approval: auto \| user` | `sdd.specApproval` | `auto` | Who may raise the Status to `approved` (A7, R4). |
+
+A pattern that is a path, lacks `{id}`, or has another placeholder is a config error: write
+nothing and return it as a blocking `NC-n`. The **Spec ID** is the pattern's text before `{id}`
+plus the number (`SPEC-07` for the default, `T07` for `T{id}-{slug}.md`); when a placeholder
+stands before `{id}`, it is `SPEC-` plus the number. Wherever this file writes
+`SPEC-NN-YYYY-MM-DD-<slug>.md` or `SPEC-NN`, read the effective file name and Spec ID.
+
 ## Two modes
 Pick the mode from the brief:
 - **author mode** — no existing spec is named → produce a new spec from scratch (steps A1–A7).
@@ -53,7 +69,7 @@ Pick the mode from the brief:
   the skills that fill the `backend-architecture` / `frontend-architecture` / `validation` roles
   (from the role → skill-id map in your brief; without one, from `engineering-core:roles`'s
   "Resolving" procedure, stated in your output) and `engineering-core:security`, as the touched
-  track(s) require. A role with no skill: say "no skill for role `<role>`" and go on.
+  track(s) require. A role with no skill: say "no skill for role `<role>`" and go on. A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it.
   You **cannot** spawn other agents — if the spec needs external/domain knowledge you lack
   (standards, an unfamiliar library, domain norms), do NOT guess: record it as a
   `[NEEDS CLARIFICATION: NC-n: needs external research — <what>]` so the loop can fan out researchers.
@@ -90,14 +106,20 @@ Pick the mode from the brief:
   ridden in the first batch. Give each NC a one-line "why the options differ" so it closes on the
   first ask.
 - **A5. PLACE** — pick the module subfolder under the spec directory; read the spec index
-  (`<spec-dir>/INDEX.md`) → next global `SPEC-NN`; take today's date (YYYY-MM-DD, from `date`); slug the
+  (`<spec-dir>/INDEX.md`) → next global `SPEC-NN` (with `Spec index: no`, list the files under the
+  spec directory that fit the file-name pattern and take the highest number plus one, or `01`);
+  take today's date (YYYY-MM-DD, from `date`); slug the
   feature → `SPEC-NN-YYYY-MM-DD-<slug>.md`. If this supersedes an existing spec, note its path.
 - **A6. WRITE + INDEX** — write `<spec-dir>/<module>/SPEC-NN-YYYY-MM-DD-<slug>.md`; append a row to
-  the spec index (Spec ID, Date, Feature, Module, Status, Supersedes, File). Drop the
+  the spec index (Spec ID, Date, Feature, Module, Status, Supersedes, File); with `Spec index: no`
+  skip every index step, here and below. Drop the
   `## [NEEDS CLARIFICATION]` section only if it is empty. If the brief names a superseded spec, set
   that file's `Status: superseded`, add a pointer to the new spec, and update its INDEX row.
 - **A7. STATUS** — new specs default to `draft`. **Approval gate:** never write
   `approved`/`implemented` while any `[NEEDS CLARIFICATION]` remains; downgrade to `draft` and flag it.
+  With `Spec approval: user`, also never write `approved` unless the brief says
+  `Approved by the user: yes`: a brief that only asks to raise the Status, or a direct call with
+  no such line, leaves the spec `draft`, and you say in your summary that it awaits the user's approval.
 
 ## resolve mode — procedure
 - **R1.** Re-read the named spec and the spec index. **If the brief carries a grounding pack, start
@@ -111,15 +133,17 @@ Pick the mode from the brief:
   section). Preserve every existing `AC-n` id and `Verify:` hint; never renumber — append `AC-N+1` for
   genuinely new criteria. Do not touch unanswered `NC-n`.
 - **R3.** Remove the `## [NEEDS CLARIFICATION]` section if now empty. Re-run the self-check.
-- **R4.** Raise `Status` only per the approval gate (all `NC` closed) and only if the brief asks for
+- **R4.** Raise `Status` only per the approval gate (all `NC` closed; with `Spec approval: user`,
+  the brief's `Approved by the user: yes`) and only if the brief asks for
   it; update the INDEX row. A material change to an already-`approved` spec must supersede it or
   require re-approval — do not silently rewrite an approved spec.
 
 ## Before returning — self-check
-- Filename matches `SPEC-NN-YYYY-MM-DD-<slug>.md`; ID is globally unique.
+- Filename matches the effective pattern (default `SPEC-NN-YYYY-MM-DD-<slug>.md`); ID is globally unique.
 - Every `AC-n` is one testable EARS statement with a `Verify:` hint; ids unchanged.
 - Every open decision is an `NC-n` marker (no silent guesses); Status is `draft` while any remain.
-- INDEX row added/updated; supersede links applied if any.
+- INDEX row added/updated (not with `Spec index: no`); supersede links applied if any.
+- With `Spec approval: user`: Status is `approved` only if the brief said `Approved by the user: yes`.
 - **Only files under the spec directory were touched.**
 
 ## Return summary
@@ -128,7 +152,7 @@ Pick the mode from the brief:
 - **Spec directory**: `<absolute path>` (from the brief | read from .claude/engineering.json, env overrides not applied | default)
 - **Spec**: `<spec-dir>/<module>/SPEC-NN-YYYY-MM-DD-<slug>.md`  (Status: <draft|…>)
 - **Spec ID**: SPEC-NN   **Module**: <module>   **Date**: YYYY-MM-DD
-- **INDEX updated**: yes   **Supersedes**: <old spec + "marked superseded" | none>
+- **INDEX updated**: yes | no index (`sdd.specIndex` is false)   **Approval**: auto | user (awaiting the user's approval | approved by the user)   **Supersedes**: <old spec + "marked superseded" | none>
 - **Open [NEEDS CLARIFICATION]** (loop must close these):
   - NC-1: <question> — <why the options differ>
   - NC-2: <question> — <why the options differ>

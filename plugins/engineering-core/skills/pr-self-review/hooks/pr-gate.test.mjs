@@ -593,6 +593,71 @@ test('the same master-only repo with PR_SELF_REVIEW_BASE=master behaves normally
   assert.match(s.hook('git push').reason, /base not found/);
 });
 
+test('a review recorded against another base is not accepted, and the reason names both bases', (t) => {
+  const s = setup(t);
+  // A stacked branch: `child` sits on `parent`, which sits on main.
+  s.git(['switch', '-q', '-c', 'parent']);
+  s.write('app.js', 'export const a = 2;\n');
+  s.git(['commit', '-q', '-am', 'parent work']);
+  s.git(['switch', '-q', '-c', 'child']);
+  s.write('app.js', 'export const a = 3;\n');
+  s.git(['commit', '-q', '-am', 'child work']);
+  // The base is passed to the record command only.
+  const rec = s.record([], { base: 'parent' });
+  assert.equal(rec.status, 0, rec.stderr);
+  assert.match(rec.stdout, /base=parent /);
+  // The record's base sits on the gate's base and the review is fresh against it: the gate
+  // never allows on the record's word, it asks the user, in enforce mode too.
+  for (const mode of ['enforce', 'ask']) {
+    const run = s.hook('git push', { mode });
+    assert.equal(run.decision, 'ask', mode);
+    assert.match(run.reason, /made against the base "parent"/);
+    assert.match(run.reason, /this gate's base "main"/);
+    assert.match(run.reason, /the 1 commit\(s\) between "main" and "parent"/);
+    assert.match(run.reason, /PR_SELF_REVIEW_BASE/);
+  }
+  // With the variable where the gate can see it, the same record is fresh.
+  assert.equal(s.hook('git push', { base: 'parent' }).decision, 'allow');
+  // A blocked review against the stacked base is still denied.
+  assert.equal(s.record(['--verdict', 'blocked', '--criticals', '2'], { base: 'parent' }).status, 0);
+  const blocked = s.hook('git push');
+  assert.equal(blocked.decision, 'deny');
+  assert.match(blocked.reason, /2 critical/);
+  // A change after the review is not fresh against either base: denied, naming both.
+  assert.equal(s.record([], { base: 'parent' }).status, 0);
+  s.write('app.js', 'export const a = 4;\n');
+  const changed = s.hook('git push');
+  assert.equal(changed.decision, 'deny');
+  assert.match(changed.reason, /recorded against the base "parent"/);
+  assert.match(changed.reason, /compares against "main"/);
+  assert.match(s.hook('git push', { base: 'parent' }).reason, /stale/);
+});
+
+test('a record whose base hides the work is never asked about: HEAD itself, or a base beside the gate\'s', (t) => {
+  const s = setup(t);
+  s.git(['switch', '-q', '-c', 'feature']);
+  s.write('app.js', 'export const a = 2;\n');
+  s.git(['commit', '-q', '-am', 'work']);
+  // Recorded against a branch that points at HEAD: nothing was reviewed.
+  s.git(['branch', 'here']);
+  assert.equal(s.record([], { base: 'here' }).status, 0);
+  assert.equal(s.hook('git push').decision, 'deny');
+  // Recorded against a base that does not contain the gate's base.
+  s.git(['switch', '-q', 'main']);
+  s.write('other.js', 'export const b = 1;\n');
+  s.git(['add', '.']);
+  s.git(['commit', '-q', '-m', 'main moves on']);
+  s.git(['switch', '-q', 'feature']);
+  // `mid` is the feature's first commit: main has moved on, so `mid` does not contain it.
+  s.git(['branch', 'mid']);
+  s.write('app.js', 'export const a = 5;\n');
+  s.git(['commit', '-q', '-am', 'more work']);
+  assert.equal(s.record([], { base: 'mid' }).status, 0);
+  const run = s.hook('git push');
+  assert.equal(run.decision, 'deny');
+  assert.match(run.reason, /recorded against the base "mid"/);
+});
+
 test('PR_SELF_REVIEW_BASE set to something that does not resolve is named in the reason, even where main exists', (t) => {
   const s = setup(t);
   s.feature();

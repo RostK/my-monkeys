@@ -12,7 +12,7 @@ Three runs each of:
 
 | Set | How it runs |
 |---|---|
-| Cases `00`–`12` | `run-outside-harness.mjs` |
+| Cases `00`–`16` | `run-outside-harness.mjs` |
 | The skill evals of `frontend-ui-architecture`, `onion-architecture`, `pr-self-review` and `security` (since SPEC-05 R2: `plugins/react-next-pack/…`, `plugins/node-backend-pack/…`, `plugins/engineering-core/skills/<skill>/evals/evals.json`) | `run-outside-harness.mjs`, one `llm` grader per expectation, named `expectation-<n>`, plus each eval's own named graders |
 | The `engineering-core` cases `01`–`07` (since SPEC-06: `plugins/engineering-core/evals/`), recorded as `engineering-core/<case>` | `run-outside-harness.mjs`, with `ENGINEERING_SETUP_FIXTURES` set as `plugins/engineering-core/evals/README.md` says |
 
@@ -95,7 +95,7 @@ list-price estimate; the judge's calls are outside that cap.
 ```bash
 export ANTHROPIC_DEFAULT_SONNET_MODEL=<sonnet> ANTHROPIC_DEFAULT_OPUS_MODEL=<opus>
 
-# Cases 00–12 (the globs take every numbered case directory).
+# Cases 00–16 (the globs take every numbered case directory).
 node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 5 \
   --model <main> --judge-model <judge> --out cases.json \
   plugins/sdd-engineering/evals/0*/ plugins/sdd-engineering/evals/1*/

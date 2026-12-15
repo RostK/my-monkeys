@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sdd": {
+    "specFileName": "specs/{id}-{name}.md",
+    "specIndex": "no",
+    "specApproval": "maintainer",
+    "designReview": true
+  },
+  "agents": {
+    "plan-verifier": {
+      "model": 7
+    },
+    "implementer": "opus",
+    "architecture-reviewer": {
+      "model": "opus"
+    }
+  }
+}

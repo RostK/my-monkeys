@@ -28,7 +28,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Raised whenever the key table grows (AC-39). Keys are never renamed or retyped. */
-export const READER_VERSION = 2;
+export const READER_VERSION = 3;
 
 export const CONFIG_RELATIVE_PATH = ".claude/engineering.json";
 
@@ -43,7 +43,7 @@ const INSIGHTS_PATH_DEFAULTS = Object.freeze({
 
 /**
  * The v1 key table (P-5). `type` is one of: path, string, string[], boolean,
- * enum:<a>|<b>…, routing[], waiver[], roles, critical[]. A `null` default means
+ * enum:<a>|<b>…, routing[], waiver[], roles, critical[], namePattern, agents. A `null` default means
  * "unset"; the comment on each such key says what unset resolves to.
  */
 export const KEYS = Object.freeze([
@@ -72,13 +72,24 @@ export const KEYS = Object.freeze([
   { key: "packs", type: "string[]", default: null, env: null },
   { key: "roles", type: "roles", default: {}, env: null },
   { key: "review.critical", type: "critical[]", default: [], env: null },
+  // readerVersion 3. How write-spec names, indexes and approves a spec, and which model an
+  // agent runs on. The reader checks their shape; the skills act on them.
+  // A file name with {id} (the spec's number), and optionally {date} and {slug}.
+  { key: "sdd.specFileName", type: "namePattern", default: "SPEC-{id}-{date}-{slug}.md", env: null },
+  { key: "sdd.specIndex", type: "boolean", default: true, env: null },
+  // auto: approved once no open question is left. user: approved only on the user's word.
+  { key: "sdd.specApproval", type: "enum:auto|user", default: "auto", env: null },
+  // required: run-plan builds a plan only once it carries a `Design review:` line.
+  { key: "sdd.designReview", type: "enum:off|required", default: "off", env: null },
+  // agent name -> { model }: the model the orchestrating skill passes when it launches that agent.
+  { key: "agents", type: "agents", default: {}, env: null },
 ]);
 
 /** Keys that sit at the top level of the file, outside sdd / review / insights. */
-const TOP_LEVEL_KEYS = ["packs", "roles"];
+const TOP_LEVEL_KEYS = ["packs", "roles", "agents"];
 
 const SECTIONS = {
-  sdd: ["specDir", "planDir", "retroDir", "telemetryLedger", "worktrees"],
+  sdd: ["specDir", "planDir", "retroDir", "telemetryLedger", "worktrees", "specFileName", "specIndex", "specApproval", "designReview"],
   "sdd.worktrees": ["mode", "setup"],
   review: ["gate", "baseBranch", "gatedCommands", "extraSkills", "routing", "waivers", "critical"],
   insights: ["nudge", "target", "path"],
@@ -192,6 +203,39 @@ function checkRoles(value) {
   return { ok, problems };
 }
 
+const NAME_PLACEHOLDERS = ["id", "date", "slug"];
+
+/** `sdd.specFileName`: one file name with {id}, and no placeholder but {id}, {date}, {slug}. */
+function checkNamePattern(value) {
+  if (!isNonEmptyString(value)) return { error: "must be a non-empty string" };
+  const name = value.trim();
+  if (/[\\/]/.test(name)) return { error: "must be a file name, not a path (the directory is sdd.specDir)" };
+  const used = [...name.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]);
+  const unknown = used.find((p) => !NAME_PLACEHOLDERS.includes(p));
+  if (unknown !== undefined) return { error: `has the unknown placeholder {${unknown}}; use {id}, {date} and {slug}` };
+  if (used.filter((p) => p === "id").length !== 1) return { error: "must contain {id} exactly once" };
+  return { ok: name };
+}
+
+/** `agents`: an object of agent name -> { model }. A bad entry is dropped with a problem. */
+function checkAgents(value) {
+  if (!isObject(value)) return { error: "must be an object of agent name to { model }" };
+  const ok = {};
+  const problems = [];
+  for (const [agent, settings] of Object.entries(value)) {
+    if (agent.trim() === "" || !isObject(settings)) {
+      problems.push(`entry ${JSON.stringify(agent)} must be an object such as { "model": "opus" }; ignored`);
+      continue;
+    }
+    if (settings.model !== undefined && !isNonEmptyString(settings.model)) {
+      problems.push(`entry ${JSON.stringify(agent)}: "model" must be a non-empty string; ignored`);
+      continue;
+    }
+    ok[agent.trim()] = settings.model === undefined ? {} : { model: settings.model.trim() };
+  }
+  return { ok, problems };
+}
+
 /** `review.critical`: rows { id, rule, roles? } or { disable: "<id>" }. */
 function checkCritical(value) {
   if (!Array.isArray(value)) return { error: "must be an array" };
@@ -238,6 +282,8 @@ function checkFileValue(spec, value) {
   if (type === "string[]") return checkStringList(value);
   if (type === "roles") return checkRoles(value);
   if (type === "critical[]") return checkCritical(value);
+  if (type === "namePattern") return checkNamePattern(value);
+  if (type === "agents") return checkAgents(value);
   return checkRows(type, value);
 }
 
@@ -421,6 +467,7 @@ export function resolveConfig(options = {}) {
     "sdd.worktrees.mode", "sdd.worktrees.setup", "review.gate", "review.baseBranch",
     "review.gatedCommands", "review.extraSkills", "review.routing", "review.waivers",
     "insights.nudge", "insights.target", "packs", "roles", "review.critical",
+    "sdd.specFileName", "sdd.specIndex", "sdd.specApproval", "sdd.designReview", "agents",
   ]) {
     const { value, from } = pick(spec[key]);
     values[key] = value;

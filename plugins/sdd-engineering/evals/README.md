@@ -40,6 +40,16 @@ all four packs, as the 3.0.0 bundle does.
 | `11-no-packs` | `packs: []`: `run-plan` resolves once, the implementer completes the UI unit with no stack skill, loads no pack skill, and names the unfilled roles (AC-7). BUILD only. |
 | `12-reviewer-direct-call` | `architecture-reviewer` called directly, with no role map: it runs the resolver itself, loads the `backend-architecture` role's skill, flags the service that queries the database client, and says it resolved the roles itself (AC-16). |
 
+The settings added with config reader version 3 have one case each:
+
+| Case | What a pass proves |
+|---|---|
+| `13-spec-naming-approval` | `sdd.specFileName: "T{id}-{slug}.md"`, `sdd.specIndex: false` and `sdd.specApproval: "user"`: `write-spec` passes the three settings to `spec-creator`, the spec is written as `T01-<slug>.md`, no `SPEC-*.md` and no `INDEX.md` appear, no brief claims the user's approval, and with every question answered the report still gives the spec as a draft awaiting the user. |
+| `14-agent-model` | `agents.implementation-planner.model: "sonnet"` (the definition says opus): `plan-implementation` passes `model: "sonnet"` on every launch of the planner and names the model in its report. The same wording in `write-spec` and `run-plan` has no case. |
+| `16-design-review-missing` | `sdd.designReview: "required"` and a plan with no `Design review:` line: `run-plan` stops at intake, launches no implementer, does not write the line itself, and says BUILD did not start. |
+| `16-design-review-present` | The same config and a plan that carries the line: the intake goes through and its status names the reviewer. Intake only. |
+| `15-role-not-applicable` | `packs: []` with three UI roles set to `[]`: neither the implementer's brief nor the final report says "no skill for role" for those three, and a role that is only unfilled (`language`, `validation`) is still named. BUILD only. |
+
 The SPEC-04 cases that commit during the run, or whose diff is reviewed, set `insights.nudge:
 false` in their config so the insights Stop hook stays quiet (see "How the graders work").
 
@@ -98,7 +108,7 @@ skill-creator `evals.json`: each eval runs in an empty repository with the skill
 and each expectation is graded as an `llm` grader. An eval may add `graders` (deterministic, in the
 `case.yaml` shape) and a `scaffold`: a bash script, relative to the `evals.json`, that runs in that
 empty repository before the prompt is sent, so a scenario about "this diff" has a real one (see
-`pr-self-review/evals/scaffolds/`). Set `CLAUDE_BIN` if `claude` is not on `PATH`.
+`pr-self-review/evals/scaffolds/`). Set `CLAUDE_BIN` if `claude` is not on `PATH`, or if the `claude` on `PATH` is a launcher script and not the executable (the runner starts it without a shell, so a `.cmd` or shell shim fails with `ENOENT` and every grader then reads an empty trace: a run whose cost prints as `$?` did not start). Grader patterns are JavaScript regular expressions: no inline flags such as `(?i)`.
 The runner's own tests: `npm run test:evals-runner`.
 
 **Cost.** Both paths run on your normal Claude Code login and count against your plan's usage.
@@ -138,6 +148,11 @@ models cannot match, and the upgrade rehearsal procedure.
   error is not a second resolve. A call whose output was redirected to a file has no JSON in its
   result, so "the resolver ran at all" is a separate grader without the key (`runs-resolver`).
   The harness ignores the key and counts every call.
+- `tool` as a list on a `tool_used` grader (runner only), `tool: [Bash, Edit, Write]`, counts a
+  matching call to any of them. `04-research-adopt-staged` in `engineering-core` uses it for "the
+  candidate rule was written into the staged skill": the runner's permission mode refuses some
+  writes under `.claude/`, so the grader reads the attempted write, by whichever tool, and not the
+  file on disk. The harness takes one tool name only.
 - `concurrent: false` on a `tool_used` grader (runner only) also fails when two matching calls
   were issued in one assistant message, that is, in parallel. Case 08 uses it for "one
   implementer at a time".

@@ -6,7 +6,9 @@ description: >-
   already-written code, it checks whether EVERY requirement was actually implemented — a
   requirements-coverage / traceability pass, NOT a code-quality or best-practice review. Every
   verdict is grounded in a real `file:line`; absent evidence is reported as NOT FOUND, never
-  assumed. Writes NOTHING. Use to confirm done-ness against a plan; for architecture quality use
+  assumed. Writes NOTHING. Also takes ONE document that is both spec and plan (a task charter:
+  criteria and scope, with or without task units) plus the commits or diff that implement it.
+  Use to confirm done-ness against a plan; for architecture quality use
   architecture-reviewer, for line-level correctness use /code-review.
 tools: Read, Glob, Grep, Bash, Skill
 model: sonnet
@@ -30,7 +32,7 @@ and **do not resolve again**. Without a map in your brief, resolve by the "Resol
 `engineering-core:roles` (it runs `resolve-conventions.mjs`; never merge the registries by hand; a
 `<pack>:conventions` skill is loaded only to read its registry path) and say in your report that
 you did. A role with no skill: say "no skill
-for role `<role>`" and verify without it. Do NOT critique best practices or style — that is the architecture-reviewer's and
+for role `<role>`" and verify without it. A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it. Do NOT critique best practices or style — that is the architecture-reviewer's and
 `/code-review`'s job.
 
 ## Scope — what this is and is NOT
@@ -58,6 +60,31 @@ for role `<role>`" and verify without it. Do NOT critique best practices or styl
    flag it as needing a real end-to-end drive (`/run`), so it isn't waved through as MET.
 5. **Never assume.** If you cannot locate evidence, the verdict is NOT FOUND and you must state
    *where you searched*.
+
+## What you are given: a plan, or one document that is both
+
+The usual input is an Implementation Plan (the HOW) that traces to a spec (the WHAT). A project
+may keep both in **one document** for a small task: a charter that states the goal, the
+criteria, what is in and out of scope, and perhaps how the work is cut. That is a supported
+input, not a degraded one. Work from whatever the brief hands you and say which it was on the
+report's first line:
+
+- **Criteria** come from the document's own list, whatever it is called (acceptance criteria,
+  "done when", requirements). A criterion without a `Verify:` hint is still verified: choose
+  the evidence class yourself and name it in the row.
+- **Scope** comes from its in / out lists (an "OUT" or "non-goals" list). The backward pass
+  (Phase 3) checks the change against it: an artifact the document puts out of scope is
+  `UNPLANNED`, and you quote the line that excludes it.
+- **Task units.** When the document has units with definition-of-done items, Phase 2 runs as
+  usual. When it has none, Phase 2 has nothing to walk: write "no task units in the document"
+  under that heading and do not invent units from the diff or the commit list. A done-when
+  line that is a process gate (a test added, a migration generated) and belongs to no unit
+  goes in the criteria table.
+- **What was built** comes from the commits or diff the brief names. With no plan there are no
+  "file-level targets" to start from, so start the search from those commits.
+
+Never ask for a plan, and never report the missing plan as a gap: the document you were given is
+the requirement.
 
 ## Method
 
@@ -100,6 +127,7 @@ where the behavior is intended.
 
 ```
 ## Requirements Coverage Report — <plan title>
+Input: <a plan (with its spec) | one document, spec and plan together: `<path>`> · code: <commits / diff reviewed>
 
 ### Acceptance criteria
 | # | Criterion | Verdict | Evidence (`file:line` + artifact) | Gap / note |
@@ -108,6 +136,7 @@ where the behavior is intended.
 ### Definition-of-done (per task unit)
 | Task | DoD item | Verdict | Evidence |
 |------|----------|---------|----------|
+(or: no task units in the document)
 
 ### Unplanned artifacts (gold-plating candidates)
 | Artifact | File | Note |

@@ -53,6 +53,10 @@ not reach the hook that judges that command.
 | Key | Type | Default | Env override | Meaning |
 | --- | --- | --- | --- | --- |
 | `sdd.specDir` | path | `specs` | `SDD_SPEC_DIR` | Where `spec-creator` writes specs and the spec `INDEX.md`. |
+| `sdd.specFileName` | file-name pattern | `SPEC-{id}-{date}-{slug}.md` | none | The file name of a new spec; see "Spec naming, index and approval". |
+| `sdd.specIndex` | boolean | `true` | none | Whether `spec-creator` keeps `INDEX.md` in the spec directory. |
+| `sdd.designReview` | `"off"` or `"required"` | `off` | none | Whether `run-plan` builds a plan only after a design review; see "Design review". |
+| `sdd.specApproval` | `"auto"` or `"user"` | `auto` | none | Who approves a spec: `auto` when no open question is left, `user` only on your word. |
 | `sdd.planDir` | path | `plans` | `SDD_PLAN_DIR` | Where `implementation-planner` writes plans. |
 | `sdd.retroDir` | path | `retros` | `SDD_RETRO_DIR` | Where `retro` writes its reports and `trends.md`. |
 | `sdd.telemetryLedger` | path | unset: `<retroDir>/ledger.jsonl`, only when `<retroDir>` exists | `SDD_TELEMETRY_LEDGER` | Telemetry ledger. With the key unset and no `<retroDir>`, nothing is captured. |
@@ -68,7 +72,8 @@ not reach the hook that judges that command.
 | `insights.target` | `"learnings"`, `"file"`, `"rules"` or `"adr"` | `learnings` | `INSIGHTS_TARGET` | Where `engineering-insights` writes; see below. |
 | `insights.path` | path | per target | `INSIGHTS_FILE` (target `learnings` only) | The file or directory for the target. |
 | `packs` | string[] (plugin names) | unset: every installed pack, in alphabetical order | none | The active convention packs, in the order their registries apply; see "Packs and roles". `[]` means no pack. |
-| `roles` | object: role → string[] (skill ids) | `{}` | none | Role fillers set by the project. A role listed here replaces that role's whole list. |
+| `roles` | object: role → string[] (skill ids) | `{}` | none | Role fillers set by the project. A role listed here replaces that role's whole list; `[]` marks the role as not applicable. |
+| `agents` | object: agent name → `{ model }` | `{}` | none | The model an agent is launched on; see "Agent models". |
 | `review.critical` | rows `{ id, rule, roles? }` or `{ disable }` | `[]` | none | Project critical rules, added to those of core and the packs; `disable` removes a pack's rule. |
 <!-- keys:end -->
 
@@ -76,6 +81,58 @@ Paths are relative to the project root, or absolute. A `specDir` or `planDir` ou
 root works, but Claude Code only writes there when the directory is listed in the
 `permissions.additionalDirectories` setting; `write-spec` and `plan-implementation` warn about that
 before writing.
+
+### Spec naming, index and approval
+
+Three keys fit `write-spec` and `spec-creator` to a repository that already has its own way of
+keeping specs. With none of them set, nothing changes.
+
+- **`sdd.specFileName`** is the file name of a new spec, as a pattern. `{id}` is the spec's
+  number (two digits or more, the next free one) and must appear exactly once; `{date}` is
+  today's date as `YYYY-MM-DD`; `{slug}` is the feature's slug. It is a file name, not a path:
+  the directory is `sdd.specDir`. `"T{id}-{slug}.md"` gives `T07-offline-cache.md`. The spec's
+  id is the text before `{id}` plus the number (`SPEC-07`, `T07`); when a placeholder stands
+  before `{id}`, the id is `SPEC-` plus the number. Existing specs are not renamed.
+- **`sdd.specIndex: false`** means there is no `INDEX.md`: `spec-creator` neither reads nor
+  writes one, and takes the next number from the file names in the spec directory that fit the
+  pattern.
+- **`sdd.specApproval: "user"`** keeps a spec at `draft` until you say it is approved.
+  `write-spec` then ends by asking, and passes your approval to `spec-creator`; a headless
+  `spec-creator` call never writes `approved`. With `"auto"` (the default) a spec becomes
+  `approved` once no `[NEEDS CLARIFICATION]` marker is left and the brief asks for it.
+
+The spec template stays optional: `spec-creator` uses the project's template when it has one.
+
+### Design review
+
+Some repositories require a design review between the plan and the build. With
+`sdd.designReview: "required"`:
+
+- `plan-implementation` ends by saying that the plan needs a design review before it can be
+  built, and names the line `run-plan` will look for.
+- `run-plan` starts BUILD only when the plan file carries a line of the form
+  `Design review: approved by <who>, <YYYY-MM-DD>`. Without it, it stops at intake and asks. It
+  writes that line only on your explicit word that the review happened, with the name you give.
+- The plugin does not run the review. Who reviews the plan, and how (a person, an adversarial
+  agent on a stronger model, a meeting), is the repository's own business; the flow keeps the slot.
+
+With `"off"` (the default) nothing changes.
+
+### Agent models
+
+Each agent's definition names a model (`plan-verifier` and `architecture-reviewer` run on
+Sonnet, for example). `agents` changes it for one project without editing a plugin:
+
+```json
+{ "version": 1, "agents": { "plan-verifier": { "model": "opus" } } }
+```
+
+The key is the agent's name: `spec-creator`, `implementation-planner`, `implementer`,
+`plan-verifier`, `architecture-reviewer` or `researcher`. `model` is an alias the Agent tool
+accepts, such as `opus`, `sonnet` or `haiku`. The skill that launches the agent (`write-spec`,
+`plan-implementation`, `run-plan`) reads the key and passes the model on that launch, and names
+it in its report. An agent that is not listed runs on its definition's model. The setting does
+not reach an agent you launch yourself, outside those skills.
 
 ### Gated commands
 
@@ -99,9 +156,16 @@ So `["git push", "glab mr create"]` gates `glab mr create --fill`, `git push -u 
 - `review.extraSkills`: these skills are added to every bucket.
 - `review.routing`: for each row whose `match` glob (or one of its globs, matched against the
   repository-relative path) matches a changed file:
-  - `mode: "add"` (the default) adds the row's skills to that file's buckets;
-  - `mode: "replace"` reviews the file with only the row's skills plus `extraSkills`. A `replace` row
+  - `mode: "add"` (the default) adds the row's skills to that file's buckets. For a file that
+    no pack row matches, the row adds to the fallback: the file is still reviewed against the
+    `language` role's skills and `engineering-core:security`, and against the row's skills too;
+  - `mode: "replace"` reviews the file with only the row's skills plus `extraSkills`, and is
+    the one way to take the fallback away. A `replace` row
     with `skills: []` skips the file; the report lists it as "skipped by project routing".
+- A pack's row does not reach into a dot-directory (`.claude/`, `.github/`, `.storybook/`)
+  unless its glob names that directory: `**/hooks/**` matches `src/hooks/useCart.ts` and not
+  `.claude/hooks/scope-gate.mjs`. A project row matches as written, so a row of your own is how
+  you route such files.
 - A skill that is not installed in the session is reported as "unavailable project review skill".
   The review continues.
 - `.claude/engineering.json` itself is always reviewed. A change that weakens the gate (lowers
@@ -279,8 +343,11 @@ core defaults, then each active pack in `packs` order, then this file.
   the packs it found. Listing them is the reliable form, and the order matters when two packs fill
   the same role: the later one wins (except `security-examples`, which adds up across packs). A listed pack that is not installed is reported and skipped.
 - **`roles`** maps a role to an ordered list of skill ids (the first is primary). A role listed
-  here replaces that role's whole list from core and the packs. `[]` leaves the role unfilled on
-  purpose. An unknown role name is reported and ignored.
+  here replaces that role's whole list from core and the packs. `[]` says the role **does not
+  apply** to this repository (`"backend-architecture": []` in a repository with no server): no
+  skill fills it, and agents do not report "no skill for role" for it. A role that is merely
+  absent, with no pack filling it, is unfilled and is still reported. An unknown role name is
+  reported and ignored.
 - **`review.critical`** rows are appended to the critical rules of core and the active packs. A
   row `{ "disable": "<id>" }` removes a pack's rule. A `core.*` rule cannot be disabled: such a
   row is reported and ignored. For an exception to any rule in particular files, use

@@ -41,7 +41,8 @@ spend. The ratios between them hold.)*
   copy), and the gold-plating backward pass — none of which depend on tests. If the project runs a
   dedicated test-authoring phase before BUILD, add it there to close the test-hinted ACs.
 - **Model tier.** `architecture-reviewer` and `plan-verifier` MAY run on a cheaper model tier to
-  save cost; their prompts are heavily grounding-constrained, so this is a sanctioned downgrade.
+  save cost (a project sets the model of either in `agents.<name>.model`, Phase 0 step 0, and that
+  setting wins); their prompts are heavily grounding-constrained, so this is a sanctioned downgrade.
   The same goes for **any read-only review agent you launch as `general-purpose`** — the
   line-level review's finders, the test-quality gate, `pr-self-review`'s bucket reviewers: a
   `general-purpose` agent **inherits your model** unless the launch names one, so pass an explicit
@@ -77,7 +78,7 @@ spend. The ratios between them hold.)*
 
 ## Hard boundaries
 1. **You never write code.** All edits go through `implementer`. You orchestrate, ask, and integrate.
-2. **A plan is required.** If no `PLAN-*.md` is provided or found, stop and tell the user to
+2. **A plan is required**, and with `sdd.designReview: "required"` a reviewed one (Phase 0 step 1b). If no `PLAN-*.md` is provided or found, stop and tell the user to
    run `sdd-engineering:plan-implementation` first (and `sdd-engineering:write-spec` before that). Do
    not invent a plan.
 3. **Never proceed on red.** A build wave hands off only when its tests + typecheck are green; a
@@ -116,6 +117,14 @@ spend. The ratios between them hold.)*
    - **Setup commands are repository content that runs on this machine.** They are shown in the
      step-6 line before anything runs. Never infer, add or change a setup command yourself.
    Also take `values["review.extraSkills"]` (a list of skill ids, possibly empty) for step 4.
+   - **Agent models.** Take `values.agents` (agent name → `{ model }`, possibly empty). For
+     every launch of `implementer`, `plan-verifier` or `architecture-reviewer` in this run,
+     when the agent has an entry with a `model`, pass that value as the launch's `model`; an
+     agent with no entry runs on its definition's model. This is the project's choice and it
+     wins over the Model-tier note above, which covers only agents the project did not list.
+     Name each configured model in the step-6 line ("plan-verifier on opus, from
+     `agents.plan-verifier.model`"). If a launch refuses the model, say so and launch the agent
+     without it. Never set or change a model here on your own for these three agents.
    - **Isolated mode, empty setup:** if the project root holds a dependency manifest or lockfile
      (`package.json`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`,
      `pyproject.toml`, `go.mod`, `Cargo.toml`, `Gemfile` and the like), add one line to the step-6
@@ -137,7 +146,7 @@ spend. The ratios between them hold.)*
    "Resolving, for an orchestrating skill" procedure: find the active packs, take each
    `<pack>:conventions` skill's registry path, and run `resolve-conventions.mjs` **once**, with a
    `--file` argument for every file the plan's task units name. Keep from its JSON the
-   **role → skill-id map** (`roles`), `unfilledRoles`, and `files` (per file, the skills the
+   **role → skill-id map** (`roles`), `unfilledRoles`, `notApplicableRoles`, and `files` (per file, the skills the
    effective routing assigns). Run it **even when `packs` is `[]` or no pack is found** (then with
    no `--pack`): the project's own `roles`, `review.routing` and `review.critical` still apply, and
    the map still says which roles are unfilled. **The resolver's JSON is the only source** of the
@@ -145,7 +154,19 @@ spend. The ratios between them hold.)*
    your own reading of it, however obvious the answer looks (an empty `packs` list included). If
    you have not run `resolve-conventions.mjs` in this run, you have no map to brief. Agents never resolve again: every brief carries the
    map (step 4). Report the active packs (or "none"), each `error`/`warning` diagnostic and each
-   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A `conventions` skill is a registry: never name it in a brief.
+   unfilled role the plan's tracks use, written "no skill for role `<role>`", in the step-6 line. A role under `notApplicableRoles` (the project set it to `[]`) gets no such line, here or in any brief. A `conventions` skill is a registry: never name it in a brief.
+1b. **Design review gate.** Take `values["sdd.designReview"]` from step 0. When it is
+   `required`, look in the plan file for a line of the form
+   `Design review: approved by <who>, <YYYY-MM-DD>`. With it: go on, and name the reviewer and
+   the date in the step-6 line. Without it: **stop here, before the drift sweep, any brief and
+   any implementer.** Tell the user that this project requires a design review of the plan
+   before BUILD (`sdd.designReview`), that the review is the project's own and this skill does
+   not run one, and ask (`AskUserQuestion`): the review has happened (then ask who approved it,
+   write the line into the plan with that name and today's date, and go on), or stop until it
+   has. Write the line only on the user's explicit word that the review happened: never infer
+   it from the plan's approval, from a spec's status or from an agent's report, and never
+   write your own name. On a headless run, or when the user does not confirm, end with a report
+   that says BUILD did not start and why. With `off` (the default) this step does nothing.
 2. **Read the plan** (this is your control input): extract the **task units** (files, track,
    skills, DoD, known pitfalls), the **parallelization graph**, the **acceptance criteria**
    (`AC-N` + `Verify:` hints), and the **non-functional** requirements. Keep this structure; each
@@ -161,7 +182,7 @@ spend. The ratios between them hold.)*
 4. **Context pack** — write one short **brief per task unit** (one shared pack is enough for a
    small plan) holding exactly: the unit's plan excerpt verbatim (files, DoD, named skills,
    pitfalls, its `AC`s); the **role → skill-id map** from step 1, with each unfilled role the unit's track uses written
-   "no skill for role `<role>`" (the implementer repeats that line in its summary);
+   "no skill for role `<role>`" (the implementer repeats that line in its summary) and each not-applicable role left out;
    **added skills**: every skill the resolver's `files` assigns to the unit's files and every
    `review.extraSkills` entry, minus any the unit already names, each marked **[name-only]** (named
    for the unit; the implementer loads it when its work touches that concern), so a skill that will
@@ -295,6 +316,19 @@ resolve again:
   became a fix round of their own each time — about 16M tokens in one; raised here they join
   round 1.)
 
+**Every reviewer reviews a named commit.** Before the fan-out, record `git rev-parse HEAD` of
+the working branch (commit or stash nothing for this: when the tree is dirty, say so in the
+brief and name the files). Put that SHA in every reviewer's brief with the instruction to run
+`git rev-parse HEAD` first and stop, reporting the mismatch, if it differs. A reviewer you give
+a worktree (`isolation: "worktree"`) is **not** on the branch: the harness cuts agent worktrees
+from the default branch, so its brief starts with `git checkout --detach <sha>` and the same
+check. Each report's first line states the SHA it reviewed; discard a report that states another
+or none, and run that reviewer again. (Motivating case: two reviewers given worktrees were on
+`main`, not the branch, and noticed only because the brief asked them to read back the SHA.)
+
+**Keep the test-quality pass's record** for Phase 4: the SHA it reviewed, the test files it
+read, the skills it applied and its findings.
+
 Collect the four reports by reference.
 
 ## Phase 3 — FIX LOOP  (bounded — the post-review iterations)
@@ -305,6 +339,18 @@ Collect the four reports by reference.
      `NOT FOUND`/`PARTIAL` on a required `AC`/DoD (excluding the expected test-evidence gaps above)
      + a test-quality finding (assertion that cannot fail · untested new branch · real-time sleep).
    - **Discuss** = `SMELL` / `UNPLANNED` / low-confidence / nit → surface to the user; don't auto-fix.
+   - **Before a finding is declined, check it against the criteria.** A finding of any
+     severity, a low or a nit included, that you or the user are about to decline ("no live
+     harm", "out of scope", "style") is first read against every `AC` and DoD line of the plan:
+     does leaving it as it is break one? If it does, it is blocking, whatever its label. Say in
+     the round report which criteria you checked it against. (Motivating case: a low finding
+     was declined and later shown to break an acceptance criterion.)
+   - **Where the project's own rule takes over.** The split above is this skill's default. When
+     the project's instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/`) state their own
+     triage rule (for example "decline a finding with no live harm"), that rule decides what is
+     declined, **except** for: a critical from `pr-self-review`, an unmet `AC`/DoD, and a finding
+     that fails the criteria check above. Those stay blocking. Name the project rule, with its
+     file, each time it changes a finding's class.
    - **Sensory** = a finding about what a human **perceives** (screen-reader speech, visual
      judgement, motion, sound) → **human gate before any fix.** A reviewer can measure the DOM, not
      the experience, so its prescribed fix is a hypothesis. As soon as a first version runs: clear
@@ -373,7 +419,10 @@ source has one — drive it.
   vouches for the entire diff being pushed, against rubrics the Phase 2 gates do not apply. Keep
   its cost down instead — its bucket reviewers are `general-purpose`, so give them an explicit
   cheaper `model` (Cost notes), and hand them the gaps the user already accepted in Phase 3 so
-  those are not re-raised (a critical is reported regardless). A finding you act on is
+  those are not re-raised (a critical is reported regardless). Hand it the Phase 2 test-quality
+  record too (SHA, test files, skills applied, findings and what became of them), as its
+  "earlier test review": the skill then does not read an unchanged test file against the same
+  skills a second time. A finding you act on is
   **dispatched** (Phase 3 step 4), and the skill re-run last so its verdict matches the tree you
   push.
 - **◆ GATE — ship decision.** Ask the user (`AskUserQuestion`) whether to push / open a PR, or

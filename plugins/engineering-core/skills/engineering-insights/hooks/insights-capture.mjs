@@ -29,10 +29,17 @@
 // With no config file and no env vars the nudge names each touched module's LEARNINGS.md.
 // If the reader cannot be loaded, INSIGHTS_FILE and the defaults apply.
 //
+// It also stays quiet, without spending the nudge, while the session has background agents
+// with no result yet (see agentsOutstanding): that stop is a wait, not the end of the work.
+//
+// Every run appends one line to engineering-insights-<session>.log in the temp directory:
+// the time and what the hook did (off, loop, already-nudged, unchanged, agents-running, nudged). When a
+// session seems to be nudged more than once, that file says whether the hook did it.
+//
 // Registered as a Stop hook (via the plugin's hooks/hooks.json). Never breaks the
 // session: every path exits 0.
 
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -122,6 +129,66 @@ function sessionStart(transcriptPath) {
   }
 }
 
+const TAIL_BYTES = 8 * 1024 * 1024;
+const AGENT_WAIT_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * How many agents this session launched in the background and has no result for yet.
+ * A stop with one outstanding is a wait in the middle of the work (run-plan waiting on its
+ * implementers), not its end, and a nudge there spends the session's one nudge too early.
+ *
+ * Read from the transcript: a background launch is an entry whose `toolUseResult` has
+ * `isAsync: true` and an `agentId`, answering a tool call; its end is a later
+ * `<task-notification>` that names that tool call in `<tool-use-id>`. Only the last
+ * TAIL_BYTES of the file are read, and a launch older than AGENT_WAIT_MS is not waited for:
+ * an agent that was killed leaves no notification, and it must not silence the nudge for good.
+ * Anything unreadable counts as none outstanding, so the hook nudges as before.
+ */
+function agentsOutstanding(transcriptPath, now = Date.now()) {
+  if (!transcriptPath) return 0;
+  let fd;
+  try {
+    const size = statSync(transcriptPath).size;
+    const length = Math.min(size, TAIL_BYTES);
+    const buf = Buffer.alloc(length);
+    fd = openSync(transcriptPath, "r");
+    readSync(fd, buf, 0, length, size - length);
+    const launched = new Map(); // tool call id -> launch time
+    const ended = new Set();
+    for (const line of buf.toString("utf8").split("\n")) {
+      const isLaunch = line.includes('"isAsync":true');
+      const isNotice = line.includes("<task-notification>");
+      if (!isLaunch && !isNotice) continue;
+      let entry;
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        continue; // the torn first line of the tail
+      }
+      if (String(entry.type ?? "").startsWith("api-request")) continue; // a copy of what was sent, not an event
+      const content = entry.message?.content;
+      if (isLaunch && entry.toolUseResult?.isAsync === true && entry.toolUseResult.agentId && Array.isArray(content)) {
+        const id = content.find((block) => block?.type === "tool_result")?.tool_use_id;
+        const at = Date.parse(entry.timestamp ?? "");
+        if (id) launched.set(id, Number.isNaN(at) ? now : at);
+      }
+      if (isNotice) {
+        const text = typeof content === "string" ? content : JSON.stringify(content ?? "");
+        for (const m of text.matchAll(/<tool-use-id>([^<]+)<\/tool-use-id>/g)) ended.add(m[1]);
+      }
+    }
+    let outstanding = 0;
+    for (const [id, at] of launched) {
+      if (!ended.has(id) && now - at < AGENT_WAIT_MS) outstanding += 1;
+    }
+    return outstanding;
+  } catch {
+    return 0;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 /** Did the session change code since `start`? true / false, or null when git cannot say. */
 function changedSince(cwd, start) {
   const git = (...args) =>
@@ -158,18 +225,33 @@ function changedSince(cwd, start) {
 
 try {
   const input = JSON.parse(readFileSync(0, "utf8") || "{}");
-  const settings = await readSettings(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
-  if (!settings.nudge) process.exit(0); // insights.nudge: false
-  if (input.stop_hook_active === true) process.exit(0); // anti-loop
-
   const safe = String(input.session_id || "unknown").replace(/[^a-zA-Z0-9_-]/g, "_");
+  /** Records what this run did, then leaves quietly. The log is a diagnostic: it never fails the hook. */
+  const note = (outcome) => {
+    try {
+      appendFileSync(join(tmpdir(), `engineering-insights-${safe}.log`), `${new Date().toISOString()} ${outcome}\n`);
+    } catch {
+      // no log, same behaviour
+    }
+  };
+  const quiet = (outcome) => {
+    note(outcome);
+    process.exit(0);
+  };
+  const settings = await readSettings(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+  if (!settings.nudge) quiet("off"); // insights.nudge: false
+  if (input.stop_hook_active === true) quiet("loop"); // anti-loop
+
   const marker = join(tmpdir(), `engineering-insights-${safe}.nudged`);
-  if (existsSync(marker)) process.exit(0); // already nudged this session
+  if (existsSync(marker)) quiet("already-nudged"); // already nudged this session
 
   const start = sessionStart(input.transcript_path);
   const changed = start === null ? null : changedSince(input.cwd || process.cwd(), start);
-  if (changed === false) process.exit(0); // nothing to capture yet; the nudge stays available
+  if (changed === false) quiet("unchanged"); // nothing to capture yet; the nudge stays available
+  // A wait on background agents is not the end of the work: keep the nudge for a later stop.
+  if (agentsOutstanding(input.transcript_path) > 0) quiet("agents-running");
   writeFileSync(marker, "1");
+  note("nudged");
 
   process.stdout.write(
     JSON.stringify({

@@ -28,7 +28,7 @@
 //         resolve <url> <ref>
 //         preview <url> <sha> <subdir>
 //         stage   <url> <sha> <subdir> <name> [--targets <json>] [--license-ack] [--replace]
-//         record-draft <name> --sources <json> [--targets <json>]
+//         record-draft <name> [--sources <json>] [--local-sources <json>] [--targets <json>]
 //         promote <name> [--accept-local-changes] [--replace] [--no-upstream-check]
 //         compare <name>
 //         list
@@ -253,13 +253,46 @@ function targetsProblem(v) {
 
 const SOURCE_RE = /^https?:\/\/\S+$/;
 
-export function parseSources(json) {
+/** `--sources`: a JSON array of http(s) URLs. It may be empty only when local sources are given. */
+export function parseSources(json, { allowEmpty = false } = {}) {
   let v;
   try { v = JSON.parse(json); } catch (err) { fail("bad-json", `--sources is not valid JSON (${err.message})`); }
-  if (!Array.isArray(v) || v.length === 0 || !v.every((s) => typeof s === "string" && SOURCE_RE.test(s))) {
+  if (!Array.isArray(v) || (v.length === 0 && !allowEmpty) || !v.every((s) => typeof s === "string" && SOURCE_RE.test(s))) {
     fail("bad-json", "--sources must be a non-empty JSON array of http(s) URLs");
   }
   return [...new Set(v)];
+}
+
+/**
+ * `--local-sources`: a JSON array of repository-relative paths of files the draft rests on (an
+ * ADR, a rules file, existing code). Each becomes { path, sha256 }, the file's hash now, so a
+ * later reader can tell whether the file changed since the draft. A path must name an existing
+ * file inside the project and outside the staging and skills directories.
+ */
+export function parseLocalSources(root, json) {
+  let v;
+  try { v = JSON.parse(json); } catch (err) { fail("bad-json", `--local-sources is not valid JSON (${err.message})`); }
+  if (!Array.isArray(v) || v.length === 0 || !v.every((s) => typeof s === "string" && s.trim() !== "")) {
+    fail("bad-json", "--local-sources must be a non-empty JSON array of repository-relative file paths");
+  }
+  const out = new Map();
+  for (const given of v) {
+    const path = given.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+    if (isAbsolute(path) || /^[A-Za-z]:/.test(path) || path.split("/").includes("..")) {
+      fail("bad-local-source", `--local-sources: ${JSON.stringify(given)} must be a path relative to the repository root, with no ".." segment`);
+    }
+    const abs = resolve(root, path);
+    if (!isInside(root, abs)) fail("bad-local-source", `--local-sources: ${JSON.stringify(given)} is outside the project`);
+    let buf;
+    try {
+      if (!statSync(abs).isFile()) throw new Error("not a file");
+      buf = readFileSync(abs);
+    } catch {
+      fail("bad-local-source", `--local-sources: ${JSON.stringify(given)} is not a readable file in this repository`);
+    }
+    out.set(path, { path, sha256: sha256(buf) });
+  }
+  return [...out.values()];
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +300,7 @@ export function parseSources(json) {
 // ---------------------------------------------------------------------------
 
 const ADOPTED_KEYS = new Set(["$schema", "kind", "status", "url", "ref", "subdir", "vendoredAt", "license", "targets", "files", "localChanges", "approvedAt", "seam", "verifiedAgainst"]);
-const DRAFTED_KEYS = new Set(["$schema", "kind", "status", "sources", "targets", "draftedAt", "files", "approvedAt"]);
+const DRAFTED_KEYS = new Set(["$schema", "kind", "status", "sources", "localSources", "targets", "draftedAt", "files", "approvedAt"]);
 
 function recordPathProblem(p) {
   return unsafePathReason(p) || claudePathProblem(p)?.message || null;
@@ -317,7 +350,10 @@ export function recordProblem(rec) {
     const extra = Object.keys(rec).find((k) => !DRAFTED_KEYS.has(k));
     if (extra) return `unexpected key "${extra}" in a drafted record`;
     if (!["draft", "approved"].includes(rec.status)) return "\"status\" must be draft or approved";
-    if (!Array.isArray(rec.sources) || rec.sources.length === 0 || !rec.sources.every((s) => typeof s === "string" && SOURCE_RE.test(s))) return "\"sources\" must be a non-empty array of http(s) URLs";
+    const local = rec.localSources;
+    if (local !== undefined && (!Array.isArray(local) || local.length === 0 || !local.every((s) => isObject(s) && Object.keys(s).every((k) => k === "path" || k === "sha256") && typeof s.path === "string" && s.path !== "" && typeof s.sha256 === "string" && /^[0-9a-f]{64}$/.test(s.sha256)))) return "\"localSources\" must be a non-empty array of { path, sha256 }";
+    if (!Array.isArray(rec.sources) || !rec.sources.every((s) => typeof s === "string" && SOURCE_RE.test(s))) return "\"sources\" must be an array of http(s) URLs";
+    if (rec.sources.length === 0 && local === undefined) return "\"sources\" must be a non-empty array of http(s) URLs unless \"localSources\" is given";
     const t = targetsProblem(rec.targets);
     if (t) return `"targets" ${t}`;
     const f = filesProblem(rec.files, "files");
@@ -1164,10 +1200,11 @@ export function cmdStage({ root, url, sha, subdir, name, targets, licenseAck, re
   };
 }
 
-export function cmdRecordDraft({ root, name, sources, targets }) {
+export function cmdRecordDraft({ root, name, sources, localSources, targets }) {
   checkName(name);
-  if (sources === undefined) fail("usage", "record-draft needs --sources <json array of URLs>");
-  const sourceList = parseSources(sources);
+  if (sources === undefined && localSources === undefined) fail("usage", "record-draft needs --sources <json array of URLs>, --local-sources <json array of repository paths>, or both");
+  const localList = localSources === undefined ? null : parseLocalSources(root, localSources);
+  const sourceList = sources === undefined ? [] : parseSources(sources, { allowEmpty: localList !== null });
   const targetMap = parseTargets(targets);
   const stagedDir = stagedDirOf(root, name);
   checkProjectPath(root, stagedDir);
@@ -1185,6 +1222,7 @@ export function cmdRecordDraft({ root, name, sources, targets }) {
     kind: "drafted",
     status: "draft",
     sources: sourceList,
+    ...(localList ? { localSources: localList } : {}),
     targets: targetMap,
     draftedAt: new Date().toISOString(),
     files: fileRows(files),
@@ -1458,13 +1496,13 @@ export function cmdList({ root, env }) {
 // CLI
 // ---------------------------------------------------------------------------
 
-const VALUE_FLAGS = { "--targets": "targets", "--sources": "sources" };
+const VALUE_FLAGS = { "--targets": "targets", "--sources": "sources", "--local-sources": "localSources" };
 const BOOL_FLAGS = { "--license-ack": "licenseAck", "--replace": "replace", "--accept-local-changes": "acceptLocalChanges", "--no-upstream-check": "noUpstreamCheck" };
 const COMMANDS = {
   resolve: { args: ["url", "ref"], flags: [], handler: cmdResolve },
   preview: { args: ["url", "sha", "subdir"], flags: [], handler: cmdPreview },
   stage: { args: ["url", "sha", "subdir", "name"], flags: ["targets", "licenseAck", "replace"], handler: cmdStage, project: true },
-  "record-draft": { args: ["name"], flags: ["sources", "targets"], handler: cmdRecordDraft, project: true },
+  "record-draft": { args: ["name"], flags: ["sources", "localSources", "targets"], handler: cmdRecordDraft, project: true },
   promote: { args: ["name"], flags: ["acceptLocalChanges", "replace", "noUpstreamCheck"], handler: cmdPromote, project: true },
   compare: { args: ["target"], flags: [], handler: cmdCompare, project: true },
   list: { args: [], flags: [], handler: cmdList, project: true },

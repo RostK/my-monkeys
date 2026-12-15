@@ -4,6 +4,37 @@ All notable changes to **engineering-core** are documented here. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-14
+
+### Added
+- Config reader: `sdd.designReview` (`"off"` or `"required"`), added to reader version 3 before its first release; `sdd-engineering` 2.2.0 acts on it. `setup init` proposes `"required"` when the repository's own instructions say a plan or design must be reviewed before it is implemented, quoting the sentence and its file; otherwise it only names the key.
+- `vendor-skill.mjs record-draft --local-sources <json array of repository paths>`: a drafted skill can name the repository's own files as sources (an ADR, a rules file, existing code). Each is recorded as `{ path, sha256 }` under `localSources`, with the file's hash when the draft was recorded. `--sources` is no longer required when local sources are given; a draft with neither is still refused. `schemas/skill-provenance.schema.json` gains `localSources`. Before, a draft's pointers to the repository were in its text and in no record.
+
+### Changed
+- Push gate: when the review on record was made against another base than the gate's (a stacked branch reviewed with `PR_SELF_REVIEW_BASE` on the `record` command alone), the gate no longer calls the review stale. When the record's base contains the gate's base, is not `HEAD` itself, and the review is clean and fresh against it, the gate **asks the user**, in `enforce` mode too, naming that base and the number of commits below it that the review did not cover. In every other case it denies, and its message names both bases and says where to set the variable. The gate never allows on the record's base alone: a record does not choose it.
+- `engineering-insights`: the Stop hook stays quiet, without spending its one nudge, while the session has a background agent with no result yet. It reads the launches and their completion notices from the tail of the transcript; a launch older than three hours is not waited for. Before, the nudge was spent at the first wait of a `run-plan` run and the end of the run got none. The hook's log line for such a stop is `agents-running`.
+- `pr-self-review`: when the caller hands over an earlier test review (a commit, the test files, the skills applied, the findings), a test file unchanged since that commit is not read against those same skills again. It is still reviewed against every other skill of its bucket, security and the critical rules included. The report lists the reused files.
+
+## [1.2.0] - 2026-12-14
+
+### Added
+- `roles`: a role the project sets to `[]` in `.claude/engineering.json` is **not applicable** to the repository (`"backend-architecture": []` where there is no server). The resolver marks it `notApplicable: true`, lists it under the new `notApplicableRoles` and leaves it out of `unfilledRoles`; `pr-self-review` and the agents no longer write "no skill for role" for it. A role that is only absent is still reported. Before, an emptied role was reported on every launch, the same as an unfilled one.
+- `setup init` names the new keys with the `sdd` section and writes one only when the user asks; it proposes `[]` for a role only when the user says the concern does not exist in the repository.
+- Config reader version 3: four keys, `sdd.specFileName`, `sdd.specIndex`, `sdd.specApproval` and `agents`. This plugin checks and prints them; `sdd-engineering` 2.1.0 acts on them. With none set, nothing changes. Reference: `docs/ENGINEERING-CONFIG.md`.
+
+## [1.1.3] - 2026-12-14
+
+### Fixed
+- Review routing: a pack's row no longer matches a path under a dot-directory unless its glob names that directory. `react-next-pack`'s UI row lists `**/hooks/**`, so Claude Code hook scripts in `.claude/hooks/` (plain Node) were reviewed against the React skills; they are now unmatched files and get the `language` skills and `engineering-core:security`. The same holds for the other packs' folder globs (`**/components/**`, `**/routes/**`, `**/core/**`) and for `.github/`, `.storybook/` and the like. A project `review.routing` row matches as written, so a row of your own still routes such files. The resolver exports `rowMatches`.
+- Review routing: a project `review.routing` row with `mode: "add"` no longer takes away the fallback of a file no pack row matches. Such a file is reviewed against the `language` skills, `engineering-core:security` and the row's skills; before, it got the row's skills alone, so adding a house-rules row to `scripts/**` silently dropped the security review of those files. A `mode: "replace"` row still leaves only its own skills. The resolver reports such a file with `unmatched: false` and `sources: ["project"]`, and the gap report's `reviewedBy` lists the fallback skills for it. A row that already names the language and security skills gives the same result as before.
+
+### Added
+- `engineering-insights`: the Stop hook appends one line per run to `engineering-insights-<session>.log` in the temp directory, with the time and what it did (`off`, `loop`, `already-nudged`, `unchanged`, `nudged`). It is there to tell a second nudge by the hook from a session that repeats the learnings pass on its own.
+
+### Changed
+- `pr-self-review`: the skill says that `PR_SELF_REVIEW_BASE` must be set where Claude Code starts (or in a settings file's `env`) for the push gate to see it, and what that means for a stacked branch. Before, only the README did.
+- `setup`: `doctor` no longer calls a project's own skill "foreign". The `list` key keeps its name; the report says "not recorded by this tool".
+
 ## [1.1.2] - 2026-12-10
 
 ### Fixed

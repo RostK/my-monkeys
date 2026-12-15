@@ -4,6 +4,11 @@ All notable changes to **architecture-review** are documented here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-14
+
+### Changed
+- `architecture-reviewer` writes no "no skill for role" line for a role the role map marks `notApplicable` (the project set it to `[]`; needs `engineering-core` 1.2.0).
+
 ## [2.0.0] - 2026-12-07
 
 ### Fixed (before release)

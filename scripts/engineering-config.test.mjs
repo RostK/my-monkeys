@@ -64,6 +64,11 @@ function defaultValues(projectRoot) {
     "packs": null,
     "roles": {},
     "review.critical": [],
+    "sdd.specFileName": "SPEC-{id}-{date}-{slug}.md",
+    "sdd.specIndex": true,
+    "sdd.specApproval": "auto",
+    "sdd.designReview": "off",
+    "agents": {},
   };
 }
 
@@ -110,7 +115,7 @@ test("the fixture set covers the cases PLAN-04 T1 names", () => {
     "absent", "full", "env-wins", "env-list-json", "env-list-plain", "malformed-json", "bad-version",
     "wrong-type-one-key", "unknown-keys", "schema-key", "outside-project", "found-at-git-root",
     "package-file-ignored", "package-file-only", "no-git-session-file", "no-git-no-file", "retro-dir",
-    "waivers", "packs-roles-critical", "packs-roles-invalid",
+    "waivers", "packs-roles-critical", "packs-roles-invalid", "spec-naming-agents", "spec-naming-agents-invalid",
   ]) assert.ok(cases.includes(name), `missing fixture ${name}`);
 });
 
@@ -184,9 +189,9 @@ test("AC-4: every schema key has a description; sections are closed, the top lev
   assert.notEqual(SCHEMA.additionalProperties, false);
 });
 
-/** Leaf keys of the schema, as dotted names; `packs` and `roles` sit at the top level. */
+/** Leaf keys of the schema, as dotted names; `packs`, `roles` and `agents` sit at the top level. */
 function schemaKeys() {
-  const out = ["packs", "roles"];
+  const out = ["packs", "roles", "agents"];
   for (const name of out) assert.ok(SCHEMA.properties[name], `schema has no top-level ${name}`);
   const walk = (node, prefix) => {
     for (const [name, sub] of Object.entries(node.properties || {})) {

@@ -40,12 +40,19 @@ It is a reference, not a rubric. It never appears in a "skills applied" list.
 
 ## When a role has no skill
 
-A role that resolves to no skill is normal: no pack for that concern is installed, or the
-project emptied it on purpose.
+A role that resolves to no skill is normal. There are two cases, and the resolver tells them
+apart:
 
-- Continue without one, and say **"no skill for role `<role>`"** in your output.
+- **Unfilled** (`unfilledRoles`): no active pack fills the role and the project says nothing
+  about it. Continue without one, and say **"no skill for role `<role>`"** in your output.
+- **Not applicable** (`notApplicableRoles`; `notApplicable: true` in `roles`): the project set
+  the role to `[]` in `.claude/engineering.json`, which says the concern does not exist in this
+  repository (`"backend-architecture": []` where there is no server). Continue without one and
+  **say nothing**: no "no skill for role" line, in a brief, a summary or a report.
 - In review, a file that no routing row matches is reviewed against the `language` role's
-  skills (if it is filled) plus `engineering-core:security`.
+  skills (if it is filled) plus `engineering-core:security`. A project `review.routing` row
+  with `mode: "add"` adds its skills to that fallback; a pack row that matches the file, or a
+  project row with `mode: "replace"`, takes its place.
 - Never fail, never block, and **never invent a skill id** to fill the gap.
 
 ## The registry a pack ships
@@ -85,7 +92,7 @@ plugins/<pack>/skills/conventions/conventions.json
 |---|---|
 | `format` | Must be `1`. |
 | `roles` | Role name → ordered skill ids that fill it. |
-| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
+| `routing` | Review rows. A changed file matching `match` (a glob or a list of globs on repository-relative paths) is reviewed against `skills` (the pack's own skill ids) and against whatever fills the roles listed in `roles`. A row needs at least one of the two. A pack row does not match a path under a dot-directory (`.claude/hooks/`, `.github/`) unless its glob names that directory (`.storybook/**`); a project `review.routing` row matches as written. `roles` is how a row reaches a neighbouring concern: a UI row adds `"roles": ["language"]` instead of naming another pack's skill, and the resolver turns it into the effective fillers. A row also lists the pack's **own** skill under `roles`, not `skills`, whenever that skill fills one of the pack's roles: then a project or a later pack that fills the role replaces it in routing too. `skills` is only for skills that fill no role. `bucket` names the kind of file; `why` says what the skills look for there. Both are optional and are read by the reviewer. |
 | `critical` | Findings that block the review gate. `id` is `<owner>.<kebab-name>` and is never renamed, because project waivers name it. `rule` is one sentence. `roles` lists the roles whose skills judge it. The owner `core` is reserved. |
 | `detect` | Optional. When `engineering-core:setup` should **recommend** the pack: `{ "dependencies"?: [...], "files"?: [...] }`. It matches when **any** listed package is declared in a project manifest (never a lockfile-only, transitive one) or **any** listed glob matches; a directory ends with `/` (`.storybook/`). Globs are relative to a manifest directory or the project root. |
 | `covers` | Optional. Which technologies the pack's skills **teach**, for the gap report. Each entry is a technology id from core's catalogue (`data/known-technologies.json` in this plugin), or, for a technology the catalogue lacks, an inline entry of the catalogue's shape: `{ "id", "name", "category"?, "dependencies", "files" }` (at least one of the two lists non-empty). An inline entry joins the catalogue for that run while the pack is active. An id found in neither place is reported and ignored. A pack with no `covers` covers nothing the report can see, and the report names it. |
@@ -199,7 +206,8 @@ agents). The merge is done by a script, never by hand.
    | `packs` | The active packs, in the order applied. |
    | `packsSetBy` | `project` when `packs` came from the file, `discovery` when you found them. |
    | `roles` | Every role → `{ skills, source }`, where `source` is `core`, a pack name, or `project`; for `security-examples` filled by several packs, their names joined with `, `. |
-   | `unfilledRoles` | The roles with no skill. |
+   | `unfilledRoles` | The roles with no skill that the project did not mark as not applicable. |
+   | `notApplicableRoles` | The roles the project set to `[]`: no skill, and not reported. |
    | `routing` | The merged rows, each with its `source` (and `mode` for project rows). |
    | `critical` | The merged critical rules, each with its `source`. |
    | `files` | With `--file`: per file, the review `skills`, `skipped`, `unmatched`. |
@@ -207,7 +215,7 @@ agents). The merge is done by a script, never by hand.
 
 4. **Report.** Name the active packs (and that they were discovered, when `packs` is not set),
    every diagnostic of level `error` or `warning`, and each unfilled role that the work at hand
-   would have used, written "no skill for role `<role>`".
+   would have used, written "no skill for role `<role>`". Do not list a not-applicable role.
 5. **Pass it on.** Put the role → skill-id map (and, for a review, the critical list) into every
    agent brief. An agent that is given a map loads the named skills with the Skill tool and
    **does not resolve again**. An agent called without a map resolves by this same procedure

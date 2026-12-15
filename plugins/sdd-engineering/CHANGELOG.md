@@ -4,6 +4,43 @@ All notable changes to **sdd-engineering** are documented here. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this plugin adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-14
+
+### Added
+- `sdd.designReview: "required"`: a slot for a design review between the plan and the build. `plan-implementation` ends by saying the plan needs one, and `run-plan` stops at intake (new step 1b), before any brief or implementer, until the plan file carries `Design review: approved by <who>, <YYYY-MM-DD>`. It writes that line only on the user's explicit word that the review happened. The plugin runs no review itself: who reviews, and how, is the project's own. Default `"off"`: nothing changes.
+- Evals: `16-design-review-missing` and `16-design-review-present`.
+- `plan-verifier` names a second input: one document that is both spec and plan (a task charter with criteria and scope, with or without task units), plus the commits that implement it. Criteria and scope come from that document, the definition-of-done pass is skipped when it has no units, and a missing plan is not reported as a gap. This already worked; it is now stated, so it cannot be removed by accident.
+
+## [2.1.1] - 2026-12-14
+
+### Fixed
+- Telemetry: one stop of an agent could be written as two ledger rows when the harness fired `SubagentStop` twice. A second event that finds nothing new behind the watermark now writes no row. One that finds entries but no prompt (the closing answer the harness wrote late) is written with `tail: true`: its usage is real, and `retro` folds it into the row before it and does not count it as a launch.
+
+### Changed
+- `write-spec` and `plan-implementation` run the telemetry check `run-plan` already had: when no ledger is in effect they say so at INTAKE and offer, once, to create the retro directory. Before, the offer came only at `run-plan`, so the spec and plan steps left no rows.
+- `retro` scopes the ledger by session before it sums anything (new step 1b): it groups rows by `session`, takes the sessions of the run it describes, and lists the ones it leaves out. The ledger is one file for every session on a repository.
+- `implementer`: two standing rules. It runs every test file that imports a module it changed, found by its own search, never from the brief's list alone. It uses no library API newer than the project's build target (a bundler lowers syntax, not library calls).
+- `run-plan`, review phase: every reviewer gets a named commit in its brief and confirms the SHA it is on; one given a worktree first checks that commit out, since agent worktrees are cut from the default branch. A report that states another SHA is discarded and the reviewer run again.
+- `run-plan`, fix loop: a finding is checked against the plan's criteria before it is declined, and is blocking when leaving it breaks one. A project's own triage rule decides what is declined, except for a critical, an unmet criterion and a finding that fails that check.
+- `run-plan` hands its test-quality record to `pr-self-review`, which does not read an unchanged test file against the same skills twice (needs `engineering-core` 1.3.0).
+
+## [2.1.0] - 2026-12-14
+
+### Added
+- `sdd.specFileName`: the file name of a new spec as a pattern with `{id}`, `{date}` and `{slug}` (default `SPEC-{id}-{date}-{slug}.md`, as before). `"T{id}-{slug}.md"` gives `T07-offline-cache.md` and the Spec ID `T07`. `write-spec` passes it to `spec-creator`; a direct `spec-creator` call reads it from the file.
+- `sdd.specIndex: false`: no `INDEX.md`. `spec-creator` neither reads nor writes one and takes the next number from the file names.
+- `sdd.specApproval: "user"`: a spec stays `draft` until the user approves it. `write-spec` asks at the end and passes `Approved by the user: yes`; `spec-creator` writes `approved` only with that line, so a headless call never approves. The default `"auto"` keeps today's rule.
+- `agents.<name>.model`: the model an agent is launched on. `write-spec` (`spec-creator`, `researcher`), `plan-implementation` (`implementation-planner`, `researcher`) and `run-plan` (`implementer`, `plan-verifier`, `architecture-reviewer`) pass it on the launch and name it in their report. An agent that is not listed runs on its definition's model. The models in the agent definitions are unchanged.
+- Evals: `13-spec-naming-approval`, `14-agent-model` and `15-role-not-applicable`, one case per new setting.
+- A role the project set to `[]` is not applicable: the orchestrating skills and the agents write no "no skill for role" line for it (needs `engineering-core` 1.2.0; with an older one nothing changes).
+
+## [2.0.4] - 2026-12-14
+
+### Fixed
+- Telemetry: a resumed agent's `durationMs` included the time it sat idle. The harness can write an agent's closing answer after the hook has read the transcript, so that entry opened the next row and the row ran from the previous stop (1,437 s logged for about 245 s of work). A row that follows a watermark is now timed from the first prompt in its slice: the message that resumed the agent, or the user's next message on a `Stop` row. Token figures are unchanged.
+- Telemetry: `toolUses` was about twice the real count on transcripts that hold `api-request…` records, which repeat earlier tool calls without a message id. Those records are skipped.
+- `implementation-planner` listed `AskUserQuestion` in its tools and was told to use it, which a subagent cannot. The tool is removed; the agent returns its questions and its recommended execution mode as markers, and `plan-implementation` relays them, as `write-spec` does for `spec-creator`.
+
 ## [2.0.3] - 2026-12-10
 
 ### Changed

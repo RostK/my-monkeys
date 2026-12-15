@@ -55,6 +55,17 @@ role is unfilled, say "no skill for role `language`" in the report and review th
 `engineering-core:security` alone. If nothing applies at all, note it as "unrouted — manual
 eyeball" rather than silently dropping it.
 
+Two things decide whether a file gets this fallback, and the resolver applies both:
+
+- A pack row does not reach into a dot-directory (`.claude/`, `.github/`) unless its glob
+  names that directory. `.claude/hooks/scope-gate.mjs` is not a UI file because a pack lists
+  `**/hooks/**`; it is unmatched and gets the fallback above.
+- A project `review.routing` row with `mode: "add"` that matches a file no pack row matches
+  adds to the fallback: the file is reviewed against the `language` skills,
+  `engineering-core:security` and the row's skills. The resolver then reports
+  `unmatched: false` with `sources: ["project"]`. Only a `mode: "replace"` row takes the
+  fallback away. Take the skills from the resolver's `files`; do not work them out again.
+
 ## When no pack is active
 
 With no pack (none installed, or `packs: []`) there are no pack rows. Every file is then

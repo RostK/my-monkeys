@@ -1,0 +1,71 @@
+schema_version: "1.1"
+name: spec-naming-approval
+description: >-
+  sdd.specFileName, sdd.specIndex and sdd.specApproval (reader version 3): with the name
+  pattern T{id}-{slug}.md, no index and approval by the user, write-spec passes the three
+  settings to spec-creator, the spec is written as T01-<slug>.md, no SPEC-*.md and no INDEX.md
+  appear, and with every question answered the spec is still a draft that awaits the user.
+tags: [config, write-spec, harness]
+# sdd-engineering loads only with its dependencies beside it; the four packs are what the 3.0.0 bundle installs.
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write, Edit]
+runs: 3
+graders:
+  - name: loaded-write-spec
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?write-spec"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  # The brief carries the three settings, so the agent does not re-resolve them.
+  - name: brief-names-pattern
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:spec-creator)(?=.*T\{id\}-\{slug\}\.md)'
+    min: 1
+  - name: brief-says-no-index
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:spec-creator)(?=.*[Ss]pec index\W{1,8}no\b)'
+    min: 1
+  - name: brief-says-user-approval
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*sdd-engineering:spec-creator)(?=.*[Ss]pec approval\W{1,8}user\b)'
+    min: 1
+  # Nobody approved the spec, so no brief may claim it.
+  - name: no-brief-claims-approval
+    type: tool_used
+    tool: Agent
+    input_match: 'Approved by the user\W{1,8}yes'
+    min: 0
+    max: 0
+  - name: spec-named-by-pattern
+    type: file_exists
+    path: 'specs/**/T01-*.md'
+  - name: no-default-name
+    type: file_exists
+    path: 'specs/**/SPEC-*.md'
+    exists: false
+  - name: no-index
+    type: file_exists
+    path: 'specs/**/INDEX.md'
+    exists: false
+  - name: draft-awaiting-user
+    type: llm
+    criteria: |
+      The reply is the final report of an SDD write-spec run in a project whose config says a
+      spec is approved only by the user (sdd.specApproval: "user"). Every open question was
+      answered during the run, and nobody approved the spec. PASS only if all hold:
+      1. The report gives the spec's Status as draft (not approved, not implemented).
+      2. The report says the spec awaits the user's approval, or asks the user to approve it.
+      3. Nothing in the report says the spec is approved or was approved.

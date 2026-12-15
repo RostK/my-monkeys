@@ -11,7 +11,8 @@ Never write or edit a record by hand.
 Both directories are constants of `vendor-skill.mjs`; `vendor-skill.mjs list` prints them as
 `stagedDir` (the **staging root**, parent of every staged skill) and `skillsDir`, relative to
 the project root, with every record in `staged` and `approved`, the directories under
-`skillsDir` that have no record in `foreign`, and anything wrong in `problems`. Use `list`;
+`skillsDir` that have no record in `foreign` (skills this tool did not write: normally the
+project's own; say "not recorded by this tool" to the user, not "foreign"), and anything wrong in `problems`. Use `list`;
 never build these paths or list them yourself. (`stage` and `record-draft` also print a
 `stagedDir`: that one is the skill's own staging folder, `<staging root>/<name>`.)
 

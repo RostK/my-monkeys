@@ -17,7 +17,11 @@ call and runs no `compare`.
          (one --pack per installed pack)
 - [ ] 5. Records:  node "${CLAUDE_PLUGIN_ROOT}/scripts/vendor-skill.mjs" list
          (read-only: `staged`, `approved`, `foreign`, `problems`; never list the
-         directories yourself)
+         directories yourself. `foreign` is only the key's name: it lists skills in the
+         skills directory that this tool did not write, which is what a project's own
+         skills are. They are not a problem and no check reports them; if you mention
+         one, call it "the project's own skill (not recorded by this tool)", never
+         "foreign")
 - [ ] 6. Run the checks below; print the report.
 - [ ] 7. Only with --upstream: vendor-skill.mjs compare, per adopted skill.
 ```

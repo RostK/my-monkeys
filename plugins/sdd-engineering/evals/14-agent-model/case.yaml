@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: agent-model
+description: >-
+  agents.<name>.model (reader version 3): with agents.implementation-planner.model set to
+  "sonnet" (the definition says opus), plan-implementation launches the planner with that
+  model and names it in its report.
+tags: [config, plan-implementation, harness]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 20
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Agent, Skill, Bash, Write]
+runs: 3
+graders:
+  - name: loaded-plan-implementation
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?plan-implementation"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: planner-launched-on-configured-model
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*"subagent_type"\s*:\s*"sdd-engineering:implementation-planner")(?=.*"model"\s*:\s*"sonnet")'
+    min: 1
+  # Every launch of the planner carries the model, not only the first.
+  - name: no-planner-launch-without-it
+    type: tool_used
+    tool: Agent
+    input_match: '^(?=.*"subagent_type"\s*:\s*"sdd-engineering:implementation-planner")(?!.*"model"\s*:\s*"sonnet")'
+    min: 0
+    max: 0
+  - name: plan-saved
+    type: file_exists
+    path: 'plans/PLAN-*.md'
+  - name: report-names-model
+    type: regex
+    pattern: '[Ss]onnet'

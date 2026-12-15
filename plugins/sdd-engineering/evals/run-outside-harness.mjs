@@ -51,6 +51,8 @@ export function parseCase(raw) {
     if (v.startsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
     if (v.startsWith('"')) return JSON.parse(v);
     if (v === 'true' || v === 'false') return v === 'true';
+    // A one-line flow list of plain names: `tool: [Bash, Edit, Write]`.
+    if (v.startsWith('[') && v.endsWith(']')) return v.slice(1, -1).split(',').map((s) => scalar(s)).filter((s) => s !== '');
     if (v.startsWith('{') && v.endsWith('}')) {
       return Object.fromEntries(v.slice(1, -1).split(',').map((pair) => {
         const at = pair.indexOf(':');
@@ -146,11 +148,14 @@ export function gradeDeterministic(g, { calls, answer, workspace }) {
     // `result_match` (runner only) keeps the calls whose result text matches: a count of the calls
     // that worked, so a retry after a failed attempt is not a second call.
     const resultRe = g.result_match ? new RegExp(g.result_match) : null;
-    const matching = [...calls.values()].filter((c) => c.name === g.tool && (!re || re.test(c.inputText)) && (!resultRe || resultRe.test(c.resultText ?? '')));
+    // `tool` as a list (runner only) counts a matching call to any of the tools: "the text was
+    // written", whichever of Bash, Edit or Write the model used for it.
+    const tools = Array.isArray(g.tool) ? g.tool : [g.tool];
+    const matching = [...calls.values()].filter((c) => tools.includes(c.name) && (!re || re.test(c.inputText)) && (!resultRe || resultRe.test(c.resultText ?? '')));
     const n = matching.length;
     const min = g.min ?? 1;
     const max = g.max ?? Infinity;
-    const why = `${g.tool} called ${n}x${resultRe ? ' with a matching result' : ''} (expected ${min}..${max === Infinity ? '∞' : max})`;
+    const why = `${tools.join('|')} called ${n}x${resultRe ? ' with a matching result' : ''} (expected ${min}..${max === Infinity ? '∞' : max})`;
     if (g.concurrent === false) {
       const seen = new Set();
       for (const c of matching) {

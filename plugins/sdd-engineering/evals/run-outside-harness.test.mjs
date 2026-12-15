@@ -329,6 +329,23 @@ test('readTrace keeps each call\'s result text; result_match counts only the cal
   assert.throws(() => checkGraders('c', [{ name: 'g', type: 'tool_used', tool: 'Bash', result_match: '(' }]), /grader g/);
 });
 
+test('tool as a list counts a matching call to any of the tools', () => {
+  const call = (id, name, input) => line({ type: 'assistant', parent_tool_use_id: null, message: { id: `msg_${id}`, model: 'm', content: [
+    { type: 'tool_use', id, name, input },
+  ] } });
+  const { calls } = readTrace([
+    call('e1', 'Edit', { file_path: 'a/SKILL.md', old_string: 'x', new_string: 'x\n## Rules' }),
+    call('r1', 'Read', { file_path: 'a/SKILL.md', note: '## Rules' }),
+  ].join('\n'));
+  const grade = (tool) => gradeDeterministic({ type: 'tool_used', tool, input_match: '## Rules', min: 1 }, { calls, answer: '', workspace: '.' });
+  assert.equal(grade('Bash').ok, false);
+  const any = grade(['Bash', 'Edit', 'Write']);
+  assert.equal(any.ok, true);
+  assert.match(any.why, /Bash\|Edit\|Write called 1x/);
+  const parsed = parseCase('graders:\n  - name: wrote\n    type: tool_used\n    tool: [Bash, Edit, Write]\n    min: 1\n');
+  assert.deepEqual(parsed.graders[0].tool, ['Bash', 'Edit', 'Write']);
+});
+
 test('readTrace keeps each call\'s message id; concurrent: false fails on two calls in one message', () => {
   const trace = [
     line({ type: 'assistant', parent_tool_use_id: null, message: { id: 'msg_1', model: 'm', content: [

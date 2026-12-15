@@ -40,10 +40,37 @@
  * before, so the watermark also keeps the last billed message id, and the next
  * row counts that message's tool calls but not its usage again.
  *
+ * A ROW AFTER A WATERMARK IS TIMED FROM ITS PROMPT
+ * `durationMs` is the time from the first to the last entry the row covers. On a
+ * row that follows a watermark (a resumed agent, a later main-thread turn) the
+ * slice can open with an entry of the step BEFORE: the harness may write an
+ * agent's closing answer after this hook has already read the transcript, so that
+ * entry lands behind the watermark and carries the previous stop's time. Timing
+ * from it adds the whole idle gap (1,437 s logged for about 245 s of work). Such a
+ * row is therefore timed from the first prompt in its slice: the message that
+ * resumed the agent, or the user's next message. With no prompt in the slice the
+ * first entry is used, as before. The late entry's usage is still billed.
+ *
+ * REQUEST RECORDS ARE NOT ANSWERS
+ * Newer transcripts also hold `api-request…` records, which repeat what was sent
+ * to the model, earlier assistant turns and their tool calls included, with no
+ * message id. They are not model output: counting them doubled `toolUses`. Every
+ * entry whose `type` starts with `api-request` is skipped.
+ *
+ * ONE STOP, TWO EVENTS
+ * The harness can fire `SubagentStop` twice for one stop of an agent, seconds
+ * apart. The second event finds either nothing new behind the watermark, or only
+ * what the harness wrote after the first read (the closing answer, see above).
+ * With nothing new, no row is written: nothing ran, and a row would be an agent
+ * that `retro` counts and that never launched. With entries but no prompt among
+ * them, the row is written, since its usage is real, and carries `tail: true`:
+ * it is the end of the step before, not a launch of its own.
+ *
  * KEYS OF ONE ROW
  *   ts · event · session · agent · agentId · model · status · stopReason ·
  *   coldStart · tokens · inputTokens · outputTokens · cacheReadTokens ·
  *   cacheCreationTokens · toolUses · durationMs · modelCalls · peakContextTokens
+ *   · tail (only when true)
  *
  * `modelCalls` is the number of distinct model calls (message ids) the row
  * covers. `peakContextTokens` is the largest, over those calls, of input +
@@ -129,9 +156,10 @@ const USAGE_FIELDS = [
  * Roll up the usage of every assistant entry into one record, counting each
  * model call once (see ONE MODEL CALL, SEVERAL ENTRIES above).
  * `entries` is already narrowed to the slice this event is responsible for;
- * `billedMsgId` is a message the previous row already billed.
+ * `billedMsgId` is a message the previous row already billed. `resumed` says the
+ * slice follows a watermark, so its duration starts at its first prompt.
  */
-function aggregate(entries, billedMsgId = null) {
+function aggregate(entries, billedMsgId = null, resumed = false) {
   const acc = {
     inputTokens: 0,
     outputTokens: 0,
@@ -151,9 +179,15 @@ function aggregate(entries, billedMsgId = null) {
   const calls = new Map();
   const toolUseKeys = new Set();
 
+  let promptTs = null;
+
   for (const e of entries) {
+    // A record of the request, not an answer (see REQUEST RECORDS ARE NOT ANSWERS).
+    if (typeof e.type === 'string' && e.type.startsWith('api-request')) continue;
+
     const ts = Date.parse(e.timestamp ?? '');
     if (!Number.isNaN(ts)) {
+      if (promptTs === null && isPrompt(e)) promptTs = ts;
       if (firstTs === null || ts < firstTs) firstTs = ts;
       if (lastTs === null || ts > lastTs) lastTs = ts;
     }
@@ -195,8 +229,17 @@ function aggregate(entries, billedMsgId = null) {
   }
   acc.modelCalls = calls.size > 0 ? calls.size : null;
   acc.toolUses = toolUseKeys.size;
-  acc.durationMs = firstTs !== null && lastTs !== null ? lastTs - firstTs : null;
+  const startTs = resumed && promptTs !== null ? promptTs : firstTs;
+  acc.durationMs = startTs !== null && lastTs !== null ? Math.max(0, lastTs - startTs) : null;
   return acc;
+}
+
+/** A message someone sent the agent: a user entry that is not only tool results. */
+function isPrompt(e) {
+  const msg = e.message;
+  if (!msg || msg.role !== 'user') return false;
+  if (typeof msg.content === 'string') return true;
+  return Array.isArray(msg.content) && msg.content.some((b) => b && b.type !== 'tool_result');
 }
 
 /** Where this row goes, or null when the project has not opted in (see header). */
@@ -329,7 +372,11 @@ function main(ledger) {
   const scoped = isSubagent ? all : all.filter((e) => e.isSidechain !== true);
 
   const fresh = sliceNew(scoped, mark);
-  const usage = aggregate(fresh, mark?.msgId ?? null);
+  // A second SubagentStop for the same stop, with nothing written since the first.
+  if (isSubagent && mark !== null && fresh.length === 0) return;
+  // After a watermark, a slice with no prompt in it is the tail of the step before.
+  const tail = isSubagent && mark !== null && !fresh.some(isPrompt);
+  const usage = aggregate(fresh, mark?.msgId ?? null, mark !== null);
 
   // agent_type can be blank on a real launch, so fall back to the transcript's
   // own attribution before giving up on a label.
@@ -392,6 +439,7 @@ function main(ledger) {
     // Distinct model calls in this row, and the largest context one of them read.
     modelCalls: usage.modelCalls,
     peakContextTokens: usage.peakContextTokens,
+    ...(tail ? { tail: true } : {}),
   };
 
   try {

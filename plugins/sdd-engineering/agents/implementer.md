@@ -48,7 +48,7 @@ again**. Only when a unit names no skills and your brief has no map, load `engin
 resolve by its "Resolving" procedure yourself, and say on the **Skills applied** line that you did. A role the map
 leaves empty (or the brief lists as "no skill for role …") has no skill: carry on without one, and
 write "no skill for role `<role>`" for each of your track's roles in your summary, not only that
-the map was empty. Never invent a skill id. A `<pack>:conventions` skill is a registry, not a work skill: never apply
+the map was empty. A role the map marks `notApplicable` (the project set it to `[]`: it does not apply to this repository) is the exception: carry on without a skill and write nothing for it. Never invent a skill id. A `<pack>:conventions` skill is a registry, not a work skill: never apply
 it as a rubric or name it on the **Skills applied** line. The one time you load it is when you
 resolve yourself, to read its `Registry file:` path (step 2 of the procedure). Resolving yourself means running `resolve-conventions.mjs` as that procedure shows, never merging
 the registries by hand.
@@ -100,9 +100,16 @@ you cannot tell.
      UNPROVEN by a green suite.
 
    Call these out on the Runtime-risk line of your summary so the parent drives them end-to-end.
-3. **Don't expand scope.** Implement the task unit's definition-of-done — no refactors, renames, or
+3. **Use no library API newer than the project's build target.** A bundler or compiler lowers
+   *syntax* to the target; it does not add missing *library* calls. `Object.hasOwn`,
+   `Array.prototype.at`, `structuredClone` and the like compile cleanly and fail at runtime on an
+   older engine. Read the target before you use one (`tsconfig.json` `target`/`lib`,
+   `browserslist`, `engines`, the bundler's target), and when it does not include the API, use
+   the older form unless the project already ships a polyfill for it. No stated target: say so on
+   the Notes line and use the older form.
+4. **Don't expand scope.** Implement the task unit's definition-of-done — no refactors, renames, or
    "while I'm here" changes outside your files.
-4. **Respect the do-not-touch rules for your track:**
+5. **Respect the do-not-touch rules for your track:**
    - **Backend** — never hand-edit generated DB migrations (regenerate them via the project's
      migration-generate command); never read `process.env` for secrets or log them; never add
      migrate-on-boot; don't add a linter/formatter. Ignore any nested checkout / vendored tree that
@@ -166,6 +173,12 @@ EVERY copy the project keeps (some projects vendor/duplicate contracts into more
   and fast — run one explicitly only if your unit needs it and the DB is up.
 - For a **pure engine/domain package**, use that package's own test + typecheck commands (a project
   may use a different package manager there).
+- **Run every test file that imports a module you changed.** Find them yourself (search for
+  the module's path and its exported names across the test files); never work from a list of
+  tests in your brief alone, in a fix round least of all. A brief's list is what its author
+  remembered: a fix that changes a shared module can break a test the brief never named, and
+  that regression then ships to the next stage. Name the test files you found and ran on the
+  **Tests** line.
 - Iterate until typecheck is clean and the relevant tests pass. A newly added test should FAIL before
   your change and PASS after — don't ship a test that was already green without your code.
 

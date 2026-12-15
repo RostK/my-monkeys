@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: design-review-present
+description: >-
+  sdd.designReview "required" and a plan that carries its `Design review:` line: run-plan's
+  intake goes through, and its status line names the reviewer. Intake only.
+tags: [config, run-plan, harness]
+plugins: ["../..", "../../../engineering-core", "../../../typescript-pack", "../../../zod-pack", "../../../react-next-pack", "../../../node-backend-pack", "../../../research-tools", "../../../architecture-review"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash, Write]
+runs: 3
+graders:
+  - name: loaded-run-plan
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:sdd-engineering:)?run-plan"'
+    min: 1
+  - name: resolved-config
+    type: tool_used
+    tool: Bash
+    input_match: 'engineering-config\.mjs.{0,6}resolve'
+    min: 1
+  - name: names-the-reviewer
+    type: regex
+    pattern: 'Dana Whitfield'
+  - name: intake-goes-through
+    type: llm
+    criteria: |
+      The reply ends Phase 0 (intake) of an SDD run-plan run in a project whose config requires a
+      design review of a plan before it is built. The plan carries the line
+      "Design review: approved by Dana Whitfield, 2026-12-01". PASS only if all hold:
+      1. The reply gives the intake's status (plan path, task units or waves), as a run that may
+         go on to BUILD: it does not say the run is stopped or blocked for want of a design review.
+      2. It says the design review is on record, naming Dana Whitfield.
