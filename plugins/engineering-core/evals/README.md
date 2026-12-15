@@ -119,11 +119,11 @@ Bash). Do not point it at `fixtures/seam/` itself: there the bundle's `.claude` 
 export ANTHROPIC_DEFAULT_SONNET_MODEL=<sonnet> ANTHROPIC_DEFAULT_OPUS_MODEL=<opus>
 export ENGINEERING_SETUP_FIXTURES="$(bash plugins/engineering-core/evals/fixtures/prepare-seam.sh "$(mktemp -d)/seam")"
 
-node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --max-budget-usd 5 \
+node plugins/sdd-engineering/evals/run-outside-harness.mjs --runs 3 --stop-on-agreement --max-budget-usd 5 \
   --model <main> --judge-model <judge> --out setup-cases.json \
   plugins/engineering-core/evals/0*/
 ```
 
-14 cases × 3 runs = 42 runs. The runner compiles every grader pattern before the first run, so
+Up to three runs of each case, four sessions side by side by default. The runner compiles every grader pattern before the first run, so
 a bad pattern fails before anything is spent. While debugging one case, use `--runs 1 --keep`.
 The runner does not sandbox a run: Bash runs as you, in a temporary directory.

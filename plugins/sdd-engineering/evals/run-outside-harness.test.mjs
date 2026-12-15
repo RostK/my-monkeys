@@ -6,7 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport, checkGraders, emptyRepository, focusText, globPaths, gradeDeterministic, parseCase, parseSkillEvals, readTrace, startDirOf, verdictOf } from './run-outside-harness.mjs';
+import { RUNNER_PATH, buildReport, checkGraders, emptyRepository, focusText, globPaths, gradeDeterministic, limiter, needsMoreRuns, parseCase, parseSkillEvals,
+  readTrace, recordedLoads, runExecuted, startDirOf, verdictOf, whyAffected } from './run-outside-harness.mjs';
 
 test('verdictOf takes the judge\'s last verdict, and FAIL when it gives none', () => {
   assert.equal(verdictOf('PASS: it reports the bug and rates it HIGH.'), 'PASS');
@@ -432,4 +433,80 @@ test('every case.yaml in the suite passes checkGraders', () => {
   for (const name of readdirSync(dir).filter((n) => /^dd-/.test(n))) {
     checkGraders(name, parseCase(readFileSync(join(dir, name, 'case.yaml'), 'utf8')).graders);
   }
+});
+
+test('runExecuted: a run with no cost did not execute', () => {
+  assert.equal(runExecuted(0.21), true);
+  assert.equal(runExecuted(0), false);
+  assert.equal(runExecuted(null), false);
+  assert.equal(runExecuted(undefined), false);
+});
+
+test('needsMoreRuns: with --stop-on-agreement a case stops after two runs that agree on every grader', () => {
+  const r = (a, b) => ({ graders: { a, b } });
+  const names = ['a', 'b'];
+  assert.equal(needsMoreRuns([r(true, false)], 3, names, true), true);
+  assert.equal(needsMoreRuns([r(true, false), r(true, false)], 3, names, true), false);
+  assert.equal(needsMoreRuns([r(true, false), r(true, true)], 3, names, true), true);
+  assert.equal(needsMoreRuns([r(true, true), r(true, true)], 3, names, false), true);
+  assert.equal(needsMoreRuns([r(true, true), r(false, true), r(true, true)], 3, names, true), false);
+  // Two runs asked for is not a majority question: both are made.
+  assert.equal(needsMoreRuns([r(true, true)], 2, names, true), true);
+});
+
+test('limiter: never more than n at once, and every result comes back', async () => {
+  const slot = limiter(2);
+  let active = 0;
+  let peak = 0;
+  const job = (value) => slot(async () => {
+    active++;
+    peak = Math.max(peak, active);
+    await new Promise((done) => setTimeout(done, 5));
+    active--;
+    return value;
+  });
+  assert.deepEqual(await Promise.all([1, 2, 3, 4, 5].map(job)), [1, 2, 3, 4, 5]);
+  assert.equal(peak, 2);
+  await assert.rejects(slot(async () => { throw new Error('boom'); }), /boom/);
+  assert.equal(await job(6), 6);
+});
+
+test('whyAffected: a case runs for the skills and agents it loaded, its own files, hooks and plugin-wide files', () => {
+  const loads = recordedLoads({ cases: [
+    { case: '08-run-plan', runs: [
+      { skills: ['sdd-engineering:run-plan'], models: { subagents: { 'sdd-engineering:implementer': ['m'] } } },
+      { skills: ['engineering-core:roles'], models: { subagents: {} } },
+    ] },
+    { case: 'engineering-core/01-init', runs: [{ skills: ['engineering-core:setup'], models: { subagents: {} } }] },
+    { case: 'security/raw-sql', runs: [{ skills: ['engineering-core:security'], models: { subagents: {} } }] },
+  ] });
+  const sdd = { name: '08-run-plan', path: 'plugins/sdd-engineering/evals/08-run-plan', ownPlugin: 'sdd-engineering',
+    plugins: ['plugins/sdd-engineering', 'plugins/engineering-core'] };
+  const init = { name: '01-init', path: 'plugins/engineering-core/evals/01-init', ownPlugin: 'engineering-core', plugins: ['plugins/engineering-core'] };
+  const skillEval = { name: 'security/raw-sql', path: 'plugins/engineering-core/skills/security/evals/evals.json', ownPlugin: 'engineering-core',
+    plugins: ['plugins/engineering-core', 'plugins/node-backend-pack'] };
+  const why = (c, ...files) => whyAffected(c, files, loads);
+
+  assert.match(why(sdd, 'plugins/sdd-engineering/skills/run-plan/SKILL.md'), /skill sdd-engineering:run-plan/);
+  assert.match(why(sdd, 'plugins/engineering-core/skills/roles/SKILL.md'), /engineering-core:roles/); // from the second run
+  assert.match(why(sdd, 'plugins/sdd-engineering/agents/implementer.md'), /agent sdd-engineering:implementer/);
+  assert.equal(why(sdd, 'plugins/sdd-engineering/agents/spec-creator.md'), null);
+  assert.equal(why(sdd, 'plugins/sdd-engineering/skills/retro/SKILL.md'), null);
+  assert.equal(why(init, 'plugins/sdd-engineering/skills/run-plan/SKILL.md'), null);
+  // A hook and a script reach every session with the plugin; documentation reaches none.
+  assert.match(why(sdd, 'plugins/engineering-core/skills/engineering-insights/hooks/insights-capture.mjs'), /^hook /);
+  assert.match(why(init, 'plugins/engineering-core/scripts/resolve-conventions.mjs'), /of a plugin it loads/);
+  assert.equal(why(init, 'plugins/sdd-engineering/scripts/capture-telemetry.mjs'), null);
+  assert.equal(why(sdd, 'plugins/sdd-engineering/CHANGELOG.md', 'plugins/sdd-engineering/skills/run-plan/README.md', 'docs/ENGINEERING-CONFIG.md'), null);
+  // Its own files, the fixtures of its evals directory, and not another case's files.
+  assert.match(why(sdd, 'plugins/sdd-engineering/evals/08-run-plan/prompt.md'), /its own file/);
+  assert.match(why(sdd, 'plugins/sdd-engineering/evals/fixtures/lib.sh'), /shared fixture/);
+  assert.equal(why(sdd, 'plugins/sdd-engineering/evals/06-retro/case.yaml'), null);
+  assert.equal(why(init, 'plugins/sdd-engineering/evals/fixtures/lib.sh'), null);
+  assert.match(why(skillEval, 'plugins/engineering-core/skills/security/evals/scaffold.sh'), /its own file/);
+  assert.match(why(skillEval, 'plugins/engineering-core/skills/security/references/owasp.md'), /skill engineering-core:security/);
+  assert.equal(why(skillEval, 'plugins/engineering-core/evals/01-init/case.yaml'), null);
+  // The runner grades every case; a case the baseline does not know always runs.
+  assert.match(why(init, RUNNER_PATH), /the runner changed/);
+  assert.match(why({ ...sdd, name: '17-new' }, 'docs/x.md'), /no record/);
 });
